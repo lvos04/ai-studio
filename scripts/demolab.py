@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Start de eigen TLS-dienst. Vooraf draaien de twee labdatabases en Forgejo."""
+
 import contextlib
 import http.cookiejar
 import json
@@ -18,21 +19,21 @@ def main():
     if os.environ.get("LDS_LAB") != "1":
         sys.exit("Start met scripts/lab.py")
     root = Path(os.environ["LDS_TEST_ROOT"])
-    keten = Path(os.environ["KETEN"])
     data = root / "studio"
     master = root / "herstelsleutel"
     master.write_text(secrets.token_urlsafe(32))
     port = vrij()
     url = f"https://localhost:{port}"
-    env = dict(os.environ, LDS_ORIGIN=url, LDS_LISTEN=f"localhost:{port}",
-               LDS_MASTER_FILE=str(master))
+    env = dict(os.environ, LDS_ORIGIN=url, LDS_LISTEN=f"localhost:{port}", LDS_MASTER_FILE=str(master))
     os.environ["LDS_ORIGIN"] = url
     with contextlib.ExitStack() as stack:
+
         def spawn(name, command, environ):
             log = stack.enter_context((root / (name + ".log")).open("w"))
             proc = sp.Popen(command, env=environ, stdout=log, stderr=log)
             stack.callback(stop, proc)
             return proc
+
         srv = spawn("studio", ["lds-studio"], env)
         cert = data / "tls.crt"
         for _ in range(150):
@@ -40,37 +41,62 @@ def main():
                 break
             if srv.poll() is not None:
                 raise RuntimeError("De beheerlaag is voortijdig gestopt")
-            time.sleep(.1)
+            time.sleep(0.1)
         ctx = ssl.create_default_context(cafile=cert)
         wacht(url + "/healthz", srv, ctx)
         print("Studio via lokale TLS bereikbaar", flush=True)
-        if len(sys.argv) > 1:
+        gekoppeld = len(sys.argv) > 1 and sys.argv[1] == "--gekoppeld"
+        if len(sys.argv) > 1 and not gekoppeld:
             sp.run(sys.argv[1:], check=True)
             return
-        opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ctx),
-                                             urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        opener = urllib.request.build_opener(
+            urllib.request.HTTPSHandler(context=ctx),
+            urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),
+        )
         csrf = ""
 
         def api(path, body=None):
-            request = urllib.request.Request(url + "/v1/" + path,
-                                             data=json.dumps(body).encode() if body is not None else None,
-                                             headers={"Content-Type": "application/json", "X-LDS-CSRF": csrf})
+            request = urllib.request.Request(
+                url + "/v1/" + path,
+                data=json.dumps(body).encode() if body is not None else None,
+                headers={"Content-Type": "application/json", "X-LDS-CSRF": csrf},
+            )
             with opener.open(request, timeout=8) as response:
                 return json.load(response)
+
         pw = secrets.token_urlsafe(32)
         (root / "aanmelding").write_text(pw)
-        api("bootstrap", {"login": "beheer", "password": pw, "code": (data / "startcode").read_text().strip()})
+        api(
+            "bootstrap",
+            {"login": "beheer", "password": pw, "code": (data / "startcode").read_text().strip()},
+        )
         csrf = api("session")["user"]["csrf"]
         for role, name in (("ci", "Bouw 01"), ("maker", "Ontwerp 01"), ("audit", "Controle 01")):
             folder = root / role
             folder.mkdir(mode=0o700)
             code = folder / "koppelcode"
             code.write_text(api("workers/invite", {"name": name, "role": role})["code"])
-            spawn(role, ["lds-worker", "-url", url, "-role", role, "-ca", cert,
-                         "-state", folder / "identiteit", "-code-file", code],
-                  {"PATH": os.environ["PATH"], "HOME": str(folder), "TMPDIR": str(folder),
-                   "GOMAXPROCS": "1"})
+            spawn(
+                role,
+                [
+                    "lds-worker",
+                    "-url",
+                    url,
+                    "-role",
+                    role,
+                    "-ca",
+                    cert,
+                    "-state",
+                    folder / "identiteit",
+                    "-code-file",
+                    code,
+                ],
+                {"PATH": os.environ["PATH"], "HOME": str(folder), "TMPDIR": str(folder), "GOMAXPROCS": "1"},
+            )
         api("logout", {})
+        if gekoppeld:
+            sp.run(sys.argv[2:], check=True)
+            return
         print(f"Open {url} met gebruiker beheer. Controleer het certificaat in {cert}.", flush=True)
         print("Het tijdelijke wachtwoord staat afgeschermd in", root / "aanmelding", flush=True)
         print("Dit is een wegwerplab. Exporteer eerst wat je wilt bewaren. Stop met Ctrl+C.", flush=True)

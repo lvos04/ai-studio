@@ -3,7 +3,7 @@ import { join } from 'node:path'
 const keten = process.env.KETEN!
 export default defineConfig({
   testDir: '.',
-  testMatch: 'studio.spec.ts',
+  testMatch: process.env.LDS_SCENARIO === 'functies' ? 'functies.spec.ts' : 'studio.spec.ts',
   snapshotPathTemplate: '{testDir}/referentie/{arg}{ext}',
   updateSnapshots: 'none',
   workers: 1,
@@ -12,7 +12,19 @@ export default defineConfig({
   expect: { timeout: 18000 },
   retries: 0,
   outputDir: join(keten, 'tmp', 'browserproef'),
-  reporter: [['line'], ['junit', { outputFile: join(keten, 'logs', 'browser.xml') }]],
+  reporter: [
+    ['line'],
+    [
+      'junit',
+      {
+        outputFile: join(
+          keten,
+          'logs',
+          process.env.LDS_SCENARIO === 'functies' ? 'functies.xml' : 'browser.xml',
+        ),
+      },
+    ],
+  ],
   use: {
     actionTimeout: 9500,
     baseURL: process.env.LDS_ORIGIN,
