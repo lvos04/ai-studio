@@ -18,18 +18,20 @@ import (
 	"studio.local/lds/internal/artifact"
 	"studio.local/lds/internal/forge"
 	"studio.local/lds/internal/gitstore"
+	"studio.local/lds/internal/upstream"
 	"studio.local/lds/migrations"
 )
 
 type Service struct {
-	Trust ed25519.PublicKey
-	Seal  cipher.AEAD
-	DB    *pgxpool.Pool
-	Git   gitstore.Store
-	Forge *forge.Client
-	Data  string
-	Now   func() time.Time
-	Lab   bool
+	Imports upstream.Catalog
+	Trust   ed25519.PublicKey
+	Seal    cipher.AEAD
+	DB      *pgxpool.Pool
+	Git     gitstore.Store
+	Forge   *forge.Client
+	Data    string
+	Now     func() time.Time
+	Lab     bool
 }
 
 func Open(ctx context.Context, dsn, data string, c *forge.Client, lab bool) (*Service, error) {

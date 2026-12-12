@@ -70,7 +70,11 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 		return e
 	}
 	if path == "state" {
-		writeJSON(w, 200, Result{"revision": revision, "studio": s.View(u.Actor), "targets": contract.Targets, "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
+		var sources []Result
+		if u.Owner() {
+			sources = a.sourceOptions(s)
+		}
+		writeJSON(w, 200, Result{"imports": sources, "revision": revision, "studio": s.View(u.Actor), "targets": contract.Targets, "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
 		return nil
 	}
 	parts := strings.Split(path, "/")
@@ -141,6 +145,20 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 			typ = "application/zip"
 		}
 		download(w, "lds-"+id[:8]+"-"+kind, typ, b)
+		return nil
+	case "imports/check":
+		if !u.Owner() || !a.rate("bron:"+u.ID, 12) {
+			return denied
+		}
+		src, e := a.sourceReader(ctx, id)
+		if e != nil {
+			return e
+		}
+		sha, e := src.Check(ctx)
+		if e != nil {
+			return conflict("Bron niet bereikbaar of leestoegang ingetrokken")
+		}
+		writeJSON(w, 200, Result{"id": src.ID, "commit": sha, "branch": "main"})
 		return nil
 	case "goals/requirements":
 		g := s.Goals[id]

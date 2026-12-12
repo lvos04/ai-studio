@@ -49,6 +49,24 @@ function New({ w, close, error }: FormProps) {
   const [mode, setMode] = useState('nieuw'),
     [target, setTarget] = useState('web'),
     [file, setFile] = useState<File | null>(null)
+  const options = (w.state.imports ?? []).filter((s) => !s.disabled)
+  const [selected, choose] = useState(options[0]?.id || ''),
+    [commit, setCommit] = useState(''),
+    [problem, setProblem] = useState(''),
+    [checking, setChecking] = useState(false)
+  const inspect = async () => {
+    setChecking(true)
+    setProblem('')
+    setCommit('')
+    try {
+      const c = await api('imports/' + selected + '/check')
+      if (c.id === selected) setCommit(c.commit)
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : 'Geen leesrecht.')
+    } finally {
+      setChecking(false)
+    }
+  }
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
@@ -57,6 +75,8 @@ function New({ w, close, error }: FormProps) {
         name: data.get('name'),
         target,
         confirm: true,
+        source_id: mode === 'repository' ? selected : undefined,
+        commit: mode === 'repository' ? commit : undefined,
         archive: mode === 'zip' && file ? await archive(file) : undefined,
       })
       close()
@@ -75,11 +95,59 @@ function New({ w, close, error }: FormProps) {
             <FileUp size={17} />
             ZIP importeren
           </button>
+          {options.length > 0 && (
+            <button
+              type="button"
+              aria-pressed={mode === 'repository'}
+              onClick={() => setMode('repository')}
+            >
+              <Link2 size={16} />
+              Repository
+            </button>
+          )}
         </div>
         <label>
           Projectnaam
           <input autoFocus name="name" required maxLength={70} placeholder="Bijvoorbeeld Mijn takenlijst" />
         </label>
+        {mode === 'repository' && (
+          <>
+            <label>
+              Ingestelde bron
+              <select
+                name="bron"
+                disabled={checking}
+                value={selected}
+                onChange={(e) => {
+                  choose(e.target.value)
+                  setProblem('')
+                  setCommit('')
+                }}
+              >
+                {options.map((x) => (
+                  <option value={x.id} key={x.id}>
+                    {x.name} · {x.kind}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="pair">
+              <button type="button" onClick={() => void inspect()} disabled={checking}>
+                {checking ? 'Controleren…' : 'Bron controleren'}
+              </button>
+              {commit && (
+                <span className="meta">
+                  main <Commit sha={commit} />
+                </span>
+              )}
+            </div>
+            <small>
+              Eenmalige kopie van tekstbestanden zonder Git-geschiedenis. Wijzigingen gaan alleen naar je
+              nieuwe project.
+            </small>
+            <ErrorText error={problem} />
+          </>
+        )}
         {mode === 'zip' && (
           <label>
             Bronarchief
@@ -113,7 +181,12 @@ function New({ w, close, error }: FormProps) {
           <span>Ik bevestig dit projecttype en de bijbehorende testvoorwaarden.</span>
         </label>
         <ErrorText error={error} />
-        <Submit busy={w.busy}>
+        <Submit
+          busy={w.busy}
+          disabled={
+            mode === 'repository' && (!commit || !options.some((x) => x.id === selected) || checking)
+          }
+        >
           Project maken <ArrowRight size={16} />
         </Submit>
       </form>
@@ -864,6 +937,36 @@ export function Integrations({ w }: Props) {
           </Panel>
         ))}
       </div>
+      {w.owner && !!w.state.imports?.length && (
+        <div className="gapTop">
+          <Panel title="Bronkoppelingen">
+            {w.state.imports.map((v) => (
+              <div className="resource" key={v.id}>
+                <div className="pair">
+                  <h3>{v.name}</h3>
+                  {v.disabled ? (
+                    <Badge state="REVOKED" />
+                  ) : (
+                    <button
+                      onClick={() =>
+                        revoke(
+                          w,
+                          v.name,
+                          'imports/' + v.id + '/revoke',
+                          'Nieuwe imports via deze koppeling worden geblokkeerd. Lokale kopieën blijven staan. Trek ook het leesrecht bij de brondienst in.',
+                        )
+                      }
+                    >
+                      Import blokkeren
+                    </button>
+                  )}
+                </div>
+                <p>{v.kind} · alleen lezen · hoofdbranch main</p>
+              </div>
+            ))}
+          </Panel>
+        </div>
+      )}
       <div className="gapTop">
         <Note>
           De limiet voor betaalde aanvragen is nul. Onbekende externe kosten blokkeren een aanvraag. Native

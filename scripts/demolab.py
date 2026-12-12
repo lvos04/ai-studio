@@ -34,6 +34,9 @@ def main():
             stack.callback(stop, proc)
             return proc
 
+        if os.environ.get("LDS_TEST_IMPORT") == "1":
+            sp.run(["python3", "scripts/bronnenlab.py", "maak"], check=True)
+            env["LDS_IMPORTS_FILE"] = str(root / "bronkeuze.json")
         if os.environ.get("LDS_TEST_SIGN") == "1":
             # Afzonderlijke testidentiteit. De webserver krijgt alleen het verificatiebestand.
             signer = root / "proefondertekening"

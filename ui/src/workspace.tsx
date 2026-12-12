@@ -311,6 +311,11 @@ export function Projects({ w }: Props) {
               <ProjectLink p={p} w={w} />
               <div className="pair">
                 <span>{p.files.length} bestanden</span>
+                {p.origin_commit && (
+                  <span className="meta">
+                    Bron {p.origin_id} <Commit sha={p.origin_commit} />
+                  </span>
+                )}
                 <Commit sha={p.sha} />
               </div>
               <div className="pair">
@@ -944,6 +949,11 @@ export function Workspace({ w }: Props) {
             <Badge state={p.git} />
             <Commit sha={p.sha} />
             <span>{p.files.length} bestanden</span>
+            {p.origin_commit && (
+              <span className="meta">
+                Bron {p.origin_id} <Commit sha={p.origin_commit} />
+              </span>
+            )}
           </span>
         }
         action={

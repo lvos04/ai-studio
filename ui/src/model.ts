@@ -3,6 +3,8 @@ export type User = Actor & { csrf: string; mfa: boolean }
 export type Session = { user?: User; bootstrap: boolean; version: string }
 export type Entry = { id: string; project: string; created: string }
 export type Project = {
+  origin_id?: string
+  origin_commit?: string
   staging?: string
   versions?: {
     commit: string
@@ -195,6 +197,7 @@ export type Studio = {
   pressure: { mode: string; reason: string }
 }
 export type State = {
+  imports?: { id: string; name: string; kind: string; disabled: boolean }[] | null
   revision: number
   studio: Studio
   targets: Target[]

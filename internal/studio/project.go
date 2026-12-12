@@ -15,14 +15,19 @@ import (
 )
 
 type ImportRequest struct {
-	Name    string         `json:"name"`
-	Target  string         `json:"target"`
-	Archive []byte         `json:"archive"`
-	Files   artifact.Files `json:"files"`
-	Confirm bool           `json:"confirm"`
+	SourceID string         `json:"source_id"`
+	Commit   string         `json:"commit"`
+	Name     string         `json:"name"`
+	Target   string         `json:"target"`
+	Archive  []byte         `json:"archive"`
+	Files    artifact.Files `json:"files"`
+	Confirm  bool           `json:"confirm"`
 }
 
 func (m *change) Import(in ImportRequest) (Result, error) {
+	if m.Stopped {
+		return nil, denied
+	}
 	in.Name = strings.TrimSpace(in.Name)
 	if !artifact.SafeText(in.Name, 90) || strings.ContainsAny(in.Name, "\r\n\t") {
 		return nil, invalid("Kies een korte projectnaam zonder gevoelige informatie")

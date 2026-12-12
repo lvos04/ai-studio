@@ -6,7 +6,15 @@ import { execFileSync } from 'node:child_process'
 const keten = process.env.KETEN!,
   lab = process.env.LDS_TEST_ROOT!,
   origin = process.env.LDS_ORIGIN!
-const output = join(keten, 'logs', process.env.LDS_TEST_SIGN === '1' ? 'ondertekening' : 'functies')
+const output = join(
+  keten,
+  'logs',
+  process.env.LDS_TEST_IMPORT === '1'
+    ? 'import'
+    : process.env.LDS_TEST_SIGN === '1'
+      ? 'ondertekening'
+      : 'functies',
+)
 if (!origin?.startsWith('https://localhost:') || process.env.LDS_LAB !== '1' || !lab)
   throw Error('Alleen een lokale wegwerpproef is toegestaan')
 mkdirSync(output, { recursive: true })
@@ -1116,6 +1124,90 @@ if (process.env.LDS_TEST_SIGN === '1')
         await expect(p.frameLocator('iframe').getByRole('heading', { name })).toBeVisible()
       },
     )
+    safe()
+  })
+
+if (process.env.LDS_TEST_IMPORT === '1')
+  test('Bestaande repositories ophalen en leesrechten intrekken', async ({ page: p }) => {
+    const safe = await boundary(p)
+    await login(p)
+    const open = async (id: string, name: string) => {
+      await nav(p, 'Projecten')
+      await btn(p, 'Nieuw project').click()
+      const b = dialog(p)
+      await btn(b, 'Repository').click()
+      await b.getByLabel('Projectnaam').fill(name)
+      await b.getByLabel('Ingestelde bron').selectOption(id)
+      await b.getByRole('checkbox').check()
+      await expect(btn(b, 'Project maken')).toBeDisabled()
+      await btn(b, 'Bron controleren').click()
+    }
+    const use = async (id: string, name: string) => {
+      await open(id, name)
+      const b = dialog(p)
+      const sha = await b.locator('.commit').getAttribute('title')
+      expect(sha).toMatch(/^[a-f0-9]{40}$/)
+      await expect(btn(b, 'Project maken')).toBeEnabled()
+      await shot(p, '44-bron-' + id)
+      await btn(b, 'Project maken').click()
+      await head(p, name)
+      await expect(p.getByText('Gesynchroniseerd', { exact: true })).toBeVisible()
+      await expect(p.locator('.commit[title="' + sha + '"]')).toBeVisible()
+      await btn(p, 'Broncode').click()
+      await expect(p.locator('.viewer pre')).toContainText('<h1>' + id + '</h1>')
+      const data = JSON.parse((await download(p, 'Rapport')).toString())
+      const local: any = Object.values(data.studio.projects)[0]
+      expect(local.origin_commit).toBe(sha)
+      expect(local.sha).not.toBe(sha)
+      expect(local.source).toBe('forgejo')
+    }
+    await check('F44', 'Twee bestaande Forgejo-bronnen in eigen privérepositories kopiëren', async () => {
+      await use('tuinboek', 'Groene collectie')
+      await use('bouwarchief', 'Technische collectie')
+    })
+    await check(
+      'F45',
+      'Intrekken in Forgejo tussen de controle en het importverzoek weigert de kopie',
+      async () => {
+        await open('tuinboek', 'Ongeldige kopie')
+        await expect(btn(dialog(p), 'Project maken')).toBeEnabled()
+        execFileSync('python3', ['scripts/bronnenlab.py', 'intrekken', 'tuinboek'])
+        await btn(dialog(p), 'Project maken').click()
+        await expect(dialog(p).locator('.error')).toContainText('Onvoldoende rechten')
+        await btn(dialog(p), 'Bron controleren').click()
+        await expect(dialog(p)).toContainText('leestoegang ingetrokken')
+        await expect(btn(dialog(p), 'Project maken')).toBeDisabled()
+        await p.keyboard.press('Escape')
+        await expect(p.locator('.tile')).toHaveCount(2)
+      },
+    )
+    await check('F46', 'Lokaal blokkeren vraagt de volledige projectnaam en verbergt de bron', async () => {
+      await nav(p, 'Integraties')
+      const source = 'aanlevering/bouwarchief',
+        item = resource(p, source)
+      await confirm(p, btn(item, 'Import blokkeren'), 'bouwarchief')
+      await expect(btn(item, 'Import blokkeren')).toBeVisible()
+      await confirm(p, btn(item, 'Import blokkeren'), source)
+      await expect(item).toContainText('Ingetrokken')
+      await shot(p, '46-import')
+      expect((await p.request.get('/v1/imports/bouwarchief/check')).status()).toBe(403)
+      await nav(p, 'Projecten')
+      await btn(p, 'Nieuw project').click()
+      await btn(dialog(p), 'Repository').click()
+      await expect(dialog(p).getByLabel('Ingestelde bron').locator('option')).toHaveCount(1)
+      await p.keyboard.press('Escape')
+    })
+    await check('F47', 'Lokale bron en export blijven na beide vormen van intrekking intact', async () => {
+      for (const [name, text] of [
+        ['Groene collectie', 'tuinboek'],
+        ['Technische collectie', 'bouwarchief'],
+      ]) {
+        await openProject(p, name)
+        await btn(p, 'Broncode').click()
+        await expect(p.locator('.viewer pre')).toContainText(text)
+        expect((await download(p, 'Bron-ZIP')).length).toBeGreaterThan(100)
+      }
+    })
     safe()
   })
 

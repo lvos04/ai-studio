@@ -35,20 +35,22 @@ func (a Actor) Owner() bool        { return a.Role == "owner" }
 func (a Actor) Can(id string) bool { return a.Owner() || id != "" && a.Project == id }
 
 type Project struct {
-	Staging  string          `json:"staging,omitempty"`
-	Versions []SourceVersion `json:"versions,omitempty"`
-	ID       string          `json:"id"`
-	Name     string          `json:"name"`
-	Target   string          `json:"target"`
-	Source   string          `json:"source"`
-	Base     string          `json:"base"`
-	SHA      string          `json:"sha"`
-	Branch   string          `json:"branch"`
-	Git      string          `json:"git"`
-	Digest   string          `json:"digest"`
-	Created  time.Time       `json:"created"`
-	Updated  time.Time       `json:"updated"`
-	Files    []string        `json:"files"`
+	OriginID     string          `json:"origin_id,omitempty"`
+	OriginCommit string          `json:"origin_commit,omitempty"`
+	Staging      string          `json:"staging,omitempty"`
+	Versions     []SourceVersion `json:"versions,omitempty"`
+	ID           string          `json:"id"`
+	Name         string          `json:"name"`
+	Target       string          `json:"target"`
+	Source       string          `json:"source"`
+	Base         string          `json:"base"`
+	SHA          string          `json:"sha"`
+	Branch       string          `json:"branch"`
+	Git          string          `json:"git"`
+	Digest       string          `json:"digest"`
+	Created      time.Time       `json:"created"`
+	Updated      time.Time       `json:"updated"`
+	Files        []string        `json:"files"`
 }
 type Goal struct {
 	RequireReview bool               `json:"require_review"`
@@ -192,14 +194,15 @@ type Public struct {
 }
 type State struct {
 	Public
-	Grants        map[string]string
-	Keys          map[string]string
-	Nonces        map[string]string
-	OperationKeys map[string]string
+	DisabledImports map[string]bool
+	Grants          map[string]string
+	Keys            map[string]string
+	Nonces          map[string]string
+	OperationKeys   map[string]string
 }
 
 func fresh() *State {
-	return &State{Public: Public{Deployments: map[string]*Deployment{}, Projects: map[string]*Project{}, Goals: map[string]*Goal{}, Jobs: map[string]*Job{}, Nodes: map[string]*Node{}, Runners: map[string]*Runner{}, Approvals: map[string]*Approval{}, Releases: map[string]*Release{}, Pressure: Pressure{Mode: "NORMAL"}}, Grants: map[string]string{}, Keys: map[string]string{}, Nonces: map[string]string{}, OperationKeys: map[string]string{}}
+	return &State{DisabledImports: map[string]bool{}, Public: Public{Deployments: map[string]*Deployment{}, Projects: map[string]*Project{}, Goals: map[string]*Goal{}, Jobs: map[string]*Job{}, Nodes: map[string]*Node{}, Runners: map[string]*Runner{}, Approvals: map[string]*Approval{}, Releases: map[string]*Release{}, Pressure: Pressure{Mode: "NORMAL"}}, Grants: map[string]string{}, Keys: map[string]string{}, Nonces: map[string]string{}, OperationKeys: map[string]string{}}
 }
 func (s *State) View(a Actor) Public {
 	if a.Owner() {

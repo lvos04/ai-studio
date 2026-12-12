@@ -311,9 +311,13 @@ func (a *API) post(w http.ResponseWriter, r *http.Request, path, peer string, b 
 			return nil, 0, invalid("Herhaalsleutel vereist")
 		}
 	}
+	if path == "projects/import" {
+		out, e := a.importProject(ctx, u, op, b)
+		return out, 202, e
+	}
 	out, e := a.scopedChange(ctx, u.ID, op, u.current, func(m *change) (Result, error) { return a.command(m, path, b, u) })
 	status := 200
-	if path == "projects/import" || path == "goals" || path == "runners/provision" || path == "builds" {
+	if path == "goals" || path == "runners/provision" || path == "builds" {
 		status = 202
 	}
 	return out, status, e
@@ -334,12 +338,6 @@ func slicesIdempotent(path string) bool {
 }
 func (a *API) command(m *change, path string, b []byte, u session) (Result, error) {
 	switch path {
-	case "projects/import":
-		var v ImportRequest
-		if e := strict(b, &v); e != nil {
-			return nil, e
-		}
-		return m.Import(v)
 	case "goals", "builds":
 		var v GoalRequest
 		if e := strict(b, &v); e != nil {
@@ -465,6 +463,12 @@ func (a *API) command(m *change, path string, b []byte, u session) (Result, erro
 		}
 		m.revoke(n)
 		return Result{"id": n.ID}, nil
+	case "imports/revoke":
+		var v struct{ Confirm string }
+		if err := strict(b, &v); err != nil {
+			return nil, err
+		}
+		return m.revokeSource(p[1], v.Confirm)
 	case "accounts/revoke":
 		var v struct{ Confirm string }
 		if err := strict(b, &v); err != nil {

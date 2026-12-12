@@ -95,6 +95,11 @@ func run() error {
 	if err := s.ConfigureTrust(ctx, os.Getenv("LDS_TRUST_FILE")); err != nil {
 		return err
 	}
+	if sources := os.Getenv("LDS_IMPORTS_FILE"); sources != "" {
+		if e = s.LoadImports(sources); e != nil {
+			return e
+		}
+	}
 	if master := os.Getenv("LDS_MASTER_FILE"); master != "" {
 		if e = s.LoadMaster(master); e != nil {
 			return e
