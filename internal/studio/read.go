@@ -1,0 +1,239 @@
+package studio
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"studio.local/lds/internal/artifact"
+	"studio.local/lds/internal/contract"
+	"studio.local/lds/internal/worker"
+)
+
+func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session) error {
+	ctx := r.Context()
+	if path == "events" {
+		return a.events(w, r, u)
+	}
+	if path == "accounts" {
+		if !u.Owner() {
+			return denied
+		}
+		rows, e := a.DB.Query(ctx, "SELECT id,login,role,project FROM accounts WHERE NOT revoked ORDER BY created_at")
+		if e != nil {
+			return e
+		}
+		defer rows.Close()
+		users := []Actor{}
+		for rows.Next() {
+			var ac Actor
+			if e = rows.Scan(&ac.ID, &ac.Name, &ac.Role, &ac.Project); e != nil {
+				return e
+			}
+			users = append(users, ac)
+		}
+		if e = rows.Err(); e != nil {
+			return e
+		}
+		writeJSON(w, 200, users)
+		return nil
+	}
+	if path == "health" {
+		if !u.Owner() {
+			return denied
+		}
+		forgeVersion := "LOCAL"
+		if a.Forge != nil {
+			v, e := a.Forge.Probe(ctx)
+			if e == nil {
+				forgeVersion = v
+			} else {
+				forgeVersion = "BLOCKED"
+			}
+		}
+		var db string
+		if e := a.DB.QueryRow(ctx, "SHOW server_version").Scan(&db); e != nil {
+			return e
+		}
+		var events, pending, bytes int64
+		if e := a.DB.QueryRow(ctx, `SELECT (SELECT count(*) FROM events),(SELECT count(*) FROM outbox WHERE done_at IS NULL),(SELECT coalesce(sum(size),0) FROM objects)`).Scan(&events, &pending, &bytes); e != nil {
+			return e
+		}
+		writeJSON(w, 200, Result{"forgejo": forgeVersion, "postgres": strings.Fields(db)[0], "events": events, "pending": pending, "storage": bytes, "lab": a.Lab, "version": contract.Version})
+		return nil
+	}
+	s, revision, e := a.read(ctx)
+	if e != nil {
+		return e
+	}
+	if path == "state" {
+		writeJSON(w, 200, Result{"revision": revision, "studio": s.View(u.Actor), "targets": contract.Targets, "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
+		return nil
+	}
+	parts := strings.Split(path, "/")
+	if len(parts) == 2 && parts[0] == "jobs" {
+		j := s.Jobs[parts[1]]
+		if j == nil || !u.Can(j.Project) {
+			return missing
+		}
+		writeJSON(w, 200, j)
+		return nil
+	}
+	if len(parts) != 3 {
+		return missing
+	}
+	id := parts[1]
+	switch parts[0] + "/" + parts[2] {
+	case "projects/source", "projects/export", "projects/report":
+		p := s.Projects[id]
+		if p == nil || !u.Can(p.ID) {
+			return missing
+		}
+		if parts[2] == "report" {
+			scoped := s.View(Actor{Project: id})
+			events, e := a.Events(ctx, u.Actor, 0, id, true)
+			if e != nil {
+				return e
+			}
+			b := artifact.JSON(Result{"schema": "lds.report/v1", "status": "EXPERIMENTAL", "revision": revision, "studio": scoped, "recent_events": events, "generated": a.Now()})
+			download(w, "projectrapport.json", "application/json", b)
+			return nil
+		}
+		files, e := a.Git.Files(ctx, id, p.SHA)
+		if e != nil {
+			return e
+		}
+		if files.Digest() != p.Digest {
+			return conflict("Broncontrole mislukt")
+		}
+		if parts[2] == "source" {
+			writeJSON(w, 200, Result{"files": files, "commit": p.SHA})
+			return nil
+		}
+		b, e := files.Pack()
+		if e != nil {
+			return e
+		}
+		download(w, "bron-"+p.SHA[:10]+".zip", "application/zip", b)
+		return nil
+	case "artifacts/download":
+		var pid, kind, digest string
+		var b []byte
+		if e = a.DB.QueryRow(ctx, "SELECT project,kind,digest,content FROM objects WHERE id=$1 AND ($2 OR project=$3)", id, u.Owner(), u.Project).Scan(&pid, &kind, &digest, &b); e != nil || !u.Can(pid) {
+			return missing
+		}
+		if artifact.Hash(b) != digest {
+			return conflict("Afwijkende digest")
+		}
+		typ := "application/json"
+		if kind == "web.zip" {
+			typ = "application/zip"
+		}
+		download(w, "lds-"+id[:8]+"-"+kind, typ, b)
+		return nil
+	case "goals/preview":
+		g := s.Goals[id]
+		if g == nil || !u.Can(g.Project) || g.Digest == "" || g.Artifact == "" || len(g.Plan) != len(plan) || s.Jobs[g.Plan[3]].State != "SUCCEEDED" {
+			return missing
+		}
+		var b []byte
+		if e = a.DB.QueryRow(ctx, "SELECT content FROM objects WHERE id=$1 AND project=$2 AND sha=$3 AND kind='web.zip'", g.Artifact, g.Project, g.SHA).Scan(&b); e != nil || artifact.Hash(b) != g.Digest {
+			return missing
+		}
+		f, err := artifact.Unpack(b)
+		if err != nil {
+			return err
+		}
+		// Alleen byte-identieke ingebouwde recepten krijgen scriptrecht.
+		scripts := ""
+		p := s.Projects[g.Project]
+		if g.Recipe != "bestaand" && p.Source == "nieuw" {
+			original, e := a.Git.Files(ctx, p.ID, g.Base)
+			if e != nil {
+				return e
+			}
+			expected, e := worker.Generate(contract.Claim{Name: p.Name, Prompt: g.Prompt, Recipe: g.Recipe, Files: original})
+			if e == nil && expected["index.html"] == f["index.html"] {
+				scripts = " allow-scripts; script-src 'unsafe-inline'"
+			}
+		}
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'self'; base-uri 'none'; style-src 'unsafe-inline'; form-action 'none'; sandbox"+scripts)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(f["index.html"]))
+		return nil
+	}
+	return missing
+}
+func download(w http.ResponseWriter, name, typ string, b []byte) {
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, name))
+	w.Header().Set("X-Content-SHA256", artifact.Hash(b))
+	w.Header().Set("Content-Type", typ)
+	w.Header().Set("Content-Length", strconv.Itoa(len(b)))
+	w.WriteHeader(200)
+	_, _ = w.Write(b)
+}
+func (a *API) events(w http.ResponseWriter, r *http.Request, u session) error {
+	q := r.URL.Query()
+	cursor := int64(0)
+	project := q.Get("project")
+	if project != "" && !u.Can(project) {
+		return denied
+	}
+	for _, v := range []string{q.Get("cursor"), r.Header.Get("Last-Event-ID")} {
+		if v != "" {
+			n, e := strconv.ParseInt(v, 10, 64)
+			if e != nil || n < 0 {
+				return invalid("Ongeldige cursor")
+			}
+			cursor = max(cursor, n)
+		}
+	}
+	ctx := r.Context()
+	if q.Get("stream") != "1" {
+		log, e := a.Events(ctx, u.Actor, cursor, project, q.Get("recent") == "1")
+		if e != nil {
+			return e
+		}
+		writeJSON(w, 200, log)
+		return nil
+	}
+	flush, ok := w.(http.Flusher)
+	if !ok {
+		return invalid("Stroom niet mogelijk")
+	}
+	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
+	w.Header().Set("X-Accel-Buffering", "no")
+	fmt.Fprint(w, "retry: 1200\n\n")
+	flush.Flush()
+	ctx, cancel := context.WithTimeout(ctx, 22*time.Second)
+	defer cancel()
+	for {
+		if _, e := a.auth(r); e != nil {
+			return nil
+		}
+		list, e := a.Events(ctx, u.Actor, cursor, project, false)
+		if e != nil {
+			return nil
+		}
+		for _, ev := range list {
+			cursor = ev.Sequence
+			if _, e = fmt.Fprintf(w, "id: %d\ndata: %s\n\n", cursor, artifact.JSON(ev)); e != nil {
+				return nil
+			}
+		}
+		if len(list) > 0 {
+			flush.Flush()
+		}
+		if len(list) == 100 {
+			continue
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-time.After(950 * time.Millisecond):
+		}
+	}
+}

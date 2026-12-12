@@ -2,6 +2,7 @@ package studio
 
 import (
 	"context"
+	"crypto/cipher"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -20,6 +21,7 @@ import (
 )
 
 type Service struct {
+	Seal  cipher.AEAD
 	DB    *pgxpool.Pool
 	Git   gitstore.Store
 	Forge *forge.Client

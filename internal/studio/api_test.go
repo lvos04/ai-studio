@@ -1,0 +1,140 @@
+package studio
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"studio.local/lds/internal/artifact"
+)
+
+type browser struct {
+	t      *testing.T
+	client *http.Client
+	base   string
+	csrf   string
+}
+
+func (b *browser) request(path string, data any, status int) Result {
+	b.t.Helper()
+	method := "GET"
+	var body io.Reader
+	if data != nil {
+		method = "POST"
+		body = bytes.NewReader(artifact.JSON(data))
+	}
+	req, e := http.NewRequest(method, b.base+"/v1/"+path, body)
+	if e != nil {
+		b.t.Fatal(e)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-LDS-CSRF", b.csrf)
+	req.Header.Set("Idempotency-Key", artifact.ID())
+	res, e := b.client.Do(req)
+	if e != nil {
+		b.t.Fatal("geen TLS-antwoord")
+	}
+	defer res.Body.Close()
+	if res.StatusCode != status {
+		b.t.Fatalf("%s %s kreeg %d, verwacht %d", method, path, res.StatusCode, status)
+	}
+	if !strings.Contains(res.Header.Get("Cache-Control"), "no-store") {
+		b.t.Fatal("gevoelige respons is cachebaar")
+	}
+	var out Result
+	if status == 200 && path == "login" {
+		c := res.Cookies()
+		if len(c) != 1 || !c[0].HttpOnly || !c[0].Secure || c[0].SameSite != http.SameSiteStrictMode {
+			b.t.Fatal("onvoldoende cookiebeveiliging")
+		}
+	}
+	_ = json.NewDecoder(res.Body).Decode(&out)
+	return out
+}
+func (b *browser) session() {
+	b.t.Helper()
+	b.csrf = b.request("session", nil, 200)["user"].(Result)["csrf"].(string)
+}
+func TestWebrechten(t *testing.T) {
+	l := startLab(t, false)
+	if e := l.s.Bootstrap(l.ctx); e != nil {
+		t.Fatal(e)
+	}
+	code, e := ReadFile(filepath.Join(l.s.Data, "startcode"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	web := httptest.NewTLSServer(l.s.Handler(nil, ""))
+	defer web.Close()
+	newBrowser := func() *browser {
+		jar, _ := cookiejar.New(nil)
+		return &browser{t: t, client: &http.Client{Transport: web.Client().Transport, Jar: jar}, base: web.URL}
+	}
+	owner := newBrowser()
+	reader := newBrowser()
+	login := Login{Login: "beheer", Password: artifact.Random(), Code: code}
+	owner.request("state", nil, 401)
+	owner.request("bootstrap", login, 200)
+	owner.request("bootstrap", login, 403)
+	login.Code = ""
+	if _, e := os.Stat(filepath.Join(l.s.Data, "startcode")); !os.IsNotExist(e) {
+		t.Fatal("startcode niet verwijderd")
+	}
+	owner.request("emergency", Result{}, 403)
+	owner.session()
+	owner.request("projects/import", Result{"unexpected": true}, 400)
+	own := owner.request("projects/import", ImportRequest{Name: "Mijn bron", Target: "web", Confirm: true}, 202)["id"].(string)
+	other := owner.request("projects/import", ImportRequest{Name: "Andere bron", Target: "web", Confirm: true}, 202)["id"].(string)
+	var otherFile string
+	l.do(func(m *change) (Result, error) {
+		otherFile = m.put(other, artifact.ID(), m.Projects[other].SHA, "checks.json", artifact.JSON(Result{"fixture": true}))
+		return nil, nil
+	})
+	password := artifact.Random()
+	user := owner.request("accounts", Result{"login": "lezer", "password": password, "role": "viewer", "project": own}, 200)
+	reader.request("login", Login{Login: "lezer", Password: password}, 200)
+	reader.session()
+	view := reader.request("state", nil, 200)
+	if strings.Contains(string(artifact.JSON(view)), other) {
+		t.Fatal("ander project zichtbaar")
+	}
+	reader.request("projects/"+own+"/source", nil, 200)
+	reader.request("projects/"+other+"/source", nil, 404)
+	reader.request("artifacts/"+otherFile+"/download", nil, 404)
+	reader.request("events?project="+other, nil, 403)
+	reader.request("projects/import", Result{}, 403)
+	reader.request("emergency", Result{}, 403)
+	reader.request("workers/claim", Result{}, 403)
+	reader.request("deployments", Result{}, 403)
+	owner.request("accounts/"+user["id"].(string)+"/revoke", Result{}, 200)
+	reader.request("state", nil, 401)
+	owner.request("logout", Result{}, 200)
+	owner.request("state", nil, 401)
+	owner.request("login", login, 200)
+	owner.session()
+	owner.request("workers/invite", InviteRequest{Role: "host", Name: "Gast"}, 403)
+	owner.request("deployments", Result{"target": "production"}, 403)
+}
+func TestTweedeFactor(t *testing.T) {
+	l := startLab(t, false)
+	file := filepath.Join(l.s.Data, "herstel")
+	if err := os.WriteFile(file, []byte(artifact.Random()), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.s.LoadMaster(file); err != nil {
+		t.Fatal(err)
+	}
+	s := session{Digest: artifact.Random()}
+	result, e := l.s.factorStart(s)
+	if e != nil || result["seed"] == nil {
+		t.Fatal("geen uitdaging", e)
+	}
+	l.refuse(func(m *change) (Result, error) { return m.factorActivate(s, result["challenge"].(string), "ongeldig") })
+}

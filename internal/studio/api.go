@@ -1,0 +1,421 @@
+package studio
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"log/slog"
+	"mime"
+	"net"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"studio.local/lds/internal/contract"
+)
+
+type bucket struct {
+	Count int
+	End   time.Time
+}
+type API struct {
+	*Service
+	web    http.Handler
+	mu     sync.Mutex
+	limits map[string]bucket
+	Origin string
+}
+
+func (s *Service) Handler(web fs.FS, origin string) http.Handler {
+	a := &API{Service: s, limits: map[string]bucket{}, Origin: origin}
+	if web != nil {
+		a.web = http.FileServerFS(web)
+	}
+	return http.NewCrossOriginProtection().Handler(a)
+}
+func (a *API) rate(key string, max int) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	now := time.Now()
+	b := a.limits[key]
+	if !b.End.After(now) {
+		b = bucket{End: now.Add(time.Minute)}
+	}
+	b.Count++
+	a.limits[key] = b
+	if len(a.limits) > 1024 {
+		for k, v := range a.limits {
+			if v.End.Before(now) {
+				delete(a.limits, k)
+			}
+		}
+	}
+	return b.Count <= max
+}
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+func fail(w http.ResponseWriter, e error) {
+	var f *Fault
+	if errors.As(e, &f) {
+		writeJSON(w, f.Code, Result{"error": f.Message})
+		return
+	}
+	slog.Error("Aanvraag kon niet worden verwerkt", "type", fmt.Sprintf("%T", e))
+	writeJSON(w, 500, Result{"error": "Interne fout. Controleer de databasedienst en de opslag."})
+}
+func strict(b []byte, out any) error {
+	d := json.NewDecoder(bytes.NewReader(b))
+	d.DisallowUnknownFields()
+	if len(b) == 0 || bytes.Equal(bytes.TrimSpace(b), []byte("null")) || d.Decode(out) != nil || d.Decode(new(any)) != io.EOF {
+		return invalid("Ongeldige JSON of onbekend veld")
+	}
+	return nil
+}
+func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'self'; base-uri 'none'; connect-src 'self'; img-src 'self' data:")
+	w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), usb=()")
+	w.Header().Set("Strict-Transport-Security", "max-age=31536000")
+	if r.URL.Path == "/healthz" && r.Method == "GET" {
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		if e := a.DB.Ping(ctx); e != nil {
+			writeJSON(w, 503, Result{"status": "DATABASE_UNAVAILABLE"})
+			return
+		}
+		writeJSON(w, 200, Result{"status": "ok", "version": contract.Version})
+		return
+	}
+	if a.Origin != "" && "https://"+r.Host != a.Origin {
+		fail(w, denied)
+		return
+	}
+	if !strings.HasPrefix(r.URL.Path, "/v1/") {
+		if a.web != nil && r.Method == "GET" && (r.URL.Path == "/" || r.URL.Path == "/favicon.svg" || strings.HasPrefix(r.URL.Path, "/assets/") && !strings.HasSuffix(r.URL.Path, "/")) {
+			a.web.ServeHTTP(w, r)
+			return
+		}
+		fail(w, missing)
+		return
+	}
+	peer, _, _ := net.SplitHostPort(r.RemoteAddr)
+	path := strings.TrimPrefix(r.URL.Path, "/v1/")
+	if !a.rate("global:"+peer, 2400) {
+		fail(w, &Fault{429, "Tijdelijk te veel aanvragen"})
+		return
+	}
+	if r.Method == "POST" {
+		if origin := r.Header.Get("Origin"); origin != "" && origin != "https://"+r.Host {
+			fail(w, denied)
+			return
+		}
+		mt, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+		if mt != "application/json" {
+			fail(w, &Fault{415, "JSON vereist"})
+			return
+		}
+		limit := int64(32 << 10)
+		switch path {
+		case "projects/import", "workers/result":
+			limit = 6 << 20
+		case "plans/extract":
+			limit = 4 << 20
+		}
+		input, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
+		if err != nil {
+			fail(w, &Fault{413, "Aanvraag is te groot"})
+			return
+		}
+		result, status, err := a.post(w, r, path, peer, input)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, status, result)
+		return
+	}
+	if r.Method != "GET" {
+		fail(w, &Fault{405, "Methode niet beschikbaar"})
+		return
+	}
+	if path == "session" {
+		var exists bool
+		if e := a.DB.QueryRow(r.Context(), "SELECT EXISTS(SELECT 1 FROM accounts WHERE role='owner')").Scan(&exists); e != nil {
+			fail(w, e)
+			return
+		}
+		u, e := a.auth(r)
+		res := Result{"bootstrap": !exists, "version": contract.Version}
+		if e == nil {
+			res["user"] = u
+		}
+		writeJSON(w, 200, res)
+		return
+	}
+	u, e := a.auth(r)
+	if e != nil {
+		fail(w, e)
+		return
+	}
+	if err := a.get(w, r, path, u); err != nil {
+		fail(w, err)
+	}
+}
+func bearer(r *http.Request) string {
+	header := r.Header.Get("Authorization")
+	if !strings.HasPrefix(header, "Bearer ") || len(header) > 130 {
+		return ""
+	}
+	return strings.TrimPrefix(header, "Bearer ")
+}
+func (a *API) post(w http.ResponseWriter, r *http.Request, path, peer string, b []byte) (Result, int, error) {
+	ctx := r.Context()
+	if path == "bootstrap" || path == "login" {
+		if !a.rate("login:"+peer, 10) {
+			return nil, 0, &Fault{429, "Wacht een minuut voor een nieuwe poging"}
+		}
+		var in Login
+		if e := strict(b, &in); e != nil {
+			return nil, 0, e
+		}
+		if path == "bootstrap" {
+			if err := a.createFirst(ctx, in); err != nil {
+				return nil, 0, err
+			}
+		}
+		raw, e := a.signin(ctx, in)
+		if e != nil {
+			return nil, 0, e
+		}
+		authCookie(w, raw)
+		return Result{"authenticated": true}, 200, nil
+	}
+	if path == "workers/pair" || path == "workers/pulse" || path == "workers/claim" || path == "workers/result" || path == "jobs/delegate" {
+		if path == "workers/pair" && !a.rate("pair:"+peer, 18) {
+			return nil, 0, &Fault{429, "Wacht een minuut voor een nieuwe poging"}
+		}
+		key := bearer(r)
+		if path != "workers/pair" && key == "" {
+			return nil, 0, denied
+		}
+		op := once{}
+		if path == "jobs/delegate" {
+			op = once{r.Header.Get("Idempotency-Key"), scopeHash(path, string(b))}
+			if op.Key == "" {
+				return nil, 0, invalid("Herhaalsleutel vereist")
+			}
+		}
+		principal := "werkaanvraag-" + scopeHash("worker", key)
+		out, e := a.change(ctx, principal, op, func(m *change) (Result, error) {
+			switch path {
+			case "workers/pair":
+				var v contract.Pair
+				if e := strict(b, &v); e != nil {
+					return nil, e
+				}
+				return m.Pair(v)
+			case "workers/pulse":
+				var v contract.Pulse
+				if e := strict(b, &v); e != nil {
+					return nil, e
+				}
+				return m.Pulse(key, v)
+			case "workers/claim":
+				if e := strict(b, &struct{}{}); e != nil {
+					return nil, e
+				}
+				return m.Claim(key)
+			case "workers/result":
+				var v contract.Result
+				if e := strict(b, &v); e != nil {
+					return nil, e
+				}
+				return m.Finish(key, v)
+			case "jobs/delegate":
+				var v Delegate
+				if e := strict(b, &v); e != nil {
+					return nil, e
+				}
+				return m.Delegate(key, v)
+			}
+			return nil, missing
+		})
+		return out, 200, e
+	}
+	u, e := a.auth(r)
+	if e != nil {
+		return nil, 0, e
+	}
+	if path == "logout" {
+		_, e := a.change(ctx, u.ID, once{}, func(m *change) (Result, error) {
+			_, e := m.tx.Exec(ctx, "DELETE FROM sessions WHERE digest=$1", u.Digest)
+			m.emit("", u.ID, "session.closed", "Afgemeld")
+			return nil, e
+		})
+		authCookie(w, "")
+		return Result{"authenticated": false}, 200, e
+	}
+	if path == "mfa/start" {
+		res, e := a.factorStart(u)
+		return res, 200, e
+	}
+	if path == "mfa/confirm" {
+		var v struct {
+			Challenge string
+			OTP       string
+		}
+		if e := strict(b, &v); e != nil {
+			return nil, 0, e
+		}
+		res, e := a.change(ctx, u.ID, once{}, func(m *change) (Result, error) { return m.factorActivate(u, v.Challenge, v.OTP) })
+		return res, 200, e
+	}
+	if !u.Owner() {
+		return nil, 0, denied
+	}
+	op := once{}
+	if slicesIdempotent(path) {
+		op = once{r.Header.Get("Idempotency-Key"), scopeHash(path, string(b))}
+		if op.Key == "" {
+			return nil, 0, invalid("Herhaalsleutel vereist")
+		}
+	}
+	out, e := a.change(ctx, u.ID, op, func(m *change) (Result, error) { return a.command(m, path, b, u) })
+	status := 200
+	if path == "projects/import" || path == "goals" || path == "runners/provision" || path == "builds" {
+		status = 202
+	}
+	return out, status, e
+}
+func slicesIdempotent(path string) bool {
+	switch path {
+	case "projects/import", "goals", "builds", "runners/provision", "releases", "deployments":
+		return true
+	}
+	return false
+}
+func (a *API) command(m *change, path string, b []byte, u session) (Result, error) {
+	switch path {
+	case "projects/import":
+		var v ImportRequest
+		if e := strict(b, &v); e != nil {
+			return nil, e
+		}
+		return m.Import(v)
+	case "goals", "builds":
+		var v GoalRequest
+		if e := strict(b, &v); e != nil {
+			return nil, e
+		}
+		if path == "builds" {
+			v.Recipe = "bestaand"
+			v.Prompt = "Bouw de vastgelegde bron opnieuw"
+		}
+		return m.Goal(v)
+	case "workers/invite":
+		var v InviteRequest
+		if e := strict(b, &v); e != nil {
+			return nil, e
+		}
+		return m.Invite(v)
+	case "runners/provision":
+		var v RunnerRequest
+		if e := strict(b, &v); e != nil {
+			return nil, e
+		}
+		return m.Provision(v)
+	case "releases":
+		var v PublishRequest
+		if e := strict(b, &v); e != nil {
+			return nil, e
+		}
+		return m.Publish(v)
+	case "deployments":
+		return nil, denied
+	case "capacity":
+		var v contract.Capacity
+		if e := strict(b, &v); e != nil {
+			return nil, e
+		}
+		if !m.service.Lab {
+			return nil, denied
+		}
+		if e := m.PressureUpdate(v, m.now); e != nil {
+			return nil, e
+		}
+		m.emit("", "studio", "capacity.measured", "Gesimuleerd capaciteitsprofiel "+m.Pressure.Mode)
+		return Result{"mode": m.Pressure.Mode}, nil
+	case "emergency":
+		var v struct {
+			Stop    *bool
+			Confirm string
+		}
+		if e := strict(b, &v); e != nil {
+			return nil, e
+		}
+		if v.Confirm != "Studio" || v.Stop == nil {
+			return nil, denied
+		}
+		return m.Emergency(*v.Stop)
+	case "accounts":
+		var v struct{ Login, Password, Project, Role string }
+		if e := strict(b, &v); e != nil {
+			return nil, e
+		}
+		return m.addReader(v.Login, v.Password, v.Project, v.Role)
+	}
+	p := strings.Split(path, "/")
+	if len(p) != 3 {
+		return nil, missing
+	}
+	switch p[0] + "/" + p[2] {
+	case "projects/retry":
+		return m.RetrySync(p[1])
+	case "workers/revoke":
+		n := m.Nodes[p[1]]
+		if n == nil {
+			return nil, missing
+		}
+		var v struct{ Confirm string }
+		if e := strict(b, &v); e != nil || v.Confirm != n.Name {
+			return nil, denied
+		}
+		m.revoke(n)
+		return Result{"id": n.ID}, nil
+	case "accounts/revoke":
+		return m.removeReader(p[1])
+	case "runners/action":
+		var v struct{ Action, Confirm string }
+		if e := strict(b, &v); e != nil {
+			return nil, e
+		}
+		return m.RunnerAction(p[1], v.Action, v.Confirm)
+	case "goals/cancel", "jobs/cancel":
+		id := p[1]
+		if p[0] == "jobs" {
+			j := m.Jobs[id]
+			if j == nil {
+				return nil, missing
+			}
+			id = j.Goal
+		}
+		return m.CancelGoal(id, "Gestopt door beheerder")
+	case "approvals/decision":
+		var v Decision
+		if e := strict(b, &v); e != nil {
+			return nil, e
+		}
+		return m.Decision(p[1], v)
+	}
+	return nil, missing
+}
