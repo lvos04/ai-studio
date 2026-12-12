@@ -61,6 +61,29 @@ func TestAparteFunctioneleBeoordeling(t *testing.T) {
 	}
 	l.refuse(func(m *change) (Result, error) { m.Goals[g.ID].Requirements[0] = "Anders"; return decide(m) })
 	l.do(decide)
+	l.do(func(m *change) (Result, error) {
+		f := g.Reviews["E1"]
+		raw, err := m.blob(g.Project, f.Evidence)
+		if err != nil || artifact.Hash(raw) != artifact.Hash(m.reviewDocument(g, 0, f)) || !m.matchesReview(g, 0, f, raw) {
+			t.Fatal("eigen bewijsverwijzing ontbreekt")
+		}
+		ander := f
+		ander.Evidence = ""
+		if !m.matchesReview(g, 0, f, m.reviewDocument(g, 0, ander)) {
+			t.Fatal("historisch oordeel niet meer leesbaar")
+		}
+		ander.Observation = "Andere waarneming"
+		if m.matchesReview(g, 0, f, m.reviewDocument(g, 0, ander)) || m.matchesReview(g, 1, f, raw) {
+			t.Fatal("verkeerde waarneming of eis geaccepteerd")
+		}
+		return nil, nil
+	})
+	l.refuse(func(m *change) (Result, error) {
+		bereikt := m.Goals[g.ID].Reviews["E1"]
+		bereikt.Evidence = g.Reviews["E2"].Evidence
+		m.Goals[g.ID].Reviews["E1"] = bereikt
+		return m.Publish(PublishRequest{Approval: ap.ID, Hash: ap.Hash})
+	})
 	l.do(func(m *change) (Result, error) { return m.Publish(PublishRequest{Approval: ap.ID, Hash: ap.Hash}) })
 	if len(l.read().Releases) != 1 {
 		t.Fatal("ontbrekende uitgave")

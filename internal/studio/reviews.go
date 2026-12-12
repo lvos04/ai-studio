@@ -1,6 +1,7 @@
 package studio
 
 import (
+	"bytes"
 	"fmt"
 	"time"
 
@@ -78,7 +79,10 @@ func (m *change) Review(a Actor, in ReviewRequest) (Result, error) {
 		g.Reviews = map[string]Finding{}
 	}
 	f := Finding{ReviewRequest: in, ID: artifact.ID(), Reviewer: a.ID, Created: m.now}
-	f.Evidence = m.put(g.Project, f.ID, g.SHA, "review.json", artifact.JSON(Result{"schema": "lds.review/v1", "test": f, "expected": g.Requirements[index], "environment": "preview", "technical_evidence": m.Jobs[g.Plan[4]].Evidence}))
+	f.Evidence = m.putLinked(g.Project, f.ID, g.SHA, "review.json", func(id string) []byte {
+		f.Evidence = id
+		return m.reviewDocument(g, index, f)
+	})
 	g.Reviews[in.Requirement] = f
 	m.emit(g.Project, f.ID, "review.recorded", in.Requirement+" · "+in.Verdict)
 	if in.Verdict == "REJECTED" {
@@ -89,6 +93,23 @@ func (m *change) Review(a Actor, in ReviewRequest) (Result, error) {
 		m.approveRequest(g)
 	}
 	return Result{"id": f.ID, "evidence": f.Evidence, "state": g.State}, nil
+}
+
+func (s *State) reviewDocument(g *Goal, index int, f Finding) []byte {
+	return artifact.JSON(Result{"schema": "lds.review/v1", "test": f, "expected": g.Requirements[index], "environment": "preview", "technical_evidence": s.Jobs[g.Plan[4]].Evidence})
+}
+
+func (s *State) matchesReview(g *Goal, index int, f Finding, raw []byte) bool {
+	if f.Evidence == "" || f.Requirement != fmt.Sprintf("E%d", index+1) {
+		return false
+	}
+	if bytes.Equal(raw, s.reviewDocument(g, index, f)) {
+		return true
+	}
+	// Eerder vastgelegde v1-bewijzen bevatten nog geen eigen objectnummer.
+	// Accepteer ze alleen wanneer alle overige bytes exact overeenkomen.
+	f.Evidence = ""
+	return bytes.Equal(raw, s.reviewDocument(g, index, f))
 }
 
 func (s *State) Trace(g *Goal) []Result {

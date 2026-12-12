@@ -238,7 +238,13 @@ func (m *change) enqueue(pid, job, ref, sha, op string) {
 	_, m.err = m.tx.Exec(m.ctx, "INSERT INTO outbox(event_id,operation,project,job,target,sha) VALUES($1,$2,$3,$4,$5,$6)", event, op, pid, job, ref, sha)
 }
 func (m *change) put(project, job, sha, kind string, data []byte) string {
+	return m.putLinked(project, job, sha, kind, func(string) []byte { return data })
+}
+
+// Reserveer een nieuwe verwijzing vóór het serialiseren van een zelfbeschrijvend bewijs.
+func (m *change) putLinked(project, job, sha, kind string, inhoud func(string) []byte) string {
 	id := artifact.ID()
+	data := inhoud(id)
 	if m.err != nil {
 		return ""
 	}

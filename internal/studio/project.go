@@ -511,13 +511,19 @@ func (m *change) Publish(in PublishRequest) (Result, error) {
 	if !g.RequireReview {
 		unknown = append(unknown, "afzonderlijke menselijke functieproef")
 	}
-	for _, v := range g.Reviews {
-		raw, err := m.blob(p.ID, v.Evidence)
-		if err != nil || len(raw) == 0 {
-			return nil, conflict("Functioneel bewijs ontbreekt")
+	vingerafdrukken := map[string]string{}
+	for i := range g.Requirements {
+		v, ok := g.Reviews[fmt.Sprintf("E%d", i+1)]
+		if !ok {
+			continue
 		}
+		raw, err := m.blob(p.ID, v.Evidence)
+		if err != nil || !m.matchesReview(g, i, v, raw) {
+			return nil, conflict("Functioneel bewijs ontbreekt of wijkt af")
+		}
+		vingerafdrukken[v.Requirement] = artifact.Hash(raw)
 	}
-	evidence := Result{"sbom_sha256": artifact.Hash(sbom), "traceability": m.Trace(g), "schema": "lds.release/v1", "status": "EXPERIMENTAL", "project": p.ID, "goal": g.ID, "requirements": g.Requirements, "commit": g.SHA, "digest": r.Digest, "created": m.now, "version": r.Version, "approval": ap.ID, "approved_by": ap.ApprovedBy, "sbom": r.SBOM, "recipe": artifact.Recipe(), "jobs": proof, "checksums": f.Checksums(), "niet_gecontroleerd": unknown}
+	evidence := Result{"review_hashes": vingerafdrukken, "sbom_sha256": artifact.Hash(sbom), "traceability": m.Trace(g), "schema": "lds.release/v1", "status": "EXPERIMENTAL", "project": p.ID, "goal": g.ID, "requirements": g.Requirements, "commit": g.SHA, "digest": r.Digest, "created": m.now, "version": r.Version, "approval": ap.ID, "approved_by": ap.ApprovedBy, "sbom": r.SBOM, "recipe": artifact.Recipe(), "jobs": proof, "checksums": f.Checksums(), "niet_gecontroleerd": unknown}
 	if g.Duo != nil {
 		dossier, e := m.localProof(g)
 		if e != nil {
