@@ -1,0 +1,378 @@
+package studio
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"studio.local/lds/internal/artifact"
+	"studio.local/lds/internal/forge"
+	"studio.local/lds/internal/gitstore"
+	"studio.local/lds/migrations"
+)
+
+type Service struct {
+	DB    *pgxpool.Pool
+	Git   gitstore.Store
+	Forge *forge.Client
+	Data  string
+	Now   func() time.Time
+	Lab   bool
+}
+
+func Open(ctx context.Context, dsn, data string, c *forge.Client, lab bool) (*Service, error) {
+	if !filepath.IsAbs(data) || data == "/" {
+		return nil, errors.New("kies een absolute eigen gegevensmap")
+	}
+	if e := os.MkdirAll(filepath.Join(data, "git"), 0700); e != nil {
+		return nil, errors.New("geen schrijftoegang tot de gegevensmap")
+	}
+	cfg, e := pgxpool.ParseConfig(dsn)
+	if e != nil {
+		return nil, errors.New("ongeldig databasebestand")
+	}
+	cfg.MaxConns = 6
+	cfg.ConnConfig.ConnectTimeout = 4 * time.Second
+	cfg.ConnConfig.RuntimeParams["timezone"] = "UTC"
+	cfg.ConnConfig.RuntimeParams["statement_timeout"] = "15000"
+	cfg.ConnConfig.RuntimeParams["idle_in_transaction_session_timeout"] = "35000"
+	pool, e := pgxpool.NewWithConfig(ctx, cfg)
+	if e != nil {
+		return nil, errors.New("databaseconfiguratie geweigerd")
+	}
+	s := &Service{DB: pool, Git: gitstore.Store{Root: filepath.Join(data, "git")}, Forge: c, Data: data, Now: func() time.Time { return time.Now().UTC() }, Lab: lab}
+	if e = s.Migrate(ctx); e != nil {
+		pool.Close()
+		return nil, fmt.Errorf("migratie niet mogelijk (%T)", e)
+	}
+	return s, nil
+}
+func (s *Service) Migrate(ctx context.Context) error {
+	tx, e := s.DB.Begin(ctx)
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback(ctx)
+	if _, e = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(7114231)`); e != nil {
+		return e
+	}
+	if _, e = tx.Exec(ctx, `CREATE TABLE IF NOT EXISTS migrations(name text PRIMARY KEY, digest text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())`); e != nil {
+		return e
+	}
+	entries, e := migrations.FS.ReadDir(".")
+	if e != nil {
+		return e
+	}
+	var count int
+	if e = tx.QueryRow(ctx, `SELECT count(*) FROM migrations`).Scan(&count); e != nil {
+		return e
+	}
+	if count > len(entries) {
+		return errors.New("nieuwere databaseversie aangetroffen")
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		b, err := migrations.FS.ReadFile(name)
+		if err != nil {
+			return err
+		}
+		digest := artifact.Hash(b)
+		var old string
+		err = tx.QueryRow(ctx, `SELECT digest FROM migrations WHERE name=$1`, name).Scan(&old)
+		if err == nil {
+			if old != digest {
+				return errors.New("reeds uitgevoerde migratie is gewijzigd")
+			}
+			continue
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if _, err = tx.Exec(ctx, string(b)); err != nil {
+			return err
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO migrations(name,digest) VALUES ($1,$2)`, name, digest); err != nil {
+			return err
+		}
+	}
+	if _, e = tx.Exec(ctx, "INSERT INTO lds_state(id,body) VALUES(1,$1) ON CONFLICT DO NOTHING", artifact.JSON(fresh())); e != nil {
+		return e
+	}
+	return tx.Commit(ctx)
+}
+
+type change struct {
+	*State
+	tx          pgx.Tx
+	ctx         context.Context
+	service     *Service
+	now         time.Time
+	actor       string
+	correlation string
+	cause       string
+	err         error
+}
+type once struct{ Key, InputHash string }
+type Result = map[string]any
+
+func (s *Service) read(ctx context.Context) (*State, int64, error) {
+	var v int64
+	var b []byte
+	if e := s.DB.QueryRow(ctx, `SELECT revision,body FROM lds_state WHERE id=1`).Scan(&v, &b); e != nil {
+		return nil, 0, e
+	}
+	state := fresh()
+	return state, v, json.Unmarshal(b, state)
+}
+func (s *Service) change(ctx context.Context, actor string, op once, apply func(*change) (Result, error)) (Result, error) {
+	tx, e := s.DB.Begin(ctx)
+	if e != nil {
+		return nil, e
+	}
+	defer tx.Rollback(ctx)
+	var b []byte
+	if e = tx.QueryRow(ctx, "SELECT body FROM lds_state WHERE id=1 FOR UPDATE").Scan(&b); e != nil {
+		return nil, e
+	}
+	if op.Key != "" {
+		if len(op.Key) < 8 || len(op.Key) > 100 || artifact.Sensitive(op.Key) {
+			return nil, invalid("Ongeldige herhaalsleutel")
+		}
+		var prev string
+		var res Result
+		err := tx.QueryRow(ctx, "SELECT input_hash,response FROM replay WHERE principal=$1 AND key=$2", actor, op.Key).Scan(&prev, &res)
+		if err == nil {
+			if prev != op.InputHash {
+				return nil, conflict("Herhaalsleutel hoort bij andere argumenten")
+			}
+			return res, nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return nil, err
+		}
+	}
+	m := &change{State: fresh(), tx: tx, ctx: ctx, actor: actor, correlation: artifact.ID(), now: s.Now(), service: s}
+	if e = json.Unmarshal(b, m.State); e != nil {
+		return nil, e
+	}
+	result, e := apply(m)
+	if errors.Is(e, unchanged) {
+		return result, nil
+	}
+	if e != nil {
+		return nil, e
+	}
+	if m.err != nil {
+		return nil, m.err
+	}
+	if op.Key != "" {
+		if _, e = tx.Exec(ctx, "INSERT INTO replay(principal,key,input_hash,response) VALUES($1,$2,$3,$4)", actor, op.Key, op.InputHash, artifact.JSON(result)); e != nil {
+			return nil, e
+		}
+	}
+	if _, e = tx.Exec(ctx, "UPDATE lds_state SET revision=revision+1,body=$1,updated_at=now() WHERE id=1", artifact.JSON(m.State)); e != nil {
+		return nil, e
+	}
+	return result, tx.Commit(ctx)
+}
+func (m *change) emit(project, id, topic, msg string) string {
+	event := artifact.ID()
+	if m.err != nil {
+		return event
+	}
+	if len(msg) > 900 || artifact.Sensitive(msg) {
+		msg = "Inhoud weggelaten"
+	}
+	_, m.err = m.tx.Exec(m.ctx, `INSERT INTO events(event_id,project,aggregate_id,type,occurred_at,actor_ref,correlation_id,causation_id,payload)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, event, project, id, topic, m.now, m.actor, m.correlation, m.cause, artifact.JSON(Result{"message": msg}))
+	m.cause = event
+	return event
+}
+func (m *change) enqueue(pid, job, ref, sha, op string) {
+	event := m.emit(pid, job, op+".queued", "In de wachtrij")
+	if m.err != nil {
+		return
+	}
+	_, m.err = m.tx.Exec(m.ctx, "INSERT INTO outbox(event_id,operation,project,job,target,sha) VALUES($1,$2,$3,$4,$5,$6)", event, op, pid, job, ref, sha)
+}
+func (m *change) put(project, job, sha, kind string, data []byte) string {
+	id := artifact.ID()
+	if m.err != nil {
+		return ""
+	}
+	_, m.err = m.tx.Exec(m.ctx, "INSERT INTO objects(id,project,job,sha,digest,kind,content) VALUES($1,$2,$3,$4,$5,$6,$7)", id, project, job, sha, artifact.Hash(data), kind, data)
+	return id
+}
+func (m *change) blob(project, id string) ([]byte, error) {
+	var b []byte
+	var d string
+	if e := m.tx.QueryRow(m.ctx, "SELECT content,digest FROM objects WHERE project=$1 AND id=$2", project, id).Scan(&b, &d); e != nil {
+		return nil, e
+	}
+	if d != artifact.Hash(b) {
+		return nil, conflict("Inhoud en bewaarde digest verschillen")
+	}
+	return b, nil
+}
+
+type Event struct {
+	Sequence    int64     `json:"sequence"`
+	ID          string    `json:"event_id"`
+	Schema      int       `json:"schema_version"`
+	Project     string    `json:"project"`
+	Aggregate   string    `json:"aggregate_id"`
+	Type        string    `json:"type"`
+	At          time.Time `json:"occurred_at"`
+	Actor       string    `json:"actor_ref"`
+	Correlation string    `json:"correlation_id"`
+	Cause       string    `json:"causation_id"`
+	Payload     Result    `json:"payload"`
+}
+
+func (s *Service) Events(ctx context.Context, a Actor, cursor int64, project string, recent bool) ([]Event, error) {
+	if !a.Owner() {
+		if project != "" && !a.Can(project) {
+			return nil, denied
+		}
+		project = a.Project
+		if project == "" {
+			return nil, denied
+		}
+	}
+	dir := "ASC"
+	if recent {
+		dir = "DESC"
+	}
+	rows, e := s.DB.Query(ctx, `SELECT sequence,event_id,schema_version,project,aggregate_id,type,occurred_at,actor_ref,correlation_id,causation_id,payload FROM events WHERE sequence>$1 AND ($2='' OR project=$2) ORDER BY sequence `+dir+" LIMIT 100", cursor, project)
+	if e != nil {
+		return nil, e
+	}
+	defer rows.Close()
+	events := []Event{}
+	for rows.Next() {
+		var ev Event
+		if e = rows.Scan(&ev.Sequence, &ev.ID, &ev.Schema, &ev.Project, &ev.Aggregate, &ev.Type, &ev.At, &ev.Actor, &ev.Correlation, &ev.Cause, &ev.Payload); e != nil {
+			return nil, e
+		}
+		events = append(events, ev)
+	}
+	return events, rows.Err()
+}
+func (s *Service) Pump(ctx context.Context) (bool, error) {
+	if s.Forge == nil {
+		return false, nil
+	}
+	// De advisory lock vervalt ook bij procesuitval. Git wordt buiten de planningslock verwerkt.
+	tx, e := s.DB.Begin(ctx)
+	if e != nil {
+		return false, e
+	}
+	defer tx.Rollback(ctx)
+	var locked bool
+	if err := tx.QueryRow(ctx, "SELECT pg_try_advisory_xact_lock(7114232)").Scan(&locked); err != nil || !locked {
+		return false, err
+	}
+	var id, op, pid, job, target, sha string
+	var attempt int
+	e = tx.QueryRow(ctx, "SELECT event_id,operation,project,job,target,sha,attempts FROM outbox WHERE done_at IS NULL AND available_at<=now() ORDER BY available_at,event_id LIMIT 1").Scan(&id, &op, &pid, &job, &target, &sha, &attempt)
+	if errors.Is(e, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if e != nil {
+		return false, e
+	}
+	var failure error
+	switch op {
+	case "git.sync":
+		failure = s.Forge.Sync(ctx, s.Git, pid, target, sha)
+	default:
+		failure = errors.New("onbekend outboxbericht")
+	}
+	_, e = s.change(ctx, "git", once{}, func(m *change) (Result, error) {
+		m.cause = id
+		p := m.Projects[pid]
+		if p == nil {
+			return nil, missing
+		}
+		j := m.Jobs[job]
+		if failure != nil {
+			msg := "Forgejo niet bevestigd. Controleer versie, rechten en bereikbaarheid."
+			if errors.Is(failure, gitstore.ErrConflict) {
+				msg = "Afwijkende Git-referentie. Nieuwe integratie nodig."
+			}
+			if attempt >= 4 || errors.Is(failure, gitstore.ErrConflict) {
+				if p.SHA == sha {
+					p.Git = "BLOCKED"
+				}
+				if j != nil && !j.Terminal() {
+					m.block(j, msg)
+				}
+			} else {
+				_, e := m.tx.Exec(ctx, "UPDATE outbox SET attempts=attempts+1,available_at=now()+make_interval(secs=>$2),last_error=$3 WHERE event_id=$1", id, 1<<attempt, msg)
+				m.emit(pid, job, "git.retry", msg)
+				return nil, e
+			}
+			m.emit(pid, job, "git.blocked", msg)
+		} else {
+			if p.SHA == sha {
+				p.Git = "SYNCED"
+			}
+			if j != nil && j.State == "VERIFYING" {
+				m.succeed(j, "Taakcommit bevestigd door Forgejo")
+			}
+			m.emit(pid, job, "git.confirmed", "Exacte Git-referentie en branchbescherming bevestigd")
+		}
+		_, e := m.tx.Exec(ctx, "UPDATE outbox SET done_at=now(),attempts=attempts+1 WHERE event_id=$1", id)
+		return nil, e
+	})
+	if e != nil {
+		return true, e
+	}
+	return true, tx.Commit(ctx)
+}
+func (s *Service) Loop(ctx context.Context) {
+	ticker := time.NewTicker(650 * time.Millisecond)
+	defer ticker.Stop()
+	last := s.Now().Add(-1 * time.Minute)
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+		if _, err := s.Pump(ctx); err != nil && ctx.Err() == nil {
+			slog.Warn("Uitgaande actie uitgesteld", "type", fmt.Sprintf("%T", err))
+		}
+		if s.Now().Sub(last) > 3*time.Second {
+			last = s.Now()
+			_, e := s.change(ctx, "planner", once{}, func(m *change) (Result, error) {
+				if !m.reconcile() {
+					return nil, unchanged
+				}
+				return nil, nil
+			})
+			if e != nil && ctx.Err() == nil {
+				slog.Warn("Herstel uitgesteld", "type", fmt.Sprintf("%T", e))
+			}
+		}
+	}
+}
+func ReadFile(path string) (string, error) {
+	info, e := os.Stat(path)
+	if e != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0007 != 0 {
+		return "", errors.New("beschermd configuratiebestand ontbreekt of is voor iedereen leesbaar")
+	}
+	b, e := os.ReadFile(path)
+	if e != nil {
+		return "", errors.New("configuratiebestand niet leesbaar")
+	}
+	return strings.TrimSpace(string(b)), nil
+}
