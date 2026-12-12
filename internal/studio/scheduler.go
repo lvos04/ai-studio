@@ -179,6 +179,9 @@ func (m *change) lease(l contract.Lease, node string) (*Job, error) {
 	return j, nil
 }
 func (m *change) available(n *Node, j *Job) bool {
+	if (j.Program == nil) != (n.Program == nil) || j.Program != nil && (*j.Program != *n.Program || n.Project != j.Project || m.service.Programs[j.Program.ID] != *j.Program) {
+		return false
+	}
 	if j.Role != n.Role || n.Project != "" && j.Project != n.Project || j.State != "QUEUED" || j.ReadyAt.After(m.now) {
 		return false
 	}
@@ -293,7 +296,9 @@ func (m *change) Claim(key string) (Result, error) {
 		g.Reason = ""
 		granted := artifact.Random()
 		m.Grants[j.ID] = scopeHash("lease", granted)
-		m.OperationKeys[j.ID] = scopeHash("tools", granted)
+		if j.Program == nil {
+			m.OperationKeys[j.ID] = scopeHash("tools", granted)
+		}
 		j.ToolUntil = j.Until
 		m.mark(j, "LEASED", "Taak tijdelijk toegewezen")
 		claim := contract.Claim{Schema: contract.Schema, Project: p.ID, Name: p.Name, Goal: g.ID, Task: j.Label, Kind: j.Kind, Recipe: g.Recipe, SHA: g.SHA, Files: f, Lease: contract.Lease{Job: j.ID, Fence: j.Fence, Grant: granted, Until: j.Until}}
@@ -320,6 +325,24 @@ func (m *change) Claim(key string) (Result, error) {
 			if err != nil {
 				return nil, err
 			}
+		}
+		if j.Program != nil {
+			claim.Program = j.Program
+			claim.Files = nil
+			claim.Prompt = g.Prompt
+			claim.Requirements = g.Requirements
+			if j.Kind == "tegenlezen" {
+				if g.Design == nil {
+					return nil, denied
+				}
+				claim.Design = g.Design
+				claim.DesignHash = artifact.Hash(artifact.JSON(g.Design))
+			}
+		} else if j.Kind == "implementatie" && g.Duo != nil {
+			if _, err = m.localProof(g); err != nil {
+				return nil, err
+			}
+			claim.Design = g.Design
 		}
 		err = m.chargeLocal(j)
 		return Result{"claim": claim}, err
@@ -417,7 +440,7 @@ func (m *change) Delegate(key string, in Delegate) (Result, error) {
 	return m.delegateAs(n, parent, in)
 }
 func (m *change) delegateAs(n *Node, parent *Job, in Delegate) (Result, error) {
-	if parent.State != "RUNNING" || n.Role == "ci" || in.Budget != 0 || in.Provider != "lokaal" || in.Commit != parent.SHA || parent.Depth >= 3 || !artifact.SafeText(in.Task, 200) {
+	if parent.Program != nil || n.Program != nil || parent.State != "RUNNING" || n.Role == "ci" || in.Budget != 0 || in.Provider != "lokaal" || in.Commit != parent.SHA || parent.Depth >= 3 || !artifact.SafeText(in.Task, 200) {
 		return nil, denied
 	}
 	g := m.Goals[parent.Goal]

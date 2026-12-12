@@ -82,15 +82,17 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 		return e
 	}
 	if path == "state" {
+		var programs map[string]contract.Program
 		var samples []examples.Info
 		var sources []Result
 		var checks map[string]runtimecheck.Record
 		if u.Owner() {
+			programs = a.Programs
 			samples = a.Examples.Items
 			checks = s.RuntimeChecks
 			sources = a.sourceOptions(s)
 		}
-		writeJSON(w, 200, Result{"examples": samples, "image_available": webimage.Available(), "providers": runtimecheck.Catalog, "runtime_checks": checks, "tools": broker.Catalog(), "imports": sources, "revision": revision, "studio": s.View(u.Actor), "targets": contract.Targets, "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
+		writeJSON(w, 200, Result{"local_programs": programs, "examples": samples, "image_available": webimage.Available(), "providers": runtimecheck.Catalog, "runtime_checks": checks, "tools": broker.Catalog(), "imports": sources, "revision": revision, "studio": s.View(u.Actor), "targets": contract.Targets, "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
 		return nil
 	}
 	parts := strings.Split(path, "/")
@@ -274,7 +276,7 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 			if e != nil {
 				return e
 			}
-			expected, e := worker.Generate(contract.Claim{Name: p.Name, Prompt: g.Prompt, Recipe: g.Recipe, Files: original})
+			expected, e := worker.Generate(contract.Claim{Design: g.Design, Name: p.Name, Prompt: g.Prompt, Recipe: g.Recipe, Files: original})
 			if e == nil && expected["index.html"] == f["index.html"] {
 				scripts = " allow-scripts; script-src 'unsafe-inline'"
 			}

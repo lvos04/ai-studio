@@ -114,6 +114,7 @@ func (m *change) RetrySync(id string) (Result, error) {
 }
 
 type GoalRequest struct {
+	Duo           *Duo     `json:"duo,omitempty"`
 	BuildImage    bool     `json:"build_image"`
 	Advice        bool     `json:"advice"`
 	RequireReview bool     `json:"require_review"`
@@ -210,6 +211,9 @@ func (m *change) Goal(in GoalRequest) (Result, error) {
 	g := &Goal{BuildImage: in.BuildImage, Advice: in.Advice, RequireReview: in.RequireReview, Author: m.actor, ID: artifact.ID(), Project: p.ID, Prompt: in.Prompt, Recipe: in.Recipe, Requirements: in.Requirements, Base: p.SHA, SHA: p.SHA, State: "QUEUED", Created: m.now, Deadline: m.now.Add(time.Duration(in.Minutes) * time.Minute), MaxRequests: in.MaxRequests}
 	m.Goals[g.ID] = g
 	target, _ := contract.LookupTarget(p.Target)
+	if in.Duo != nil && p.Target != "web" {
+		return nil, denied
+	}
 	if p.Target != "web" {
 		g.State = "BLOCKED"
 		g.Reason = target.Reason
@@ -224,7 +228,10 @@ func (m *change) Goal(in GoalRequest) (Result, error) {
 		g.Plan = append(g.Plan, j.ID)
 		m.Jobs[j.ID] = j
 	}
-	m.emit(p.ID, g.ID, "goal.created", "Plan aangemaakt met vijf taken en een menselijke uitgiftecontrole")
+	if e := m.planDuo(g, in.Duo); e != nil {
+		return nil, e
+	}
+	m.emit(p.ID, g.ID, "goal.created", fmt.Sprintf("Plan aangemaakt met %d taken en een menselijke uitgiftecontrole", len(g.Plan)+len(g.Extra)))
 	return Result{"id": g.ID, "job_id": g.Plan[0], "state": g.State}, nil
 }
 func (m *change) implement(j *Job, g *Goal, in contract.Result) error {
@@ -240,7 +247,7 @@ func (m *change) implement(j *Job, g *Goal, in contract.Result) error {
 		return e
 	}
 	// Ook een gecompromitteerde maker mag de voorgeschreven uitvoer niet vervangen.
-	expected, err := worker.Generate(contract.Claim{Name: p.Name, Prompt: g.Prompt, Recipe: g.Recipe, Files: f})
+	expected, err := worker.Generate(contract.Claim{Design: g.Design, Name: p.Name, Prompt: g.Prompt, Recipe: g.Recipe, Files: f})
 	if err != nil || !maps.Equal(expected, in.Files) || in.Files["index.html"] == "" || in.Files.CheckManifest() != nil {
 		return denied
 	}
@@ -395,6 +402,9 @@ func (m *change) approveRequest(g *Goal) {
 }
 func (m *change) approvalHash(ap *Approval, g *Goal) string {
 	args := []string{ap.Operation, ap.Project, g.ID, ap.Target, g.SHA, g.Artifact, g.Digest, g.Recipe, artifact.Hash(artifact.JSON(m.Trace(g))), ap.Expires.UTC().Format(time.RFC3339Nano), m.Nonces[ap.ID]}
+	if g.Duo != nil {
+		args = append(args, "lokale-redactie", artifact.Hash(artifact.JSON([]any{g.Duo, g.Extra, g.Design, g.Editing})))
+	}
 	if g.BuildImage || g.Image != nil {
 		args = append(args, "web-oci", g.Runtime, string(artifact.JSON(g.Image)))
 	}
@@ -508,6 +518,15 @@ func (m *change) Publish(in PublishRequest) (Result, error) {
 		}
 	}
 	evidence := Result{"sbom_sha256": artifact.Hash(sbom), "traceability": m.Trace(g), "schema": "lds.release/v1", "status": "EXPERIMENTAL", "project": p.ID, "goal": g.ID, "requirements": g.Requirements, "commit": g.SHA, "digest": r.Digest, "created": m.now, "version": r.Version, "approval": ap.ID, "approved_by": ap.ApprovedBy, "sbom": r.SBOM, "recipe": artifact.Recipe(), "jobs": proof, "checksums": f.Checksums(), "niet_gecontroleerd": unknown}
+	if g.Duo != nil {
+		dossier, e := m.localProof(g)
+		if e != nil {
+			return nil, e
+		}
+		evidence["local_programs"] = dossier
+		evidence["design"] = g.Design
+		evidence["editing"] = g.Editing
+	}
 	if g.BuildImage {
 		if g.Image == nil || g.Runtime == "" {
 			return nil, denied
@@ -541,6 +560,12 @@ func (m *change) Publish(in PublishRequest) (Result, error) {
 	return Result{"id": r.ID, "version": r.Version, "digest": r.Digest}, nil
 }
 func (m *change) processSuccess(j *Job, g *Goal, r contract.Result) error {
+	if j.Program != nil {
+		return m.processLocal(j, g, r)
+	}
+	if r.Local != nil {
+		return denied
+	}
 	if e := m.validateResult(j, g, r); e != nil {
 		if errors.Is(e, gitstore.ErrConflict) {
 			m.block(j, "De bron is gewijzigd. Beide versies zijn bewaard.")

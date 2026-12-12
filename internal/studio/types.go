@@ -60,6 +60,10 @@ type Intent struct {
 	Until time.Time `json:"until"`
 }
 type Goal struct {
+	Duo           *Duo               `json:"duo,omitempty"`
+	Design        *contract.Design   `json:"design,omitempty"`
+	Editing       *contract.Editing  `json:"editing,omitempty"`
+	Extra         []string           `json:"extra,omitempty"`
 	BuildImage    bool               `json:"build_image,omitempty"`
 	Image         *contract.Image    `json:"image,omitempty"`
 	Runtime       string             `json:"runtime_object,omitempty"`
@@ -87,32 +91,33 @@ type Goal struct {
 	Approval      string             `json:"approval,omitempty"`
 }
 type Job struct {
-	LastFault   string           `json:"last_fault,omitempty"`
-	ToolUntil   time.Time        `json:"tool_until"`
-	ID          string           `json:"id"`
-	Goal        string           `json:"goal"`
-	Project     string           `json:"project"`
-	Parent      string           `json:"parent,omitempty"`
-	Depth       int              `json:"depth"`
-	Kind        string           `json:"kind"`
-	Label       string           `json:"label"`
-	Role        string           `json:"role"`
-	State       string           `json:"state"`
-	Reason      string           `json:"reason"`
-	Depends     []string         `json:"depends"`
-	Fingerprint string           `json:"fingerprint,omitempty"`
-	Attempts    int              `json:"attempts"`
-	Priority    int              `json:"priority"`
-	Worker      string           `json:"worker,omitempty"`
-	Runner      string           `json:"runner,omitempty"`
-	Fence       int64            `json:"fence"`
-	Until       time.Time        `json:"until"`
-	ReadyAt     time.Time        `json:"ready_at"`
-	Created     time.Time        `json:"created"`
-	Updated     time.Time        `json:"updated"`
-	Checks      []contract.Check `json:"checks"`
-	Evidence    string           `json:"evidence,omitempty"`
-	SHA         string           `json:"sha,omitempty"`
+	Program     *contract.Program `json:"program,omitempty"`
+	LastFault   string            `json:"last_fault,omitempty"`
+	ToolUntil   time.Time         `json:"tool_until"`
+	ID          string            `json:"id"`
+	Goal        string            `json:"goal"`
+	Project     string            `json:"project"`
+	Parent      string            `json:"parent,omitempty"`
+	Depth       int               `json:"depth"`
+	Kind        string            `json:"kind"`
+	Label       string            `json:"label"`
+	Role        string            `json:"role"`
+	State       string            `json:"state"`
+	Reason      string            `json:"reason"`
+	Depends     []string          `json:"depends"`
+	Fingerprint string            `json:"fingerprint,omitempty"`
+	Attempts    int               `json:"attempts"`
+	Priority    int               `json:"priority"`
+	Worker      string            `json:"worker,omitempty"`
+	Runner      string            `json:"runner,omitempty"`
+	Fence       int64             `json:"fence"`
+	Until       time.Time         `json:"until"`
+	ReadyAt     time.Time         `json:"ready_at"`
+	Created     time.Time         `json:"created"`
+	Updated     time.Time         `json:"updated"`
+	Checks      []contract.Check  `json:"checks"`
+	Evidence    string            `json:"evidence,omitempty"`
+	SHA         string            `json:"sha,omitempty"`
 }
 
 func (j *Job) Terminal() bool {
@@ -121,15 +126,16 @@ func (j *Job) Terminal() bool {
 func (j *Job) Live() bool { return j.State == "RUNNING" || j.State == "LEASED" }
 
 type Node struct {
-	Native   string    `json:"native,omitempty"`
-	ID       string    `json:"id"`
-	Name     string    `json:"name"`
-	Role     string    `json:"role"`
-	Project  string    `json:"project,omitempty"`
-	State    string    `json:"state"`
-	LastSeen time.Time `json:"last_seen"`
-	Version  string    `json:"version,omitempty"`
-	Expires  time.Time `json:"expires"`
+	Program  *contract.Program `json:"program,omitempty"`
+	Native   string            `json:"native,omitempty"`
+	ID       string            `json:"id"`
+	Name     string            `json:"name"`
+	Role     string            `json:"role"`
+	Project  string            `json:"project,omitempty"`
+	State    string            `json:"state"`
+	LastSeen time.Time         `json:"last_seen"`
+	Version  string            `json:"version,omitempty"`
+	Expires  time.Time         `json:"expires"`
 }
 type Runner struct {
 	Native      bool      `json:"native"`

@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"studio.local/lds/internal/artifact"
+	"studio.local/lds/internal/contract"
 	"studio.local/lds/internal/examples"
 	"studio.local/lds/internal/forge"
 	"studio.local/lds/internal/gitstore"
@@ -25,6 +26,7 @@ import (
 )
 
 type Service struct {
+	Programs   map[string]contract.Program
 	hookKey    []byte
 	hookOrigin string
 	Examples   examples.Catalog

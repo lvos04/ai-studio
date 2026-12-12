@@ -58,11 +58,12 @@ type Probe struct {
 }
 
 type Pair struct {
-	Native  string `json:"native,omitempty"`
-	Code    string `json:"code"`
-	Role    string `json:"role"`
-	Schema  string `json:"schema"`
-	Version string `json:"version"`
+	Program *Program `json:"program,omitempty"`
+	Native  string   `json:"native,omitempty"`
+	Code    string   `json:"code"`
+	Role    string   `json:"role"`
+	Schema  string   `json:"schema"`
+	Version string   `json:"version"`
 }
 type Credential struct {
 	ID    string `json:"id"`
@@ -85,22 +86,26 @@ type Image struct {
 	Version string `json:"template"`
 }
 type Claim struct {
-	BuildImage bool           `json:"build_image,omitempty"`
-	Image      *Image         `json:"image,omitempty"`
-	Delegate   bool           `json:"delegate,omitempty"`
-	Feedback   []Feedback     `json:"feedback,omitempty"`
-	Schema     string         `json:"schema"`
-	Project    string         `json:"project"`
-	Name       string         `json:"name"`
-	Goal       string         `json:"goal"`
-	Task       string         `json:"task"`
-	Kind       string         `json:"kind"`
-	Recipe     string         `json:"recipe"`
-	Prompt     string         `json:"prompt"`
-	SHA        string         `json:"commit"`
-	Files      artifact.Files `json:"files"`
-	Artifact   []byte         `json:"artifact,omitempty"`
-	Digest     string         `json:"digest,omitempty"`
+	Program      *Program       `json:"program,omitempty"`
+	Design       *Design        `json:"design,omitempty"`
+	Requirements []string       `json:"requirements,omitempty"`
+	DesignHash   string         `json:"design_sha256,omitempty"`
+	BuildImage   bool           `json:"build_image,omitempty"`
+	Image        *Image         `json:"image,omitempty"`
+	Delegate     bool           `json:"delegate,omitempty"`
+	Feedback     []Feedback     `json:"feedback,omitempty"`
+	Schema       string         `json:"schema"`
+	Project      string         `json:"project"`
+	Name         string         `json:"name"`
+	Goal         string         `json:"goal"`
+	Task         string         `json:"task"`
+	Kind         string         `json:"kind"`
+	Recipe       string         `json:"recipe"`
+	Prompt       string         `json:"prompt"`
+	SHA          string         `json:"commit"`
+	Files        artifact.Files `json:"files"`
+	Artifact     []byte         `json:"artifact,omitempty"`
+	Digest       string         `json:"digest,omitempty"`
 	Lease
 }
 type Lease struct {
@@ -110,7 +115,8 @@ type Lease struct {
 	Until time.Time `json:"until"`
 }
 type Result struct {
-	Image *Image `json:"image,omitempty"`
+	Local *LocalResult `json:"local,omitempty"`
+	Image *Image       `json:"image,omitempty"`
 	Lease
 	Files      artifact.Files `json:"files,omitempty"`
 	Artifact   []byte         `json:"artifact,omitempty"`

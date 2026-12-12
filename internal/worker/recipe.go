@@ -57,9 +57,19 @@ func Generate(in contract.Claim) (artifact.Files, error) {
 		return nil, errors.New("onbekend lokaal recept")
 	}
 	name, prompt := html.EscapeString(in.Name), html.EscapeString(strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(in.Prompt, "/doel"), "/goal")))
+	style := css
+	if in.Design != nil {
+		if !in.Design.Valid() {
+			return nil, errors.New("onjuist lokaal ontwerp")
+		}
+		name = html.EscapeString(in.Design.Title)
+		prompt = html.EscapeString(in.Design.Intro)
+		accent := map[string]string{"groen": "#146652", "blauw": "#1d51a0", "paars": "#633a93"}[in.Design.Accent]
+		style = strings.NewReplacer("#146652", accent, "#176554", accent).Replace(style)
+	}
 	f["index.html"] = fmt.Sprintf(`<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>%s</title><style>%s</style></head>
 <body><main><small>MIJN WERKPLAATS</small><h1>%s</h1><p>%s</p>%s</main></body></html>
-`, name, css, name, prompt, body)
+`, name, style, name, prompt, body)
 	return f, f.Validate()
 }
 func Build(f artifact.Files) ([]byte, error) {

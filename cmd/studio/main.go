@@ -96,6 +96,9 @@ func run() error {
 	if s.Examples, e = examples.Load(); e != nil {
 		return e
 	}
+	if err := s.ConfigureLocal(ctx, os.Getenv("LDS_LOCAL_RUNTIME_FILE")); err != nil {
+		return err
+	}
 	if err := s.ConfigureTrust(ctx, os.Getenv("LDS_TRUST_FILE")); err != nil {
 		return err
 	}

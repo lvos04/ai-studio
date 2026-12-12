@@ -13,6 +13,7 @@ const leaseTTL = 30 * time.Second
 const offlineTTL = 45 * time.Second
 
 type InviteRequest struct {
+	Program string `json:"program"`
 	Name    string `json:"name"`
 	Role    string `json:"role"`
 	Project string `json:"project"`
@@ -29,6 +30,13 @@ func (m *change) Invite(in InviteRequest) (Result, error) {
 		return nil, conflict("Workerlimiet bereikt")
 	}
 	n := &Node{ID: artifact.ID(), Name: in.Name, Role: in.Role, Project: in.Project, State: "PAIRING", Expires: m.now.Add(10 * time.Minute)}
+	if in.Program != "" {
+		p, ok := m.service.Programs[in.Program]
+		if !ok || !p.Valid() || n.Role == "ci" || n.Project == "" || m.Projects[n.Project].Target != "web" || m.Projects[n.Project].Source != "nieuw" {
+			return nil, denied
+		}
+		n.Program = &p
+	}
 	code := artifact.Random()
 	m.Nodes[n.ID] = n
 	m.Keys[n.ID] = scopeHash("pair", code)
@@ -45,6 +53,9 @@ func (m *change) Pair(in contract.Pair) (Result, error) {
 	for _, n := range m.Nodes {
 		if n.State != "PAIRING" || n.Role != in.Role || !n.Expires.After(m.now) || !same(m.Keys[n.ID], scopeHash("pair", in.Code)) {
 			continue
+		}
+		if (n.Program == nil) != (in.Program == nil) || n.Program != nil && (*in.Program != *n.Program || m.service.Programs[n.Program.ID] != *n.Program) {
+			return nil, denied
 		}
 		token := artifact.Random()
 		n.State = "VERIFYING"
@@ -66,6 +77,9 @@ func (m *change) node(key string) (*Node, error) {
 	digest := scopeHash("worker", key)
 	for _, n := range m.Nodes {
 		if same(m.Keys[n.ID], digest) && n.Expires.After(m.now) && !slices.Contains([]string{"PAIRING", "REVOKED"}, n.State) {
+			if n.Program != nil && m.service.Programs[n.Program.ID] != *n.Program {
+				return nil, denied
+			}
 			m.actor = n.ID
 			return n, nil
 		}
