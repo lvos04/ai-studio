@@ -38,6 +38,11 @@ def main():
             stack.callback(stop, proc)
             return proc
 
+        if os.environ.get("LDS_TEST_OFFLINE") == "1":
+            pad = root / "programma.json"
+            with pad.open("x") as f:
+                sp.run(["python3", "scripts/ontwerper.py", "inventaris"], stdout=f, check=True, timeout=60)
+            env["LDS_LOCAL_RUNTIME_FILE"] = str(pad)
         if os.environ.get("LDS_TEST_IMPORT") == "1":
             sp.run(["python3", "scripts/bronnenlab.py", "maak"], check=True)
             env["LDS_IMPORTS_FILE"] = str(root / "bronkeuze.json")
