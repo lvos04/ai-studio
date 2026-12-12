@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"studio.local/lds/internal/attest"
+	"studio.local/lds/internal/broker"
 	"studio.local/lds/internal/contract"
 )
 
@@ -208,6 +209,10 @@ func (a *API) post(w http.ResponseWriter, r *http.Request, path, peer string, b 
 		authCookie(w, raw)
 		return Result{"authenticated": true}, 200, nil
 	}
+	if path == "tools/call" {
+		res, err := a.tools(r, peer, b)
+		return res, 200, err
+	}
 	if path == "workers/probe" {
 		if err := strict(b, &struct{}{}); err != nil {
 			return nil, 0, err
@@ -235,8 +240,19 @@ func (a *API) post(w http.ResponseWriter, r *http.Request, path, peer string, b 
 			if path != "jobs/delegate" {
 				return nil
 			}
-			_, err := m.node(key)
-			return err
+			n, err := m.node(key)
+			if err != nil {
+				return err
+			}
+			var v Delegate
+			if err := strict(b, &v); err != nil {
+				return err
+			}
+			j, err := m.toolSession(broker.Call{Job: v.Job, Fence: v.Fence}, v.Grant, m.now)
+			if err != nil || j.Worker != n.ID {
+				return denied
+			}
+			return nil
 		}, func(m *change) (Result, error) {
 			switch path {
 			case "workers/pair":

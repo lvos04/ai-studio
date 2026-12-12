@@ -113,6 +113,7 @@ func (m *change) RetrySync(id string) (Result, error) {
 }
 
 type GoalRequest struct {
+	Advice        bool     `json:"advice"`
 	RequireReview bool     `json:"require_review"`
 	Project       string   `json:"project"`
 	Prompt        string   `json:"goal"`
@@ -171,6 +172,9 @@ func (m *change) Goal(in GoalRequest) (Result, error) {
 	if in.Minutes < 1 || in.Minutes > 720 || in.MaxRequests < 5 || in.MaxRequests > 64 {
 		return nil, invalid("Kies 1–720 minuten en 5–64 taakpogingen")
 	}
+	if in.Advice && in.MaxRequests < 7 {
+		return nil, invalid("Voor een extra bronadvies zijn minstens zeven taakpogingen nodig")
+	}
 	if in.Recipe == "" {
 		msg := strings.ToLower(in.Prompt)
 		switch {
@@ -198,7 +202,7 @@ func (m *change) Goal(in GoalRequest) (Result, error) {
 	if len(m.Goals) >= 500 {
 		return nil, conflict("Limiet van deze werkplaats bereikt")
 	}
-	g := &Goal{RequireReview: in.RequireReview, Author: m.actor, ID: artifact.ID(), Project: p.ID, Prompt: in.Prompt, Recipe: in.Recipe, Requirements: in.Requirements, Base: p.SHA, SHA: p.SHA, State: "QUEUED", Created: m.now, Deadline: m.now.Add(time.Duration(in.Minutes) * time.Minute), MaxRequests: in.MaxRequests}
+	g := &Goal{Advice: in.Advice, RequireReview: in.RequireReview, Author: m.actor, ID: artifact.ID(), Project: p.ID, Prompt: in.Prompt, Recipe: in.Recipe, Requirements: in.Requirements, Base: p.SHA, SHA: p.SHA, State: "QUEUED", Created: m.now, Deadline: m.now.Add(time.Duration(in.Minutes) * time.Minute), MaxRequests: in.MaxRequests}
 	m.Goals[g.ID] = g
 	target, _ := contract.LookupTarget(p.Target)
 	if p.Target != "web" {
@@ -267,6 +271,18 @@ func (m *change) validateResult(j *Job, g *Goal, r contract.Result) error {
 		return denied
 	}
 	switch j.Kind {
+	case "analyse":
+		if g.Advice {
+			found := false
+			for _, child := range m.Jobs {
+				if child.Parent == j.ID && child.State == "SUCCEEDED" && child.Evidence != "" && child.SHA == j.SHA {
+					found = true
+				}
+			}
+			if !found {
+				return invalid("Het gevraagde bronadvies ontbreekt")
+			}
+		}
 	case "implementatie":
 		return m.implement(j, g, r)
 	case "bouw":
@@ -326,6 +342,17 @@ func (m *change) approveRequest(g *Goal) {
 		return
 	}
 	ap := &Approval{ID: artifact.ID(), Project: g.Project, Goal: g.ID, Operation: "release.candidate", Target: g.SHA, Impact: "Testpakket vrijgeven in de werkplaats en de gekoppelde privé-repository. Geen installatie.", Actor: "planner", Status: "PENDING", Expires: m.now.Add(30 * time.Minute)}
+	if g.Intent != nil {
+		if !g.Intent.Until.After(m.now) {
+			g.State = "BLOCKED"
+			g.Reason = "De termijn van het aangevraagde besluit is verstreken"
+			m.emit(g.Project, g.ID, "approval.expired", g.Reason)
+			return
+		}
+		ap.ID = g.Intent.ID
+		ap.Expires = g.Intent.Until
+		ap.Impact += " Toelichting van de controleur • " + g.Intent.Text
+	}
 	m.Nonces[ap.ID] = artifact.Random()
 	ap.Hash = m.approvalHash(ap, g)
 	m.Approvals[ap.ID] = ap

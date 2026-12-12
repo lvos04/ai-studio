@@ -37,7 +37,7 @@ func (a *API) recordDenial(r *http.Request, path, peer string, err error) {
 	switch kind {
 	case "bootstrap", "login", "mfa", "logout":
 		category = "aanmelding"
-	case "workers", "runners", "jobs":
+	case "workers", "runners", "jobs", "tools":
 		category = "worker"
 	case "artifacts", "projects", "events":
 		category = "project"

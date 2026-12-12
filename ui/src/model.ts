@@ -207,6 +207,7 @@ export type Studio = {
   pressure: { mode: string; reason: string }
 }
 export type State = {
+  tools: { name: string; description: string; inputSchema: { required: string[] } }[]
   imports?: { id: string; name: string; kind: string; disabled: boolean }[] | null
   revision: number
   studio: Studio

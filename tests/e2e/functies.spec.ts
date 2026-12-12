@@ -44,13 +44,19 @@ const check = async (id: string, name: string, fn: () => Promise<unknown>) => {
   })
 }
 async function shot(p: Page, id: string) {
-  await p.evaluate(() => document.fonts.ready)
+  const scrollY = await p.evaluate(async () => {
+    await document.fonts.ready
+    const y = window.scrollY
+    window.scrollTo(0, 0)
+    return y
+  })
   await p.screenshot({
     path: join(output, id + '.png'),
     animations: 'disabled',
     fullPage: true,
     mask: [p.locator('[name=password], [name=otp],dialog .digest code')],
   })
+  await p.evaluate((y) => window.scrollTo(0, y), scrollY)
 }
 async function boundary(p: Page) {
   const errors: string[] = []
@@ -1279,6 +1285,73 @@ test('Git-scherm met actuele controle en Forgejo-melding', async ({ page: p }) =
       await btn(p, 'Git').click()
       await expect(p.locator('.repo')).toContainText('Ondertekend pushbericht')
       await expect(p.locator('.repo code')).toContainText('lds/')
+      await noOverflow(p)
+    },
+  )
+  safe()
+})
+
+test('Afgeschermde delegatie met een echte deeltaak', async ({ page: p }) => {
+  const safe = await boundary(p)
+  await login(p)
+  const name = 'Tweede lezing'
+  await check('F52', 'Toon het werkelijke taakcontract met negen functies op mobiel', async () => {
+    await nav(p, 'Integraties')
+    await p.setViewportSize({ width: 390, height: 844 })
+    await p.getByText('Beschikbare MCP-functies (9)').click()
+    await expect(p.locator('.catalog .resource')).toHaveCount(9)
+    await expect(p.locator('.catalog')).toContainText('request_agent')
+    await expect(p.locator('.catalog')).toContainText('cancel_job')
+    await noOverflow(p)
+    await p.setViewportSize({ width: 1440, height: 960 })
+  })
+  await check('F53', 'Beperk een opdracht met extra advies tot minimaal zeven toewijzingen', async () => {
+    await makeProject(p, name)
+    await makeRunner(p, 'Broncontrole')
+    await openProject(p, name)
+    await p.getByText('Grenzen en eisen').click()
+    await p.getByLabel('Extra bronadvies aanvragen').check()
+    const limit = p.getByLabel('Maximale taakpogingen')
+    await limit.fill('5')
+    await start(p, 'pagina', 'Breng het archief in kaart')
+    await expect(limit).toHaveAttribute('min', '7')
+    expect(
+      await limit.evaluate(
+        (el: HTMLInputElement) => el.validity.rangeUnderflow && el.validationMessage.includes('7'),
+      ),
+    ).toBe(true)
+    await expect(p.locator('.pipeline')).toHaveCount(0)
+    await limit.fill('7')
+    await btn(p, 'Start opdracht').click()
+  })
+  await check(
+    'F54',
+    'Ontvang een gecontroleerd deelresultaat en hervat dezelfde taak met de juiste commit',
+    async () => {
+      const pipe = p.locator('.pipeline').first()
+      await expect(pipe).toContainText('5 van 5 stappen', { timeout: 35000 })
+      await expect(pipe).toContainText('7 / 7 pogingen')
+      await expect(pipe.locator('.job')).toHaveCount(6)
+      const child = pipe.locator('.job').filter({ hasText: 'Inventariseer de bronbestanden' })
+      await child.locator('summary').click()
+      await expect(child).toContainText('Bronanalyse van')
+      await expect(child).toContainText('niveau 1')
+      const analysis = pipe.locator('.job').filter({ hasText: 'Bron en eisen' })
+      await analysis.locator('summary').click()
+      await expect(analysis).toContainText('Bronadvies ontvangen over dezelfde commit')
+      const [parent, advice] = await Promise.all(
+        [analysis, child].map(async (row) => {
+          const href = await row.locator('a').getAttribute('href')
+          const response = await p.request.get(href!)
+          expect(response.status()).toBe(200)
+          return response.json()
+        }),
+      )
+      expect(parent.commit).toEqual(advice.commit)
+      expect(parent.worker).not.toEqual(advice.worker)
+      expect(parent.attempt).toBe(2)
+      expect(parent.checks[1].name).toBe('advies-' + advice.job)
+      await shot(p, '54-delegatie')
       await noOverflow(p)
     },
   )

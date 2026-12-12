@@ -937,6 +937,26 @@ export function Integrations({ w }: Props) {
           </Panel>
         ))}
       </div>
+      <div className="gapTop">
+        <Panel title="Taakgereedschap">
+          <details className="catalog">
+            <summary>Beschikbare MCP-functies ({w.state.tools.length})</summary>
+            <p>
+              Alleen tijdens een toegewezen taak. Iedere aanvraag gebruikt afgebakende rechten en een
+              vervaldatum.
+            </p>
+            {w.state.tools.map((t) => (
+              <div className="resource" key={t.name}>
+                <h3>
+                  <code>{t.name}</code>
+                </h3>
+                <p>{t.description}</p>
+                <small>Vereist · {t.inputSchema.required.join(', ')}</small>
+              </div>
+            ))}
+          </details>
+        </Panel>
+      </div>
       {w.owner && !!w.state.imports?.length && (
         <div className="gapTop">
           <Panel title="Bronkoppelingen">

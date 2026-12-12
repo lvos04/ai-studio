@@ -177,6 +177,15 @@ func Run(in contract.Claim) contract.Result {
 		}
 		res.Checks = []contract.Check{check("manifest", true, "Versie en testcontract zijn intact")}
 		res.Summary = "Bron en afgesproken tests gecontroleerd"
+		if in.Delegate {
+			return fail("De gevraagde bronanalyse ontbreekt")
+		}
+		for _, child := range in.Feedback {
+			if child.SHA != in.SHA || len(child.Evidence) != 24 || !artifact.SafeText(child.Summary, 480) {
+				return fail("Ongeldig bronadvies")
+			}
+			res.Checks = append(res.Checks, check("advies-"+child.Job, true, "Bronadvies ontvangen over dezelfde commit. Bewijs "+child.Evidence))
+		}
 	case "advies":
 		res.Checks = []contract.Check{check("context", true, "Alleen de toegewezen bron ontvangen")}
 		res.Summary = fmt.Sprintf("Bronanalyse van %d bestanden. Projecttype %s.", len(in.Files), in.Files.Detect())

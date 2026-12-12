@@ -68,7 +68,15 @@ type Credential struct {
 	ID    string `json:"id"`
 	Token string `json:"token"`
 }
+type Feedback struct {
+	Job      string `json:"job_id"`
+	SHA      string `json:"commit"`
+	Evidence string `json:"evidence"`
+	Summary  string `json:"summary"`
+}
 type Claim struct {
+	Delegate bool           `json:"delegate,omitempty"`
+	Feedback []Feedback     `json:"feedback,omitempty"`
 	Schema   string         `json:"schema"`
 	Project  string         `json:"project"`
 	Name     string         `json:"name"`

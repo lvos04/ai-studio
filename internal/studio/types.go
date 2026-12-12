@@ -53,7 +53,14 @@ type Project struct {
 	Updated      time.Time       `json:"updated"`
 	Files        []string        `json:"files"`
 }
+type Intent struct {
+	ID    string    `json:"id"`
+	Text  string    `json:"text"`
+	Until time.Time `json:"until"`
+}
 type Goal struct {
+	Advice        bool               `json:"advice"`
+	Intent        *Intent            `json:"intent,omitempty"`
 	RequireReview bool               `json:"require_review"`
 	Author        string             `json:"author"`
 	Reviews       map[string]Finding `json:"reviews,omitempty"`
@@ -76,6 +83,7 @@ type Goal struct {
 	Approval      string             `json:"approval,omitempty"`
 }
 type Job struct {
+	ToolUntil   time.Time        `json:"tool_until"`
 	ID          string           `json:"id"`
 	Goal        string           `json:"goal"`
 	Project     string           `json:"project"`

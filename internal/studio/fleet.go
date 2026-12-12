@@ -79,6 +79,10 @@ func (m *change) revoke(n *Node) {
 	delete(m.Keys, n.ID)
 	n.State = "REVOKED"
 	for _, j := range m.Jobs {
+		if j.Worker == n.ID {
+			delete(m.OperationKeys, j.ID)
+			j.ToolUntil = time.Time{}
+		}
 		if j.Worker == n.ID && j.Live() {
 			m.retry(j, "Worker ingetrokken", 0)
 		}
@@ -119,6 +123,7 @@ func (m *change) Pulse(key string, p contract.Pulse) (Result, error) {
 		}
 		j.State = "RUNNING"
 		j.Until = m.now.Add(leaseTTL)
+		j.ToolUntil = j.Until
 		return Result{"state": j.State, "until": j.Until}, nil
 	}
 	return Result{"state": n.State}, nil

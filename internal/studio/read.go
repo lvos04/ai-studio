@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"studio.local/lds/internal/artifact"
+	"studio.local/lds/internal/broker"
 	"studio.local/lds/internal/contract"
 	"studio.local/lds/internal/worker"
 )
@@ -74,7 +75,7 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 		if u.Owner() {
 			sources = a.sourceOptions(s)
 		}
-		writeJSON(w, 200, Result{"imports": sources, "revision": revision, "studio": s.View(u.Actor), "targets": contract.Targets, "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
+		writeJSON(w, 200, Result{"tools": broker.Catalog(), "imports": sources, "revision": revision, "studio": s.View(u.Actor), "targets": contract.Targets, "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
 		return nil
 	}
 	parts := strings.Split(path, "/")

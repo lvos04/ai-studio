@@ -293,8 +293,17 @@ func (m *change) Claim(key string) (Result, error) {
 		g.Reason = ""
 		granted := artifact.Random()
 		m.Grants[j.ID] = scopeHash("lease", granted)
+		m.OperationKeys[j.ID] = scopeHash("tools", granted)
+		j.ToolUntil = j.Until
 		m.mark(j, "LEASED", "Taak tijdelijk toegewezen")
 		claim := contract.Claim{Schema: contract.Schema, Project: p.ID, Name: p.Name, Goal: g.ID, Task: j.Label, Kind: j.Kind, Recipe: g.Recipe, SHA: g.SHA, Files: f, Lease: contract.Lease{Job: j.ID, Fence: j.Fence, Grant: granted, Until: j.Until}}
+		for _, child := range m.Jobs {
+			if child.Parent == j.ID && child.State == "SUCCEEDED" && child.SHA == j.SHA && child.Evidence != "" {
+				claim.Feedback = append(claim.Feedback, contract.Feedback{Job: child.ID, SHA: child.SHA, Evidence: child.Evidence, Summary: child.Reason})
+			}
+		}
+		slices.SortFunc(claim.Feedback, func(a, b contract.Feedback) int { return cmp.Compare(a.Job, b.Job) })
+		claim.Delegate = j.Kind == "analyse" && g.Advice && len(claim.Feedback) == 0
 		if n.Role == "maker" || j.Kind == "advies" {
 			claim.Prompt = g.Prompt
 			if j.Kind == "advies" {
@@ -388,7 +397,10 @@ func (m *change) Delegate(key string, in Delegate) (Result, error) {
 	if e != nil {
 		return nil, e
 	}
-	if n.Role == "ci" || in.Budget != 0 || in.Provider != "lokaal" || in.Commit != parent.SHA || parent.Depth >= 3 || !artifact.SafeText(in.Task, 200) {
+	return m.delegateAs(n, parent, in)
+}
+func (m *change) delegateAs(n *Node, parent *Job, in Delegate) (Result, error) {
+	if parent.State != "RUNNING" || n.Role == "ci" || in.Budget != 0 || in.Provider != "lokaal" || in.Commit != parent.SHA || parent.Depth >= 3 || !artifact.SafeText(in.Task, 200) {
 		return nil, denied
 	}
 	g := m.Goals[parent.Goal]

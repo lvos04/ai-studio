@@ -612,6 +612,7 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
   const [reqs, setReqs] = useState<string[]>([]),
     [minutes, setMinutes] = useState(60),
     [limit, setLimit] = useState(16),
+    [advice, setAdvice] = useState(false),
     [manual, setManual] = useState(false)
   const target = w.state.targets.find((t) => t.id === p.target)
   const activeRunner = Object.values(w.state.studio.runners).some(
@@ -627,6 +628,7 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
         recipe,
         requirements: reqs,
         require_review: manual,
+        advice,
         minutes,
         max_requests: limit,
         budget: 0,
@@ -726,11 +728,23 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
               type="number"
               value={limit}
               onChange={(e) => setLimit(Number(e.target.value))}
-              min={5}
+              min={advice ? 7 : 5}
               max={64}
             />
           </label>
         </div>
+        {target?.id === 'web' && (
+          <label className="tick">
+            <input type="checkbox" checked={advice} onChange={(e) => setAdvice(e.target.checked)} />
+            <span>Extra bronadvies aanvragen</span>
+          </label>
+        )}
+        {advice && (
+          <p className="fine">
+            Een aparte controleur inventariseert de bestanden vóór de uitvoering. Hiervoor zijn minstens
+            zeven taakpogingen nodig.
+          </p>
+        )}
         <label className="tick">
           <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} />
           <span>Afzonderlijke functieproef verplicht</span>
@@ -766,6 +780,7 @@ function JobDetail({ j }: { j: Job }) {
         <span>
           <b>{j.label}</b>
           <small>
+            {j.parent && 'Deeltaak · '}
             {label(j.role)}
             {j.attempts > 0 ? ' · poging ' + j.attempts : ''}
           </small>
@@ -778,6 +793,11 @@ function JobDetail({ j }: { j: Job }) {
         <div className="meta">
           <Commit sha={j.sha ?? ''} />
           <span>Taak {short(j.id)}</span>
+          {j.parent && (
+            <span>
+              Voor taak {short(j.parent)} · niveau {j.depth}
+            </span>
+          )}
           {j.worker && <span>Worker {short(j.worker)}</span>}
         </div>
         {j.checks?.map((c) => (
@@ -799,7 +819,19 @@ function JobDetail({ j }: { j: Job }) {
 function Pipeline({ w, g, review }: { w: Work; g: Goal; review?: () => void }) {
   const s = w.state.studio
   const jobs = (g.plan ?? []).map((id) => s.jobs[id])
-  const current = jobs.find((j) => j.state !== 'SUCCEEDED')
+  function withAdvice(j: Job): Job[] {
+    return [
+      j,
+      ...Object.values(s.jobs)
+        .filter((c) => c.parent === j.id && c.goal === g.id && c.depth === j.depth + 1)
+        .flatMap(withAdvice),
+    ]
+  }
+  const current =
+    jobs
+      .flatMap(withAdvice)
+      .find((j) => j.state === 'QUEUED' || j.state === 'LEASED' || j.state === 'RUNNING') ??
+    jobs.find((j) => j.state !== 'SUCCEEDED')
   const needsNode =
     current &&
     current.state === 'QUEUED' &&
@@ -829,13 +861,10 @@ function Pipeline({ w, g, review }: { w: Work; g: Goal; review?: () => void }) {
       </div>
       <Requirements w={w} g={g} />
       <div className="pipeSteps">
-        {jobs.map((j) => (
-          <JobDetail j={j} key={j.id} />
-        ))}
-        {Object.values(s.jobs)
-          .filter((j) => j.goal === g.id && j.parent)
+        {jobs
+          .flatMap((j) => withAdvice(j))
           .map((j) => (
-            <JobDetail key={j.id} j={j} />
+            <JobDetail j={j} key={j.id} />
           ))}
       </div>
       {g.reason && (

@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"studio.local/lds/internal/artifact"
+	"studio.local/lds/internal/broker"
 	"studio.local/lds/internal/contract"
 	"studio.local/lds/internal/worker"
 )
@@ -127,6 +128,14 @@ func (c *client) execute(ctx context.Context, in contract.Claim) error {
 	defer cancel()
 	if err := c.pulse(job, &in.Lease); err != nil {
 		return err
+	}
+	if in.Delegate && in.Kind == "analyse" {
+		tools := broker.Client{Origin: c.base, HTTP: c.http, Lease: in.Lease}
+		_, e := tools.Execute(job, "request_agent", artifact.JSON(map[string]any{"task": "Inventariseer de bronbestanden", "provider": "lokaal", "role": "audit", "commit": in.SHA, "budget": 0}), "extra-bronadvies")
+		if e == nil {
+			slog.Info("Bronadvies aangevraagd", "taak", in.Job)
+		}
+		return e
 	}
 	result := worker.Run(in)
 	if job.Err() != nil {
