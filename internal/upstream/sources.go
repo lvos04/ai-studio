@@ -3,7 +3,6 @@
 package upstream
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha1"
 	"encoding/base64"
@@ -21,6 +20,7 @@ import (
 	"time"
 
 	"studio.local/lds/internal/artifact"
+	"studio.local/lds/internal/checkedjson"
 )
 
 type Source struct {
@@ -63,9 +63,7 @@ func Load(file string, lab bool) (Catalog, error) {
 		return nil, err
 	}
 	var sources []Source
-	d := json.NewDecoder(bytes.NewReader(raw))
-	d.DisallowUnknownFields()
-	if d.Decode(&sources) != nil || d.Decode(new(any)) != io.EOF || len(sources) < 1 || len(sources) > 16 {
+	if checkedjson.Decode(raw, &sources) != nil || len(sources) < 1 || len(sources) > 16 {
 		return nil, ErrConfig
 	}
 	out := Catalog{}

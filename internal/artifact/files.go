@@ -18,6 +18,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"studio.local/lds/internal/checkedjson"
 	"unicode/utf8"
 )
 
@@ -198,9 +199,7 @@ func (f Files) CheckManifest() error {
 		return errors.New("bevestig eerst het projectmanifest")
 	}
 	var m Manifest
-	dec := json.NewDecoder(strings.NewReader(body))
-	dec.DisallowUnknownFields()
-	if dec.Decode(&m) != nil || dec.Decode(new(any)) != io.EOF || !bytes.Equal(JSON(m), JSON(Recipe())) {
+	if checkedjson.Decode([]byte(body), &m) != nil || !bytes.Equal(JSON(m), JSON(Recipe())) {
 		return errors.New("onbekend recept of gewijzigd testcontract")
 	}
 	return nil

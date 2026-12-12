@@ -1,7 +1,6 @@
 package studio
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -18,6 +17,7 @@ import (
 
 	"studio.local/lds/internal/attest"
 	"studio.local/lds/internal/broker"
+	"studio.local/lds/internal/checkedjson"
 	"studio.local/lds/internal/contract"
 	"studio.local/lds/internal/runtimecheck"
 )
@@ -75,9 +75,7 @@ func fail(w http.ResponseWriter, e error) {
 	writeJSON(w, 500, Result{"error": "Interne fout. Controleer de databasedienst en de opslag."})
 }
 func strict(b []byte, out any) error {
-	d := json.NewDecoder(bytes.NewReader(b))
-	d.DisallowUnknownFields()
-	if len(b) == 0 || bytes.Equal(bytes.TrimSpace(b), []byte("null")) || d.Decode(out) != nil || d.Decode(new(any)) != io.EOF {
+	if checkedjson.Decode(b, out) != nil {
 		return invalid("Ongeldige JSON of onbekend veld")
 	}
 	return nil
@@ -296,6 +294,11 @@ func (a *API) post(w http.ResponseWriter, r *http.Request, path, peer string, b 
 	u, e := a.auth(r)
 	if e != nil {
 		return nil, 0, e
+	}
+	if path == "logout" || path == "mfa/start" {
+		if err := strict(b, &struct{}{}); err != nil {
+			return nil, 0, err
+		}
 	}
 	if path == "logout" {
 		_, e := a.scopedChange(ctx, u.ID, once{}, u.current, func(m *change) (Result, error) {

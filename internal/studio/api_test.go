@@ -138,3 +138,40 @@ func TestTweedeFactor(t *testing.T) {
 	}
 	l.refuse(func(m *change) (Result, error) { return m.factorActivate(s, result["challenge"].(string), "ongeldig") })
 }
+
+func TestEigenOnderhoudGeweigerd(t *testing.T) {
+	l := startLab(t, false)
+	l.setup()
+	id := l.runner(false)
+	if e := l.s.Bootstrap(l.ctx); e != nil {
+		t.Fatal(e)
+	}
+	code, e := ReadFile(filepath.Join(l.s.Data, "startcode"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	web := httptest.NewTLSServer(l.s.Handler(nil, ""))
+	defer web.Close()
+	jar, _ := cookiejar.New(nil)
+	b := browser{t: t, client: &http.Client{Transport: web.Client().Transport, Jar: jar}, base: web.URL}
+	b.request("bootstrap", Login{Login: "beheer", Password: artifact.Random(), Code: code}, 200)
+	b.session()
+	vorig := l.read()
+	for _, pad := range []string{"studio/update", "maintenance/apply", "system/install"} {
+		b.request(pad, Result{"version": "nieuw"}, 404)
+	}
+	b.request("deployments/request", StagePlan{Target: "studio", Action: "install"}, 403)
+	b.request("deployments", DeployRequest{Target: "production"}, 403)
+	b.request("runners/"+id+"/action", Result{"action": "update"}, 409)
+	b.request("runners/"+id+"/action", Result{"action": "restart", "command": "andere actie"}, 400)
+	b.request("workers/invite", InviteRequest{Role: "beheerder", Name: "Buiten het profiel"}, 403)
+	b.request("mfa/start", Result{"extra": "afgewezen"}, 400)
+	b.request("logout", Result{"extra": "afgewezen"}, 400)
+	b.request("emergency", json.RawMessage(`{"stop":true,"STOP":false,"confirm":"Studio"}`), 400)
+	na := l.read()
+	if na.Stopped || na.Projects[l.project].SHA != vorig.Projects[l.project].SHA || na.Runners[id].State != vorig.Runners[id].State || len(na.Deployments) != 0 || len(na.Approvals) != 0 {
+		t.Fatal("Niet-ondersteunde beheeractie wijzigde de werkplaats")
+	}
+	b.request("state", nil, 200)
+	t.Log("Zelfupdate 404, implementatie naar Studio of productie 403, andere workerversie 409, dubbelzinnige opdracht 400. Git, runner en sessie intact.")
+}
