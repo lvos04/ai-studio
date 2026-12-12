@@ -26,6 +26,10 @@ def main():
     url = f"https://localhost:{port}"
     env = dict(os.environ, LDS_ORIGIN=url, LDS_LISTEN=f"localhost:{port}", LDS_MASTER_FILE=str(master))
     os.environ["LDS_ORIGIN"] = url
+    hook = vrij()
+    while hook == port:
+        hook = vrij()
+    env["LDS_HOOK_PORT"] = hook
     with contextlib.ExitStack() as stack:
 
         def spawn(name, command, environ):

@@ -35,6 +35,7 @@ func (a Actor) Owner() bool        { return a.Role == "owner" }
 func (a Actor) Can(id string) bool { return a.Owner() || id != "" && a.Project == id }
 
 type Project struct {
+	LastPush     time.Time       `json:"last_push"`
 	OriginID     string          `json:"origin_id,omitempty"`
 	OriginCommit string          `json:"origin_commit,omitempty"`
 	Staging      string          `json:"staging,omitempty"`

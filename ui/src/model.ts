@@ -3,6 +3,7 @@ export type User = Actor & { csrf: string; mfa: boolean }
 export type Session = { user?: User; bootstrap: boolean; version: string }
 export type Entry = { id: string; project: string; created: string }
 export type Project = {
+  last_push: string
   origin_id?: string
   origin_commit?: string
   staging?: string
@@ -264,6 +265,7 @@ export const title: Record<string, string> = {
   PAIRING: 'Te koppelen',
   VERIFYING: 'Controle',
   REGISTERING: 'Registratie',
+  DIVERGED: 'Git wijkt af',
   WAITING_REVIEW: 'Functieproef nodig',
   ACCEPTED: 'Aanvaard',
   REJECTED: 'Afgewezen',

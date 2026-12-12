@@ -120,6 +120,8 @@ SECRET_KEY = {secrets.token_hex(32)}
 INTERNAL_TOKEN = {uitvoeren_stil("forgejo", "generate", "secret", "INTERNAL_TOKEN")}
 [oauth2]
 JWT_SECRET = {uitvoeren_stil("forgejo", "generate", "secret", "JWT_SECRET")}
+[webhook]
+ALLOWED_HOST_LIST = localhost
 [actions]
 ENABLED = true
 [log]

@@ -108,6 +108,13 @@ func run() error {
 	if e = s.Recovery(ctx); e != nil {
 		return e
 	}
+	if port := os.Getenv("LDS_HOOK_PORT"); port != "" {
+		closeHooks, e := s.EnableHooks(port)
+		if e != nil {
+			return e
+		}
+		defer closeHooks()
+	}
 	if e = s.Bootstrap(ctx); e != nil {
 		return e
 	}

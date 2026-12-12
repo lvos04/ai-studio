@@ -84,6 +84,8 @@ SECRET_KEY = $(gitdienst generate secret SECRET_KEY)
 INTERNAL_TOKEN = $(gitdienst generate secret INTERNAL_TOKEN)
 [oauth2]
 JWT_SECRET = $(gitdienst generate secret JWT_SECRET)
+[webhook]
+ALLOWED_HOST_LIST = localhost
 [actions]
 ENABLED = true
 [log]
@@ -108,6 +110,7 @@ for n in {1..60};do if curl -q --noproxy '*' -fs --max-time 2 http://localhost:3
 curl -q --noproxy '*' -fs --max-time 2 http://localhost:3000/api/healthz >/dev/null || { echo "Forgejo niet beschikbaar" >&2; exit 1; }
 gosu studio env -i PATH="$PATH" HOME=/data/studio TMPDIR=/data/studio/tmp GOMAXPROCS=2 \
  LDS_ORIGIN="$LDS_ORIGIN" LDS_LISTEN=:8443 LDS_DATA=/data/studio LDS_FORGE_URL=http://localhost:3000 \
+ LDS_HOOK_PORT=8291 LDS_IMPORTS_FILE="${LDS_IMPORTS_FILE:-}" LDS_TRUST_FILE="${LDS_TRUST_FILE:-}" \
  LDS_MASTER_FILE="${LDS_MASTER_FILE:-}" LDS_TLS_CERT="${LDS_TLS_CERT:-}" LDS_TLS_KEY="${LDS_TLS_KEY:-}" lds-studio &
 api_pid=$!
 wait -n "$api_pid" "$git_pid" "$db_pid" || true

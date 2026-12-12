@@ -1267,6 +1267,21 @@ test('Git-scherm met actuele controle en Forgejo-melding', async ({ page: p }) =
     await expect(p.locator('.toast')).toHaveCount(0)
     await shot(p, '50-git-mobiel')
   })
+  await check(
+    'F51',
+    'De eigen Git-push levert een ondertekend bericht en een controleerbare taakbranch',
+    async () => {
+      await btn(p, 'Broncode').click()
+      await btn(p, 'Bewerken').click()
+      await dialog(p).getByLabel('Bestandsinhoud').fill('Een aangepaste inleiding')
+      await btn(dialog(p), 'Versie opslaan').click()
+      await expect(dialog(p)).toHaveCount(0)
+      await btn(p, 'Git').click()
+      await expect(p.locator('.repo')).toContainText('Ondertekend pushbericht')
+      await expect(p.locator('.repo code')).toContainText('lds/')
+      await noOverflow(p)
+    },
+  )
   safe()
 })
 

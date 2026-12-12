@@ -400,8 +400,8 @@ func (m *change) Publish(in PublishRequest) (Result, error) {
 		return nil, conflict("De lokale branch wijkt af")
 	}
 	if m.service.Forge != nil {
-		remote, e := m.service.Forge.Tip(m.ctx, p.ID, p.Branch)
-		if e != nil || remote != tip {
+		remote, e := m.service.Forge.Overview(m.ctx, p.ID, p.Branch)
+		if e != nil || remote.Tip != tip || remote.Main != p.Base || !remote.Protected {
 			return nil, conflict("Forgejo bevestigt de getoetste commit niet")
 		}
 	}

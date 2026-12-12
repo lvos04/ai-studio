@@ -23,15 +23,17 @@ import (
 )
 
 type Service struct {
-	Imports upstream.Catalog
-	Trust   ed25519.PublicKey
-	Seal    cipher.AEAD
-	DB      *pgxpool.Pool
-	Git     gitstore.Store
-	Forge   *forge.Client
-	Data    string
-	Now     func() time.Time
-	Lab     bool
+	hookKey    []byte
+	hookOrigin string
+	Imports    upstream.Catalog
+	Trust      ed25519.PublicKey
+	Seal       cipher.AEAD
+	DB         *pgxpool.Pool
+	Git        gitstore.Store
+	Forge      *forge.Client
+	Data       string
+	Now        func() time.Time
+	Lab        bool
 }
 
 func Open(ctx context.Context, dsn, data string, c *forge.Client, lab bool) (*Service, error) {
@@ -323,6 +325,9 @@ func (s *Service) Pump(ctx context.Context) (bool, error) {
 		external, failure = s.publishCopy(ctx, pid, job, sha, target)
 	case "git.sync":
 		failure = s.Forge.Sync(ctx, s.Git, pid, target, sha)
+		if failure == nil && s.hookOrigin != "" {
+			failure = s.Forge.EnsureHook(ctx, pid, s.hookOrigin, s.hookSecret(pid))
+		}
 	default:
 		failure = errors.New("onbekend outboxbericht")
 	}
@@ -400,6 +405,8 @@ func (s *Service) Pump(ctx context.Context) (bool, error) {
 	return true, tx.Commit(ctx)
 }
 func (s *Service) Loop(ctx context.Context) {
+	lastGit := s.Now()
+	cursor := ""
 	ticker := time.NewTicker(650 * time.Millisecond)
 	defer ticker.Stop()
 	last := s.Now().Add(-1 * time.Minute)
@@ -411,6 +418,16 @@ func (s *Service) Loop(ctx context.Context) {
 		}
 		if _, err := s.Pump(ctx); err != nil && ctx.Err() == nil {
 			slog.Warn("Uitgaande actie uitgesteld", "type", fmt.Sprintf("%T", err))
+		}
+		if s.Now().Sub(lastGit) >= 30*time.Second {
+			lastGit = s.Now()
+			verify, cancel := context.WithTimeout(ctx, 6*time.Second)
+			var err error
+			cursor, err = s.ReconcileRepo(verify, cursor)
+			cancel()
+			if err != nil && ctx.Err() == nil {
+				slog.Warn("Periodieke hercontrole van de repository uitgesteld")
+			}
 		}
 		if s.Now().Sub(last) > 3*time.Second {
 			last = s.Now()

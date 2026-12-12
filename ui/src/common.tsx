@@ -16,7 +16,7 @@ import { label, short, type Project, type Work } from './model'
 export function Badge({ state }: { state: string }) {
   const tone = ['PASS', 'SYNCED', 'READY', 'SUCCEEDED', 'USED', 'APPROVED', 'ACCEPTED'].includes(state)
     ? 'green'
-    : ['FAILED', 'FAIL', 'DENIED', 'REJECTED'].includes(state)
+    : ['FAILED', 'FAIL', 'DENIED', 'REJECTED', 'DIVERGED'].includes(state)
       ? 'red'
       : [
             'BLOCKED',

@@ -690,7 +690,9 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
         {reqs.length < 12 && <PlanInput onSelect={(r) => setReqs([...reqs, r])} />}
         <div className="spacer" />
         <Submit
-          disabled={!prompt.trim() || pending || w.state.studio.stopped || p.git === 'BLOCKED'}
+          disabled={
+            !prompt.trim() || pending || w.state.studio.stopped || ['BLOCKED', 'DIVERGED'].includes(p.git)
+          }
           busy={w.busy}
         >
           Start opdracht
@@ -964,6 +966,12 @@ export function Workspace({ w }: Props) {
           </a>
         }
       />
+      {p.git === 'DIVERGED' && (
+        <Note kind="warn">
+          De beveiliging of Git-referentie is gewijzigd. Controleer de oorspronkelijke branch en rechten in
+          Forgejo. Studio controleert automatisch opnieuw.
+        </Note>
+      )}
       {p.git === 'BLOCKED' && (
         <div className="alertBox">
           <Note kind="warn">

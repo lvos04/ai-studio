@@ -120,6 +120,9 @@ export function Repository({ w, p }: { w: Work; p: Project }) {
                     : 'Wacht op de Git-bevestiging.'}
               </Note>
             )}
+            {p.last_push && !p.last_push.startsWith('0001') && (
+              <p className="fine">Ondertekend pushbericht · {fmt(p.last_push)}</p>
+            )}
             {p.origin_commit && (
               <div>
                 <p className="fine">Oorspronkelijke bron · {p.origin_id}</p>
