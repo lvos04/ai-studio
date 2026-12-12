@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mediaback-up · Lokale proef</title>
+    <link rel="stylesheet" href="/stijl.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <svg aria-hidden="true" viewBox="0 0 42 42">
+            <rect fill="#bbec78" width="42" height="42" rx="12" />
+            <path stroke="#14232e" stroke-width="5" fill="none" d="M12 10V30H31 M21 10V21H31" /></svg
+          >Leon <span>Studio</span>
+        </div>
+        <button id="stop" type="button">Proef sluiten</button>
+      </header>
+      <p class="label">LOKALE PROEF &nbsp; / &nbsp; WINDOWS</p>
+      <h1>Mediaback-up</h1>
+      <p>
+        Test het bewaren en terugzetten van verzonnen kijkgegevens. Deze proef werkt zonder verbinding met
+        mediadiensten.
+      </p>
+      <div id="active">
+        <nav aria-label="Werkwijze">
+          <button aria-pressed="true" id="create">Back-up maken</button
+          ><button aria-pressed="false" id="return">Herstellen</button>
+        </nav>
+        <section>
+          <div class="line">
+            <h2 id="heading">1 · Selecteer de proefgegevens</h2>
+            <button id="sample">Voorbeeld downloaden</button>
+          </div>
+          <label
+            ><span id="fileName">Proefset in JSON</span><input id="file" type="file" accept=".json"
+          /></label>
+          <label id="extra" hidden
+            >Hervatbestand (optioneel)<input id="resume" type="file" accept=".deel"
+          /></label>
+          <label id="passbox" hidden
+            >Wachtzin<input
+              type="password"
+              id="phrase"
+              autocomplete="off"
+              maxlength="160"
+              placeholder="Minimaal 12 tekens"
+          /></label>
+          <button id="inspect" class="main" disabled>Proefcontrole uitvoeren</button>
+          <aside id="plan" hidden>
+            <h2>2 · Controleer de inhoud</h2>
+            <div id="stats"></div>
+            <p id="details"></p>
+            <small>Controlegetal van de unieke gegevens</small>
+            <code id="digest"></code>
+            <button id="action" disabled class="main">Versleutelde back-up downloaden</button>
+            <button id="next" hidden class="main">Herstel afronden</button>
+          </aside>
+          <p id="error" role="alert" hidden></p>
+          <p id="state" role="status"></p>
+        </section>
+      </div>
+      <footer>
+        Alleen testbestanden &nbsp; · &nbsp; Versie 1 &nbsp; · &nbsp; Sluit na 15 minuten inactiviteit
+      </footer>
+    </main>
+  </body>
+</html>
