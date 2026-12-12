@@ -375,6 +375,15 @@ def restore_drill(cid, auth, project, job, csrf):
         "Drie geïsoleerde workercontainers leverden één getoetst pakket met bevestigde Forgejo-kopie",
         flush=True,
     )
+    assert delivery["image"]["digest"].startswith("sha256:") and goal["used"] == 7
+    ticket = api(cid, "issues", {"project": project, "commit": goal["sha"], "title": "Herstel van de catalogus",
+                                "body": "Controleer de bron en het pakket na herstel."}, csrf)
+    for _ in range(25):
+        if api(cid, "state")["studio"]["tickets"][ticket["id"]]["sync"] == "SYNCED":
+            break
+        time.sleep(0.5)
+    else:
+        raise RuntimeError("Geen bevestigde melding")
     for wid in containers[1:]:
         docker("stop", "--time", "8", wid)
     stop(cid)
@@ -413,6 +422,16 @@ def restore_drill(cid, auth, project, job, csrf):
     ).stdout
     assert hashlib.sha256(b).hexdigest() == release["digest"]
     assert api(restored, "health")["forgejo"].startswith("15.0.13")
+    assert result["image"] == delivery["image"]
+    assert fresh["tickets"][ticket["id"]]["number"] >= 1
+    assert api(restored, "projects/" + project + "/repository")["tip"] == goal["sha"]
+    for route, veld in (("image", "archive_sha256"), ("image-sbom", "sbom_sha256")):
+        data = sp.run(["docker", "exec", "-u", "studio", restored,
+                       "curl", "-q", "--cacert", "/data/studio/tls.crt", "-b", "/data/studio/tmp/cookies",
+                       "-fsS", base + "/v1/releases/" + release["id"] + "/" + route],
+                      capture_output=True, check=True, timeout=16).stdout
+        assert hashlib.sha256(data).hexdigest() == result["image"][veld]
+    print("Melding, branch, OCI-archief en softwarelijst na herstel gecontroleerd")
     print(
         "Herstel in leeg volume behoudt Git, uitgifte en SHA-256. Sessies vervallen en workers ingetrokken.",
         flush=True,
@@ -429,7 +448,7 @@ try:
     api(cid, "bootstrap", auth)
     csrf = api(cid, "session")["user"]["csrf"]
     p = api(cid, "projects/import", {"name": "Herstartproef", "target": "web", "confirm": True}, csrf)
-    job = api(cid, "goals", {"goal": "Controleer na een herstart", "project": p["id"]}, csrf)
+    job = api(cid, "goals", {"goal": "Controleer na een herstart", "project": p["id"], "build_image": True, "advice": True}, csrf)
     for _ in range(26):
         status = api(cid, "state")["studio"]["projects"][p["id"]]["git"]
         if status == "SYNCED":
