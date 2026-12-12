@@ -134,7 +134,7 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case "projects/import", "workers/result":
 			limit = 6 << 20
 		}
-		if versionRoute(path) {
+		if versionRoute(path) || strings.HasPrefix(path, "projects/") && strings.HasSuffix(path, "/compare") {
 			limit = 4 << 20
 		}
 		if strings.HasPrefix(path, "projects/") && strings.HasSuffix(path, "/messages") {
@@ -328,7 +328,7 @@ func (a *API) post(w http.ResponseWriter, r *http.Request, path, peer string, b 
 		return nil, 0, denied
 	}
 	op := once{}
-	if slicesIdempotent(path) {
+	if RequiresKey(path) {
 		op = once{r.Header.Get("Idempotency-Key"), scopeHash(path, string(b))}
 		if op.Key == "" {
 			return nil, 0, invalid("Herhaalsleutel vereist")
@@ -349,7 +349,13 @@ func versionRoute(path string) bool {
 	parts := strings.Split(path, "/")
 	return len(parts) == 3 && parts[0] == "projects" && parts[2] == "versions"
 }
-func slicesIdempotent(path string) bool {
+
+// RequiresKey beschrijft de muterende API-routes met verplichte ontdubbeling.
+// Bij hulpmiddelen geldt de verplichting alleen voor schrijfacties.
+func RequiresKey(path string) bool {
+	if path == "jobs/delegate" {
+		return true
+	}
 	if versionRoute(path) || strings.HasPrefix(path, "projects/") && strings.HasSuffix(path, "/messages") || strings.HasPrefix(path, "issues/") {
 		return true
 	}
@@ -494,6 +500,15 @@ func (a *API) command(m *change, path string, b []byte, u session) (Result, erro
 			return nil, err
 		}
 		return m.Question(p[1], v)
+	case "projects/compare":
+		if !a.rate("bronvergelijking:"+u.ID, 25) {
+			return nil, &Fault{429, "Wacht even voor de volgende vergelijking"}
+		}
+		var v CompareRequest
+		if err := strict(b, &v); err != nil {
+			return nil, err
+		}
+		return m.Compare(p[1], v)
 	case "projects/versions":
 		var v EditRequest
 		if e := strict(b, &v); e != nil {

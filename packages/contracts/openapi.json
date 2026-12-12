@@ -1,0 +1,6250 @@
+{
+  "components": {
+    "schemas": {
+      "Actor": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Answer": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "goal": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "image_sha256": {
+            "type": "string"
+          },
+          "more": {
+            "type": "boolean"
+          },
+          "project": {
+            "type": "string"
+          },
+          "reply": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Approval": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "approved_by": {
+            "type": "string"
+          },
+          "arguments_hash": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "expires": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "goal": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "impact": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/StagePlan"
+          },
+          "status": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Capacity": {
+        "additionalProperties": false,
+        "properties": {
+          "cpu": {
+            "type": "integer"
+          },
+          "disk_mb": {
+            "type": "integer"
+          },
+          "free_mb": {
+            "type": "integer"
+          },
+          "health": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Check": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Claim": {
+        "additionalProperties": false,
+        "properties": {
+          "artifact": {
+            "contentEncoding": "base64",
+            "type": "string"
+          },
+          "build_image": {
+            "type": "boolean"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "delegate": {
+            "type": "boolean"
+          },
+          "design": {
+            "$ref": "#/components/schemas/Design"
+          },
+          "design_sha256": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "feedback": {
+            "items": {
+              "$ref": "#/components/schemas/Feedback"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "fence": {
+            "type": "integer"
+          },
+          "files": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "goal": {
+            "type": "string"
+          },
+          "grant": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "image": {
+            "$ref": "#/components/schemas/Image"
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "program": {
+            "$ref": "#/components/schemas/Program"
+          },
+          "project": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "recipe": {
+            "type": "string"
+          },
+          "requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "schema": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Credential": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Deployment": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "approval_id": {
+            "type": "string"
+          },
+          "created": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "previous": {
+            "type": "string"
+          },
+          "prior_release": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "release_id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Design": {
+        "additionalProperties": false,
+        "properties": {
+          "accent": {
+            "type": "string"
+          },
+          "intro": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Duo": {
+        "additionalProperties": false,
+        "properties": {
+          "designer": {
+            "type": "string"
+          },
+          "editor": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Editing": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "draft_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "observation": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Event": {
+        "additionalProperties": false,
+        "properties": {
+          "actor_ref": {
+            "type": "string"
+          },
+          "aggregate_id": {
+            "type": "string"
+          },
+          "causation_id": {
+            "type": "string"
+          },
+          "correlation_id": {
+            "type": "string"
+          },
+          "event_id": {
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "payload": {
+            "additionalProperties": {},
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "project": {
+            "type": "string"
+          },
+          "schema_version": {
+            "type": "integer"
+          },
+          "sequence": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Feedback": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Finding": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "type": "string"
+          },
+          "created": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "goal": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "observation": {
+            "type": "string"
+          },
+          "procedure": {
+            "type": "string"
+          },
+          "requirement": {
+            "type": "string"
+          },
+          "reviewer": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Fout": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "Goal": {
+        "additionalProperties": false,
+        "properties": {
+          "advice": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string"
+          },
+          "artifact": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "base": {
+            "type": "string"
+          },
+          "build_image": {
+            "type": "boolean"
+          },
+          "created": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deadline": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "design": {
+            "$ref": "#/components/schemas/Design"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "duo": {
+            "$ref": "#/components/schemas/Duo"
+          },
+          "editing": {
+            "$ref": "#/components/schemas/Editing"
+          },
+          "extra": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "image": {
+            "$ref": "#/components/schemas/Image"
+          },
+          "intent": {
+            "$ref": "#/components/schemas/Intent"
+          },
+          "max_requests": {
+            "type": "integer"
+          },
+          "plan": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "project": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "recipe": {
+            "type": "string"
+          },
+          "require_review": {
+            "type": "boolean"
+          },
+          "requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "reviews": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "runtime_object": {
+            "type": "string"
+          },
+          "sha": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "used": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Image": {
+        "additionalProperties": false,
+        "properties": {
+          "archive_sha256": {
+            "type": "string"
+          },
+          "config_sha256": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "runtime_sha256": {
+            "type": "string"
+          },
+          "sbom_sha256": {
+            "type": "string"
+          },
+          "script": {
+            "type": "string"
+          },
+          "template": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Intent": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Job": {
+        "additionalProperties": false,
+        "properties": {
+          "attempts": {
+            "type": "integer"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "created": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "depends": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "depth": {
+            "type": "integer"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "fence": {
+            "type": "integer"
+          },
+          "fingerprint": {
+            "type": "string"
+          },
+          "goal": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "last_fault": {
+            "type": "string"
+          },
+          "parent": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "integer"
+          },
+          "program": {
+            "$ref": "#/components/schemas/Program"
+          },
+          "project": {
+            "type": "string"
+          },
+          "ready_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "runner": {
+            "type": "string"
+          },
+          "sha": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "tool_until": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updated": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "worker": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Lease": {
+        "additionalProperties": false,
+        "properties": {
+          "fence": {
+            "type": "integer"
+          },
+          "grant": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LocalResult": {
+        "additionalProperties": false,
+        "properties": {
+          "design": {
+            "$ref": "#/components/schemas/Design"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "editing": {
+            "$ref": "#/components/schemas/Editing"
+          },
+          "program": {
+            "$ref": "#/components/schemas/Program"
+          }
+        },
+        "type": "object"
+      },
+      "Node": {
+        "additionalProperties": false,
+        "properties": {
+          "expires": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "last_seen": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "native": {
+            "type": "string"
+          },
+          "program": {
+            "$ref": "#/components/schemas/Program"
+          },
+          "project": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Pressure": {
+        "additionalProperties": false,
+        "properties": {
+          "cool_since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "high_since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "last": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/Capacity"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Program": {
+        "additionalProperties": false,
+        "properties": {
+          "data_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "engine_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Project": {
+        "additionalProperties": false,
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "created": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "git": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "last_push": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "origin_commit": {
+            "type": "string"
+          },
+          "origin_id": {
+            "type": "string"
+          },
+          "sha": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "staging": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "updated": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/SourceVersion"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "Public": {
+        "additionalProperties": false,
+        "properties": {
+          "approvals": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Approval"
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "deployments": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Deployment"
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "goals": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Goal"
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "jobs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Job"
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "nodes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Node"
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "pressure": {
+            "$ref": "#/components/schemas/Pressure"
+          },
+          "projects": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Project"
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "releases": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Release"
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "runners": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Runner"
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "signing_key": {
+            "type": "string"
+          },
+          "stopped": {
+            "type": "boolean"
+          },
+          "tickets": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Ticket"
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "Release": {
+        "additionalProperties": false,
+        "properties": {
+          "approval": {
+            "type": "string"
+          },
+          "artifact": {
+            "type": "string"
+          },
+          "created": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "evidence_digest": {
+            "type": "string"
+          },
+          "forge_id": {
+            "type": "integer"
+          },
+          "forge_status": {
+            "type": "string"
+          },
+          "goal": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "image": {
+            "$ref": "#/components/schemas/Image"
+          },
+          "project": {
+            "type": "string"
+          },
+          "runtime_object": {
+            "type": "string"
+          },
+          "sbom": {
+            "type": "string"
+          },
+          "sha": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Runner": {
+        "additionalProperties": false,
+        "properties": {
+          "cleaned": {
+            "type": "boolean"
+          },
+          "cpu": {
+            "type": "integer"
+          },
+          "created": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "ephemeral": {
+            "type": "boolean"
+          },
+          "forge_id": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "job": {
+            "type": "string"
+          },
+          "memory": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "native": {
+            "type": "boolean"
+          },
+          "node": {
+            "type": "string"
+          },
+          "probe": {
+            "type": "string"
+          },
+          "probe_commit": {
+            "type": "string"
+          },
+          "probe_run": {
+            "type": "integer"
+          },
+          "probe_until": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "used": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Snapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "agents": {
+            "type": "integer"
+          },
+          "issues": {
+            "type": "integer"
+          },
+          "lab": {
+            "type": "boolean"
+          },
+          "more": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "Source": {
+        "additionalProperties": false,
+        "properties": {
+          "line": {
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SourceVersion": {
+        "additionalProperties": false,
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "created": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StagePlan": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "current": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "release_id": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Target": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "required": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Ticket": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "created": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "project": {
+            "type": "string"
+          },
+          "sync": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Usage": {
+        "additionalProperties": false,
+        "properties": {
+          "allowed_paid_cents": {
+            "type": "integer"
+          },
+          "assignments": {
+            "type": "integer"
+          },
+          "confidence": {
+            "type": "string"
+          },
+          "cost_cents": {
+            "type": "integer"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/UsageRow"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "external_quota": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "integer"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UsageRow": {
+        "additionalProperties": false,
+        "properties": {
+          "assignments": {
+            "type": "integer"
+          },
+          "jobs": {
+            "type": "integer"
+          },
+          "last": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "program": {
+            "type": "string"
+          },
+          "program_sha256": {
+            "type": "string"
+          },
+          "program_version": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "csrf": {
+        "in": "header",
+        "name": "X-LDS-CSRF",
+        "type": "apiKey"
+      },
+      "sessie": {
+        "in": "cookie",
+        "name": "__Host-lds",
+        "type": "apiKey"
+      },
+      "taak": {
+        "description": "Tijdelijk recht van de actieve toewijzing.",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "worker": {
+        "description": "Alleen de gekoppelde worker.",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Experimentele beheer-API. Gebruik uitsluitend TLS. De eigenschap x-lds-access beschrijft de vereiste rol. De interne registratieverbinding en de lus voor Git-meldingen zijn afzonderlijke protocollen.",
+    "title": "Leon Development Studio",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.1",
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "get_healthz",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "version"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [],
+        "summary": "Controleer de verbinding met de database",
+        "x-lds-access": "open"
+      }
+    },
+    "/v1/accounts": {
+      "get": {
+        "operationId": "get_accounts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Actor"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Toon lokale rollen en projecttoegang",
+        "x-lds-access": "owner"
+      },
+      "post": {
+        "operationId": "post_accounts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "login": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "project": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "enum": [
+                      "viewer",
+                      "reviewer"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "login",
+                  "password",
+                  "project",
+                  "role"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Voeg een lezer of beoordelaar aan precies één project toe",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/accounts/{id}/revoke": {
+      "post": {
+        "operationId": "post_accounts_id_revoke",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "confirm": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Trek de projecttoegang en sessies in",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/approvals/{id}/decision": {
+      "post": {
+        "operationId": "post_approvals_id_decision",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "approve": {
+                    "type": "boolean"
+                  },
+                  "arguments_hash": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "approve",
+                  "arguments_hash",
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Beslis over de exact vastgelegde handeling",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/artifacts/{id}/download": {
+      "get": {
+        "operationId": "get_artifacts_id_download",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              },
+              "application/zip": {},
+              "image/png": {}
+            },
+            "description": "Verwerkt",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-SHA256": {
+                "schema": {
+                  "pattern": "^[a-f0-9]{64}$",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Haal een bewijsstuk of pakket van een toegestaan project op",
+        "x-lds-access": "project"
+      }
+    },
+    "/v1/bootstrap": {
+      "post": {
+        "operationId": "post_bootstrap",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "login": {
+                    "type": "string"
+                  },
+                  "otp": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "password": {
+                    "type": "string",
+                    "writeOnly": true
+                  }
+                },
+                "required": [
+                  "login",
+                  "password",
+                  "code"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "authenticated": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "authenticated"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [],
+        "summary": "Maak de eerste eigenaar aan met een eenmalige startcode",
+        "x-lds-access": "open"
+      }
+    },
+    "/v1/builds": {
+      "post": {
+        "operationId": "post_builds",
+        "parameters": [
+          {
+            "description": "Gebruik per handeling één unieke waarde en bij een herhaling exact dezelfde aanvraag. Voor hulpmiddelen verplicht bij schrijfacties.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "advice": {
+                    "type": "boolean"
+                  },
+                  "budget": {
+                    "const": 0
+                  },
+                  "build_image": {
+                    "type": "boolean"
+                  },
+                  "commit": {
+                    "type": "string"
+                  },
+                  "duo": {
+                    "$ref": "#/components/schemas/Duo"
+                  },
+                  "goal": {
+                    "type": "string"
+                  },
+                  "max_requests": {
+                    "anyOf": [
+                      {
+                        "const": 0
+                      },
+                      {
+                        "maximum": 64,
+                        "minimum": 5
+                      }
+                    ],
+                    "default": 16,
+                    "type": "integer"
+                  },
+                  "minutes": {
+                    "default": 60,
+                    "maximum": 720,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "project": {
+                    "type": "string"
+                  },
+                  "provider": {
+                    "enum": [
+                      "lokaal",
+                      ""
+                    ],
+                    "type": "string"
+                  },
+                  "recipe": {
+                    "enum": [
+                      "taken",
+                      "teller",
+                      "pagina",
+                      "bestaand",
+                      ""
+                    ],
+                    "type": "string"
+                  },
+                  "require_review": {
+                    "type": "boolean"
+                  },
+                  "requirements": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 12,
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "project"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "job_id": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "state"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "De opdracht is geaccepteerd. Volg de toestand via gebeurtenissen."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Bouw de vastgelegde bron zonder tekstgeneratie",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/capacity": {
+      "post": {
+        "operationId": "post_capacity",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "cpu": {
+                    "type": "integer"
+                  },
+                  "disk_mb": {
+                    "type": "integer"
+                  },
+                  "free_mb": {
+                    "type": "integer"
+                  },
+                  "health": {
+                    "enum": [
+                      "ok",
+                      "alarm"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "cpu",
+                  "free_mb",
+                  "disk_mb",
+                  "health"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Simuleer een capaciteitsmeting in het wegwerplab",
+        "x-lds-access": "owner-lab"
+      }
+    },
+    "/v1/deployments": {
+      "post": {
+        "operationId": "post_deployments",
+        "parameters": [
+          {
+            "description": "Gebruik per handeling één unieke waarde en bij een herhaling exact dezelfde aanvraag. Voor hulpmiddelen verplicht bij schrijfacties.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "approval_id": {
+                    "type": "string"
+                  },
+                  "arguments_hash": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "string"
+                  },
+                  "target": {
+                    "const": "staging"
+                  }
+                },
+                "required": [
+                  "approval_id",
+                  "arguments_hash",
+                  "target",
+                  "confirm"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Voer het bevestigde besluit over de testomgeving uit",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/deployments/request": {
+      "post": {
+        "operationId": "post_deployments_request",
+        "parameters": [
+          {
+            "description": "Gebruik per handeling één unieke waarde en bij een herhaling exact dezelfde aanvraag. Voor hulpmiddelen verplicht bij schrijfacties.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "install",
+                      "rollback",
+                      "remove"
+                    ],
+                    "type": "string"
+                  },
+                  "current": {
+                    "type": "string"
+                  },
+                  "digest": {
+                    "type": "string"
+                  },
+                  "release_id": {
+                    "type": "string"
+                  },
+                  "target": {
+                    "const": "staging"
+                  }
+                },
+                "required": [
+                  "action",
+                  "target",
+                  "release_id",
+                  "digest",
+                  "current"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Vraag een apart besluit over de lokale testomgeving",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/emergency": {
+      "post": {
+        "operationId": "post_emergency",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "confirm": {
+                    "const": "Studio"
+                  },
+                  "stop": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "stop",
+                  "confirm"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Stop nieuwe toewijzingen of hervat de planning",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/events": {
+      "get": {
+        "operationId": "get_events",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "project",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "stream",
+            "required": false,
+            "schema": {
+              "enum": [
+                "0",
+                "1"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "recent",
+            "required": false,
+            "schema": {
+              "enum": [
+                "0",
+                "1"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Last-Event-ID",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Event"
+                  },
+                  "type": "array"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Lees gebeurtenissen of volg de stroom met een cursor",
+        "x-lds-access": "session"
+      }
+    },
+    "/v1/examples/{id}/download": {
+      "get": {
+        "operationId": "get_examples_id_download",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {}
+            },
+            "description": "Verwerkt",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-SHA256": {
+                "schema": {
+                  "pattern": "^[a-f0-9]{64}$",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Haal een ingebouwd en vooraf gecontroleerd proefbestand op",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/goals": {
+      "post": {
+        "operationId": "post_goals",
+        "parameters": [
+          {
+            "description": "Gebruik per handeling één unieke waarde en bij een herhaling exact dezelfde aanvraag. Voor hulpmiddelen verplicht bij schrijfacties.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "advice": {
+                    "type": "boolean"
+                  },
+                  "budget": {
+                    "const": 0
+                  },
+                  "build_image": {
+                    "type": "boolean"
+                  },
+                  "commit": {
+                    "type": "string"
+                  },
+                  "duo": {
+                    "$ref": "#/components/schemas/Duo"
+                  },
+                  "goal": {
+                    "type": "string"
+                  },
+                  "max_requests": {
+                    "anyOf": [
+                      {
+                        "const": 0
+                      },
+                      {
+                        "maximum": 64,
+                        "minimum": 5
+                      }
+                    ],
+                    "default": 16,
+                    "type": "integer"
+                  },
+                  "minutes": {
+                    "default": 60,
+                    "maximum": 720,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "project": {
+                    "type": "string"
+                  },
+                  "provider": {
+                    "enum": [
+                      "lokaal",
+                      ""
+                    ],
+                    "type": "string"
+                  },
+                  "recipe": {
+                    "enum": [
+                      "taken",
+                      "teller",
+                      "pagina",
+                      "bestaand",
+                      ""
+                    ],
+                    "type": "string"
+                  },
+                  "require_review": {
+                    "type": "boolean"
+                  },
+                  "requirements": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 12,
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "project",
+                  "goal"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "job_id": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "state"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "De opdracht is geaccepteerd. Volg de toestand via gebeurtenissen."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Plan een opdracht, bouw, verificatie en beoordeling",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/goals/{id}/cancel": {
+      "post": {
+        "operationId": "post_goals_id_cancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Stop het doel met alle afhankelijke taken",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/goals/{id}/preview": {
+      "get": {
+        "operationId": "get_goals_id_preview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Open een afgeschermde voorvertoning",
+        "x-lds-access": "project"
+      }
+    },
+    "/v1/goals/{id}/requirements": {
+      "get": {
+        "operationId": "get_goals_id_requirements",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Koppel eisen, commit en functionele beoordelingen",
+        "x-lds-access": "project"
+      }
+    },
+    "/v1/health": {
+      "get": {
+        "operationId": "get_health",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Lees versie, synchronisatie en optionele capaciteitsmeting",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/imports/{id}/check": {
+      "get": {
+        "operationId": "get_imports_id_check",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Controleer de ingestelde bron en lees de huidige hoofdversie",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/imports/{id}/revoke": {
+      "post": {
+        "operationId": "post_imports_id_revoke",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "confirm": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "confirm"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Blokkeer verdere toegang tot deze bron in Studio",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/issues": {
+      "post": {
+        "operationId": "post_issues",
+        "parameters": [
+          {
+            "description": "Gebruik per handeling één unieke waarde en bij een herhaling exact dezelfde aanvraag. Voor hulpmiddelen verplicht bij schrijfacties.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "body": {
+                    "type": "string"
+                  },
+                  "commit": {
+                    "type": "string"
+                  },
+                  "project": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "project",
+                  "commit",
+                  "title",
+                  "body"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "state"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "De opdracht is geaccepteerd. Volg de toestand via gebeurtenissen."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Plan een projectmelding in Forgejo",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/issues/{id}/action": {
+      "post": {
+        "operationId": "post_issues_id_action",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Gebruik per handeling één unieke waarde en bij een herhaling exact dezelfde aanvraag. Voor hulpmiddelen verplicht bij schrijfacties.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "action",
+                  "confirm"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Sluit of heropen een melding",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/jobs/delegate": {
+      "post": {
+        "operationId": "post_jobs_delegate",
+        "parameters": [
+          {
+            "description": "Gebruik per handeling één unieke waarde en bij een herhaling exact dezelfde aanvraag. Voor hulpmiddelen verplicht bij schrijfacties.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "budget": {
+                    "const": 0
+                  },
+                  "commit": {
+                    "type": "string"
+                  },
+                  "fence": {
+                    "type": "integer"
+                  },
+                  "grant": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "job_id": {
+                    "type": "string"
+                  },
+                  "provider": {
+                    "const": "lokaal"
+                  },
+                  "task": {
+                    "type": "string"
+                  },
+                  "until": {
+                    "format": "date-time",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "job_id",
+                  "fence",
+                  "grant",
+                  "task",
+                  "commit",
+                  "provider"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "job_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "job_id"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "worker": []
+          }
+        ],
+        "summary": "Vraag met een actieve toewijzing een begrensd bronadvies",
+        "x-lds-access": "worker"
+      }
+    },
+    "/v1/jobs/{id}": {
+      "get": {
+        "operationId": "get_jobs_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Lees een taak zonder de tijdelijke bevoegdheden",
+        "x-lds-access": "project"
+      }
+    },
+    "/v1/jobs/{id}/cancel": {
+      "post": {
+        "operationId": "post_jobs_id_cancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Stop het bijbehorende doel en alle deeltaken",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/login": {
+      "post": {
+        "operationId": "post_login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "login": {
+                    "type": "string"
+                  },
+                  "otp": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "password": {
+                    "type": "string",
+                    "writeOnly": true
+                  }
+                },
+                "required": [
+                  "login",
+                  "password"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "authenticated": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "authenticated"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [],
+        "summary": "Meld een lokaal account aan",
+        "x-lds-access": "open"
+      }
+    },
+    "/v1/logout": {
+      "post": {
+        "operationId": "post_logout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "authenticated": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "authenticated"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Trek de huidige sessie in",
+        "x-lds-access": "session"
+      }
+    },
+    "/v1/mfa/confirm": {
+      "post": {
+        "operationId": "post_mfa_confirm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "challenge": {
+                    "type": "string"
+                  },
+                  "otp": {
+                    "type": "string",
+                    "writeOnly": true
+                  }
+                },
+                "required": [
+                  "challenge",
+                  "otp"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Bevestig de tweede factor met de huidige tijdcode",
+        "x-lds-access": "session"
+      }
+    },
+    "/v1/mfa/start": {
+      "post": {
+        "operationId": "post_mfa_start",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Start inschrijving van een tweede factor",
+        "x-lds-access": "session"
+      }
+    },
+    "/v1/projects/import": {
+      "post": {
+        "operationId": "post_projects_import",
+        "parameters": [
+          {
+            "description": "Gebruik per handeling één unieke waarde en bij een herhaling exact dezelfde aanvraag. Voor hulpmiddelen verplicht bij schrijfacties.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "archive": {
+                    "contentEncoding": "base64",
+                    "type": "string"
+                  },
+                  "commit": {
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "const": true
+                  },
+                  "files": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "source_id": {
+                    "type": "string"
+                  },
+                  "target": {
+                    "enum": [
+                      "web",
+                      "windows",
+                      "truenas",
+                      "os",
+                      "android",
+                      "macos",
+                      "linux",
+                      "node",
+                      "render",
+                      "firmware",
+                      "bron"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "target",
+                  "confirm"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "commit",
+                    "state"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "De opdracht is geaccepteerd. Volg de toestand via gebeurtenissen."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Maak een project of neem een begrensde bronkopie over",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/projects/{id}/brief": {
+      "get": {
+        "operationId": "get_projects_id_brief",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-SHA256": {
+                "schema": {
+                  "pattern": "^[a-f0-9]{64}$",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Download de overdracht bij de huidige commit",
+        "x-lds-access": "project"
+      }
+    },
+    "/v1/projects/{id}/compare": {
+      "post": {
+        "operationId": "post_projects_id_compare",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "commit": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  },
+                  "create": {
+                    "type": "boolean"
+                  },
+                  "current": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "commit",
+                  "current",
+                  "path",
+                  "content"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Vergelijk een onbewaard concept met basis en actuele versie zonder te schrijven",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/projects/{id}/export": {
+      "get": {
+        "operationId": "get_projects_id_export",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "commit",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
+            },
+            "description": "Verwerkt",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-SHA256": {
+                "schema": {
+                  "pattern": "^[a-f0-9]{64}$",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Download de gecontroleerde bron als ZIP",
+        "x-lds-access": "project"
+      }
+    },
+    "/v1/projects/{id}/messages": {
+      "get": {
+        "operationId": "get_projects_id_messages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "before": {
+                      "type": "integer"
+                    },
+                    "items": {
+                      "items": {
+                        "$ref": "#/components/schemas/Answer"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "before"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Lees een pagina projectberichten",
+        "x-lds-access": "project"
+      },
+      "post": {
+        "operationId": "post_projects_id_messages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Gebruik per handeling één unieke waarde en bij een herhaling exact dezelfde aanvraag. Voor hulpmiddelen verplicht bij schrijfacties.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "commit": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "contentEncoding": "base64",
+                    "type": "string"
+                  },
+                  "role": {
+                    "enum": [
+                      "bron",
+                      "planner",
+                      "audit",
+                      "notitie"
+                    ],
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "commit",
+                  "role",
+                  "text"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Stel een vraag bij de actuele commit of bewaar een notitie",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/projects/{id}/report": {
+      "get": {
+        "operationId": "get_projects_id_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-SHA256": {
+                "schema": {
+                  "pattern": "^[a-f0-9]{64}$",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Download het projectrapport met recente gebeurtenissen",
+        "x-lds-access": "project"
+      }
+    },
+    "/v1/projects/{id}/repository": {
+      "get": {
+        "operationId": "get_projects_id_repository",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Controleer branches en bescherming in Forgejo",
+        "x-lds-access": "project"
+      }
+    },
+    "/v1/projects/{id}/retry": {
+      "post": {
+        "operationId": "post_projects_id_retry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Hervat de synchronisatie met Forgejo",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/projects/{id}/source": {
+      "get": {
+        "operationId": "get_projects_id_source",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "commit",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
+                    "files": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "files",
+                    "commit"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Lees de bestanden van een bekende commit",
+        "x-lds-access": "project"
+      }
+    },
+    "/v1/projects/{id}/staging": {
+      "get": {
+        "operationId": "get_projects_id_staging",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Open de goedgekeurde lokale testomgeving",
+        "x-lds-access": "project"
+      }
+    },
+    "/v1/projects/{id}/versions": {
+      "post": {
+        "operationId": "post_projects_id_versions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Gebruik per handeling één unieke waarde en bij een herhaling exact dezelfde aanvraag. Voor hulpmiddelen verplicht bij schrijfacties.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "commit": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  },
+                  "create": {
+                    "type": "boolean"
+                  },
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "commit",
+                  "path",
+                  "content"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Bewaar een nieuw of gewijzigd bestand in een eigen Git-versie",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/releases": {
+      "post": {
+        "operationId": "post_releases",
+        "parameters": [
+          {
+            "description": "Gebruik per handeling één unieke waarde en bij een herhaling exact dezelfde aanvraag. Voor hulpmiddelen verplicht bij schrijfacties.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "approval_id": {
+                    "type": "string"
+                  },
+                  "arguments_hash": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "approval_id",
+                  "arguments_hash"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "digest": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "version",
+                    "digest"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Maak een proefuitgave met een eenmalig besluit",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/releases/{id}/image": {
+      "get": {
+        "operationId": "get_releases_id_image",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/x-tar": {}
+            },
+            "description": "Verwerkt",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-SHA256": {
+                "schema": {
+                  "pattern": "^[a-f0-9]{64}$",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Download het controleerbare OCI-archief",
+        "x-lds-access": "project"
+      }
+    },
+    "/v1/releases/{id}/image-manual": {
+      "get": {
+        "operationId": "get_releases_id_image_manual",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/markdown": {}
+            },
+            "description": "Verwerkt",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-SHA256": {
+                "schema": {
+                  "pattern": "^[a-f0-9]{64}$",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Download de instructie van deze versie",
+        "x-lds-access": "project"
+      }
+    },
+    "/v1/releases/{id}/image-sbom": {
+      "get": {
+        "operationId": "get_releases_id_image_sbom",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-SHA256": {
+                "schema": {
+                  "pattern": "^[a-f0-9]{64}$",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Download de softwarelijst van het webimage",
+        "x-lds-access": "project"
+      }
+    },
+    "/v1/releases/{id}/retry": {
+      "post": {
+        "operationId": "post_releases_id_retry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Probeer de uitgifte in Forgejo opnieuw",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/releases/{id}/signature": {
+      "post": {
+        "operationId": "post_releases_id_signature",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "key_id": {
+                    "type": "string"
+                  },
+                  "purpose": {
+                    "type": "string"
+                  },
+                  "schema": {
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "type": "string"
+                  },
+                  "signature": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "schema",
+                  "key_id",
+                  "purpose",
+                  "sha256",
+                  "signature"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Verifieer een los ondertekend bewijs",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/reviews": {
+      "post": {
+        "operationId": "post_reviews",
+        "parameters": [
+          {
+            "description": "Gebruik per handeling één unieke waarde en bij een herhaling exact dezelfde aanvraag. Voor hulpmiddelen verplicht bij schrijfacties.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "commit": {
+                    "type": "string"
+                  },
+                  "digest": {
+                    "type": "string"
+                  },
+                  "goal": {
+                    "type": "string"
+                  },
+                  "observation": {
+                    "type": "string"
+                  },
+                  "procedure": {
+                    "type": "string"
+                  },
+                  "requirement": {
+                    "type": "string"
+                  },
+                  "verdict": {
+                    "enum": [
+                      "ACCEPTED",
+                      "REJECTED"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "goal",
+                  "commit",
+                  "digest",
+                  "requirement",
+                  "verdict",
+                  "procedure",
+                  "observation"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Leg een onafhankelijk oordeel over een eis en getoetste versie vast",
+        "x-lds-access": "reviewer"
+      }
+    },
+    "/v1/runners/provision": {
+      "post": {
+        "operationId": "post_runners_provision",
+        "parameters": [
+          {
+            "description": "Gebruik per handeling één unieke waarde en bij een herhaling exact dezelfde aanvraag. Voor hulpmiddelen verplicht bij schrijfacties.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "confirm": {
+                    "const": true
+                  },
+                  "cpu": {
+                    "maximum": 4,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "ephemeral": {
+                    "type": "boolean"
+                  },
+                  "memory": {
+                    "maximum": 8192,
+                    "minimum": 512,
+                    "type": "integer"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "native": {
+                    "type": "boolean"
+                  },
+                  "node": {
+                    "type": "string"
+                  },
+                  "profile": {
+                    "const": "linux-docker-amd64"
+                  },
+                  "project": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "project",
+                  "node",
+                  "profile",
+                  "name",
+                  "cpu",
+                  "memory",
+                  "confirm"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "state"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "De opdracht is geaccepteerd. Volg de toestand via gebeurtenissen."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Reserveer projectcapaciteit op een gekoppelde bouwwerker",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/runners/{id}/action": {
+      "post": {
+        "operationId": "post_runners_id_action",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "pause",
+                      "drain",
+                      "resume",
+                      "restart",
+                      "revoke",
+                      "update"
+                    ],
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "action"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Pauzeer, hervat, hercontroleer of verwijder capaciteit",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/runtime-checks": {
+      "post": {
+        "operationId": "post_runtime_checks",
+        "parameters": [
+          {
+            "description": "Gebruik per handeling één unieke waarde en bij een herhaling exact dezelfde aanvraag. Voor hulpmiddelen verplicht bij schrijfacties.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "digest": {
+                    "type": "string"
+                  },
+                  "hints": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "observed": {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "platform": {
+                    "type": "string"
+                  },
+                  "provider": {
+                    "type": "string"
+                  },
+                  "schema": {
+                    "type": "string"
+                  },
+                  "snapshot": {
+                    "$ref": "#/components/schemas/Snapshot"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "schema",
+                  "provider",
+                  "version",
+                  "platform",
+                  "digest",
+                  "observed",
+                  "hints"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Bewaar een gemeten programmaoverzicht zonder aanmeldgegevens",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/runtime-checks/{id}/remove": {
+      "post": {
+        "operationId": "post_runtime_checks_id_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "confirm": {
+                    "type": "string"
+                  },
+                  "digest": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "confirm",
+                  "digest"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Verwijder een diagnose voor een aanbieder",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/session": {
+      "get": {
+        "operationId": "get_session",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "bootstrap": {
+                      "type": "boolean"
+                    },
+                    "user": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "csrf": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "mfa": {
+                          "type": "boolean"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "project": {
+                          "type": "string"
+                        },
+                        "role": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "role",
+                        "project",
+                        "csrf",
+                        "mfa"
+                      ],
+                      "type": "object"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "bootstrap",
+                    "version"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [],
+        "summary": "Lees de huidige aanmelding of startstatus",
+        "x-lds-access": "open"
+      }
+    },
+    "/v1/state": {
+      "get": {
+        "operationId": "get_state",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "revision": {
+                      "type": "integer"
+                    },
+                    "studio": {
+                      "$ref": "#/components/schemas/Public"
+                    },
+                    "targets": {
+                      "items": {
+                        "$ref": "#/components/schemas/Target"
+                      },
+                      "type": "array"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "studio",
+                    "version",
+                    "revision",
+                    "targets"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Lees de actuele werkruimte binnen de eigen rechten",
+        "x-lds-access": "session"
+      }
+    },
+    "/v1/tools/call": {
+      "post": {
+        "operationId": "post_tools_call",
+        "parameters": [
+          {
+            "description": "Gebruik per handeling één unieke waarde en bij een herhaling exact dezelfde aanvraag. Voor hulpmiddelen verplicht bij schrijfacties.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "oneOf": [
+                  {
+                    "properties": {
+                      "arguments": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "budget": {
+                            "maximum": 0,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "commit": {
+                            "pattern": "^[0-9a-f]{40}$",
+                            "type": "string"
+                          },
+                          "provider": {
+                            "enum": [
+                              "lokaal"
+                            ],
+                            "type": "string"
+                          },
+                          "role": {
+                            "enum": [
+                              "audit"
+                            ],
+                            "type": "string"
+                          },
+                          "task": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "task",
+                          "provider",
+                          "role",
+                          "commit",
+                          "budget"
+                        ],
+                        "type": "object"
+                      },
+                      "name": {
+                        "const": "request_agent"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "arguments": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "job_id": {
+                            "pattern": "^[0-9a-f]{24}$",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "job_id"
+                        ],
+                        "type": "object"
+                      },
+                      "name": {
+                        "const": "get_job"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "arguments": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "job_id": {
+                            "pattern": "^[0-9a-f]{24}$",
+                            "type": "string"
+                          },
+                          "timeout": {
+                            "maximum": 5,
+                            "minimum": 0,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "job_id",
+                          "timeout"
+                        ],
+                        "type": "object"
+                      },
+                      "name": {
+                        "const": "wait_job"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "arguments": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "evidence": {
+                            "pattern": "^[0-9a-f]{24}$",
+                            "type": "string"
+                          },
+                          "job_id": {
+                            "pattern": "^[0-9a-f]{24}$",
+                            "type": "string"
+                          },
+                          "message": {
+                            "maxLength": 400,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "type": {
+                            "enum": [
+                              "progress",
+                              "finding",
+                              "question"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "job_id",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "name": {
+                        "const": "send_message"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "arguments": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "commit": {
+                            "pattern": "^[0-9a-f]{40}$",
+                            "type": "string"
+                          },
+                          "profile": {
+                            "enum": [
+                              "linux-docker-amd64"
+                            ],
+                            "type": "string"
+                          },
+                          "project": {
+                            "pattern": "^[0-9a-f]{24}$",
+                            "type": "string"
+                          },
+                          "template": {
+                            "enum": [
+                              "static-web/v1"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "project",
+                          "commit",
+                          "template",
+                          "profile"
+                        ],
+                        "type": "object"
+                      },
+                      "name": {
+                        "const": "request_build"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "arguments": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "checklist": {
+                            "enum": [
+                              "web-v1"
+                            ],
+                            "type": "string"
+                          },
+                          "commit": {
+                            "pattern": "^[0-9a-f]{40}$",
+                            "type": "string"
+                          },
+                          "independent": {
+                            "const": true,
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "commit",
+                          "checklist",
+                          "independent"
+                        ],
+                        "type": "object"
+                      },
+                      "name": {
+                        "const": "request_review"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "arguments": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "expiry": {
+                            "maximum": 1800,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "impact": {
+                            "maxLength": 240,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "operation": {
+                            "enum": [
+                              "release.candidate"
+                            ],
+                            "type": "string"
+                          },
+                          "target": {
+                            "pattern": "^[0-9a-f]{40}$",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "operation",
+                          "target",
+                          "impact",
+                          "expiry"
+                        ],
+                        "type": "object"
+                      },
+                      "name": {
+                        "const": "request_approval"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "arguments": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "commit": {
+                            "pattern": "^[0-9a-f]{40}$",
+                            "type": "string"
+                          },
+                          "job_id": {
+                            "pattern": "^[0-9a-f]{24}$",
+                            "type": "string"
+                          },
+                          "open_issues": {
+                            "maxLength": 160,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "summary": {
+                            "maxLength": 300,
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "job_id",
+                          "commit",
+                          "summary"
+                        ],
+                        "type": "object"
+                      },
+                      "name": {
+                        "const": "submit_result"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "arguments": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "job_id": {
+                            "pattern": "^[0-9a-f]{24}$",
+                            "type": "string"
+                          },
+                          "reason": {
+                            "maxLength": 180,
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "job_id",
+                          "reason"
+                        ],
+                        "type": "object"
+                      },
+                      "name": {
+                        "const": "cancel_job"
+                      }
+                    }
+                  }
+                ],
+                "properties": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "fence": {
+                    "type": "integer"
+                  },
+                  "job_id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "job_id",
+                  "fence",
+                  "name",
+                  "arguments"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "taak": []
+          }
+        ],
+        "summary": "Gebruik het beperkte taakgereedschap met een tijdelijk recht",
+        "x-lds-access": "grant"
+      }
+    },
+    "/v1/usage": {
+      "get": {
+        "operationId": "get_usage",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usage"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Lees de lokale telling per project en rol",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/workers/claim": {
+      "post": {
+        "operationId": "post_workers_claim",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "claim": {
+                      "$ref": "#/components/schemas/Claim"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "worker": []
+          }
+        ],
+        "summary": "Vraag één passende taak aan",
+        "x-lds-access": "worker"
+      }
+    },
+    "/v1/workers/invite": {
+      "post": {
+        "operationId": "post_workers_invite",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "program": {
+                    "type": "string"
+                  },
+                  "project": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "enum": [
+                      "maker",
+                      "ci",
+                      "audit"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "role"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "expires": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "code",
+                    "expires"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Maak een eenmalige koppelcode voor de gekozen rol",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/workers/pair": {
+      "post": {
+        "operationId": "post_workers_pair",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "native": {
+                    "type": "string"
+                  },
+                  "program": {
+                    "$ref": "#/components/schemas/Program"
+                  },
+                  "role": {
+                    "enum": [
+                      "maker",
+                      "ci",
+                      "audit"
+                    ],
+                    "type": "string"
+                  },
+                  "schema": {
+                    "const": "lds.worker/v1"
+                  },
+                  "version": {
+                    "const": "0.1.0"
+                  }
+                },
+                "required": [
+                  "code",
+                  "role",
+                  "schema",
+                  "version"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Credential"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [],
+        "summary": "Wissel de eenmalige koppelcode in voor een workeridentiteit",
+        "x-lds-access": "pair"
+      }
+    },
+    "/v1/workers/probe": {
+      "post": {
+        "operationId": "post_workers_probe",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "worker": []
+          }
+        ],
+        "summary": "Start of volg de eenmalige registratieproef",
+        "x-lds-access": "ci"
+      }
+    },
+    "/v1/workers/pulse": {
+      "post": {
+        "operationId": "post_workers_pulse",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "ready": {
+                    "type": "boolean"
+                  },
+                  "running": {
+                    "$ref": "#/components/schemas/Lease"
+                  },
+                  "schema": {
+                    "const": "lds.worker/v1"
+                  }
+                },
+                "required": [
+                  "ready",
+                  "schema"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "worker": []
+          }
+        ],
+        "summary": "Bevestig bereikbaarheid en verleng desgewenst een toewijzing",
+        "x-lds-access": "worker"
+      }
+    },
+    "/v1/workers/result": {
+      "post": {
+        "operationId": "post_workers_result",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "artifact": {
+                    "contentEncoding": "base64",
+                    "type": "string"
+                  },
+                  "checks": {
+                    "items": {
+                      "$ref": "#/components/schemas/Check"
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "digest": {
+                    "type": "string"
+                  },
+                  "fault": {
+                    "type": "string"
+                  },
+                  "fence": {
+                    "type": "integer"
+                  },
+                  "files": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "grant": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "image": {
+                    "$ref": "#/components/schemas/Image"
+                  },
+                  "job_id": {
+                    "type": "string"
+                  },
+                  "local": {
+                    "$ref": "#/components/schemas/LocalResult"
+                  },
+                  "retry_after": {
+                    "type": "integer"
+                  },
+                  "summary": {
+                    "type": "string"
+                  },
+                  "until": {
+                    "format": "date-time",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "job_id",
+                  "fence",
+                  "grant"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "worker": []
+          }
+        ],
+        "summary": "Lever het resultaat of een fout bij de actuele toewijzing in",
+        "x-lds-access": "worker"
+      }
+    },
+    "/v1/workers/{id}/revoke": {
+      "post": {
+        "operationId": "post_workers_id_revoke",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "confirm": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "confirm"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Trek de worker en gekoppelde runners in",
+        "x-lds-access": "owner"
+      }
+    }
+  }
+}

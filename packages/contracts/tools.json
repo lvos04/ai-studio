@@ -1,0 +1,281 @@
+{
+  "protocolVersion": "2025-11-25",
+  "tools": [
+    {
+      "name": "request_agent",
+      "description": "Vraag een begrensde lokale bronanalyse aan op de toegewezen commit.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "budget": {
+            "maximum": 0,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "commit": {
+            "pattern": "^[0-9a-f]{40}$",
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "lokaal"
+            ],
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "audit"
+            ],
+            "type": "string"
+          },
+          "task": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "task",
+          "provider",
+          "role",
+          "commit",
+          "budget"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_job",
+      "description": "Lees uitsluitend de eigen taak, een deeltaak of een gekoppelde processtap.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "pattern": "^[0-9a-f]{24}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "wait_job",
+      "description": "Wacht maximaal vijf seconden op een eindtoestand.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "pattern": "^[0-9a-f]{24}$",
+            "type": "string"
+          },
+          "timeout": {
+            "maximum": 5,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "job_id",
+          "timeout"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "send_message",
+      "description": "Schrijf een korte projectnotitie met een optionele bewijsreferentie.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence": {
+            "pattern": "^[0-9a-f]{24}$",
+            "type": "string"
+          },
+          "job_id": {
+            "pattern": "^[0-9a-f]{24}$",
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 400,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "progress",
+              "finding",
+              "question"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "type",
+          "message"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "request_build",
+      "description": "Vind de reeds begrensde bouwtaak van deze exacte bronversie.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "pattern": "^[0-9a-f]{40}$",
+            "type": "string"
+          },
+          "profile": {
+            "enum": [
+              "linux-docker-amd64"
+            ],
+            "type": "string"
+          },
+          "project": {
+            "pattern": "^[0-9a-f]{24}$",
+            "type": "string"
+          },
+          "template": {
+            "enum": [
+              "static-web/v1"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "commit",
+          "template",
+          "profile"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "request_review",
+      "description": "Vraag de vaste, onafhankelijke controle uit het lopende plan op.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "checklist": {
+            "enum": [
+              "web-v1"
+            ],
+            "type": "string"
+          },
+          "commit": {
+            "pattern": "^[0-9a-f]{40}$",
+            "type": "string"
+          },
+          "independent": {
+            "const": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "commit",
+          "checklist",
+          "independent"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "request_approval",
+      "description": "Reserveer het besluit voor de getoetste kandidaat. Dit geeft zelf geen toestemming.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "expiry": {
+            "maximum": 1800,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "impact": {
+            "maxLength": 240,
+            "minLength": 1,
+            "type": "string"
+          },
+          "operation": {
+            "enum": [
+              "release.candidate"
+            ],
+            "type": "string"
+          },
+          "target": {
+            "pattern": "^[0-9a-f]{40}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation",
+          "target",
+          "impact",
+          "expiry"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "submit_result",
+      "description": "Lever een advies en open punten in voor de toegewezen adviestaak.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "pattern": "^[0-9a-f]{40}$",
+            "type": "string"
+          },
+          "job_id": {
+            "pattern": "^[0-9a-f]{24}$",
+            "type": "string"
+          },
+          "open_issues": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "summary": {
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "commit",
+          "summary"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "cancel_job",
+      "description": "Stop het toegewezen pad met de afhankelijke taken en behoud de bron.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "pattern": "^[0-9a-f]{24}$",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 180,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "reason"
+        ],
+        "type": "object"
+      }
+    }
+  ]
+}

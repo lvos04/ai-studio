@@ -113,3 +113,48 @@ func TestReviewVindtDefectNaBouw(t *testing.T) {
 		t.Fatal("onjuiste uitgifte of ontbrekend bewijs")
 	}
 }
+
+func TestConceptVergelijken(t *testing.T) {
+	l := startLab(t, false)
+	l.project = l.do(func(m *change) (Result, error) {
+		return m.Import(ImportRequest{Target: "web", Name: "Proefmap", Confirm: true, Files: artifact.Files{"proef.md": "Eerste\nTweede\nDerde\nVierde\n", "index.html": "<p>Voorbeeld</p>"}})
+	})["id"].(string)
+	start := l.read().Projects[l.project]
+	save := func(base, content string) func(*change) (Result, error) {
+		return func(m *change) (Result, error) {
+			return m.Edit(start.ID, EditRequest{Path: "proef.md", Base: base, Content: &content})
+		}
+	}
+	l.do(save(start.SHA, "Vervangen\nTweede\nDerde\nVierde\n"))
+	p := l.read().Projects[start.ID]
+	text := "Mijn regel\nTweede\nDerde\nVierde\n"
+	req := CompareRequest{EditRequest: EditRequest{Base: start.SHA, Path: "proef.md", Content: &text}, Current: p.SHA}
+	compare := func(m *change) (Result, error) { return m.Compare(start.ID, req) }
+	botst := l.do(compare)
+	if botst["conflicts"] != 1 || botst["commit"] != p.SHA || !strings.Contains(botst["merged"].(string), "Mijn regel") || !strings.Contains(botst["merged"].(string), "Vervangen") {
+		t.Fatal("Beide kanten van het conflict ontbreken")
+	}
+	l.refuse(save(p.SHA, botst["merged"].(string)))
+	invalid := req
+	invalid.Current = start.SHA
+	l.refuse(func(m *change) (Result, error) { return m.Compare(start.ID, invalid) })
+	invalid = req
+	invalid.Path = "../bestand"
+	l.refuse(func(m *change) (Result, error) { return m.Compare(start.ID, invalid) })
+	invalid = req
+	invalid.Base = strings.Repeat("3", 40)
+	l.refuse(func(m *change) (Result, error) { return m.Compare(start.ID, invalid) })
+	text = "Eerste\nTweede\nDerde\nMijn regel\n"
+	samen := l.do(compare)
+	if samen["conflicts"] != 0 || samen["merged"] != "Vervangen\nTweede\nDerde\nMijn regel\n" {
+		t.Fatal("Combinatie niet exact")
+	}
+	if na := l.read().Projects[start.ID]; na.SHA != p.SHA || len(na.Versions) != 2 {
+		t.Fatal("Vergelijken schreef wijzigingen")
+	}
+	l.do(save(p.SHA, samen["merged"].(string)))
+	l.refuse(compare)
+	if na := l.read().Projects[start.ID]; len(na.Versions) != 3 || na.Versions[2].Base != p.SHA {
+		t.Fatal("Bewaren deed geen versiecontrole")
+	}
+}

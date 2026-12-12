@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"studio.local/lds/internal/artifact"
+	"studio.local/lds/internal/gitstore"
 )
 
 // SourceVersion verwijst naar een immutable Git-object. Alleen commits van dit
@@ -54,6 +55,9 @@ func (m *change) Edit(id string, in EditRequest) (Result, error) {
 	}
 	if in.Content == nil {
 		return nil, invalid("Bestandsinhoud ontbreekt")
+	}
+	if gitstore.HasMarkers(*in.Content) {
+		return nil, invalid("Los eerst de gemarkeerde verschillen op.")
 	}
 	if p.SHA != in.Base {
 		return nil, conflict("De bron is intussen gewijzigd. Bewaar je tekst en vergelijk beide versies.")

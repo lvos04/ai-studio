@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "network": {
+      "const": "none"
+    },
+    "recipe": {
+      "const": "static-web/v1"
+    },
+    "schema": {
+      "const": "lds.project/v1"
+    },
+    "target": {
+      "const": "web"
+    },
+    "tests": {
+      "const": [
+        "html",
+        "koppelingen",
+        "herbouw",
+        "review"
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "target",
+    "recipe",
+    "network",
+    "tests"
+  ],
+  "title": "Projectmanifest voor het vaste webrecept",
+  "type": "object"
+}
