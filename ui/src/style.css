@@ -1968,14 +1968,19 @@ dialog::backdrop {
     font-size: 29px;
   }
   .source {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
   }
   .tree {
-    flex-direction: row;
-    overflow-x: auto;
+    flex-flow: row wrap;
+    max-height: 168px;
+    align-content: flex-start;
+    overflow-y: auto;
   }
   .tree button {
-    white-space: nowrap;
+    white-space: normal;
+    flex: 0 0 auto;
+    max-width: 100%;
   }
   .pageTitle:has(.actions:empty) .actions {
     display: none;
@@ -2222,5 +2227,87 @@ dialog::backdrop {
   }
   .tabs button:focus-visible {
     outline-offset: -1px;
+  }
+}
+
+.sourceBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line2);
+}
+.sourceBar .actions {
+  margin-left: auto;
+}
+.sourceSearch {
+  display: flex;
+  align-items: center;
+  position: relative;
+  max-width: 100%;
+  margin: 0;
+}
+.sourceSearch svg {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 12px;
+  color: var(--muted);
+}
+.sourceSearch input {
+  width: 242px;
+  max-width: 100%;
+  padding-left: 36px;
+}
+.sourceBar select {
+  font-size: 13px;
+  min-width: 0;
+}
+.sourceEdit {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.sourceEdit textarea {
+  font:
+    13px/1.65 Mono,
+    monospace;
+  white-space: pre-wrap;
+  height: clamp(190px, 42vh, 540px);
+  color: #ecf4fa;
+  background: var(--nav);
+  tab-size: 2;
+  min-width: 0;
+  padding: 16px;
+}
+.sourceEdit .actions {
+  justify-content: flex-end;
+}
+.codePanel :is(strong, code, .viewer span, .tree button) {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.codePanel .viewer pre {
+  overflow-wrap: anywhere;
+}
+dialog:has(.sourceEdit) {
+  width: min(870px, calc(100vw - 30px));
+}
+@media (max-width: 680px) {
+  .sourceBar {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+  .sourceSearch,
+  .sourceSearch input,
+  .sourceBar select {
+    width: 100%;
+  }
+  .sourceBar .actions {
+    margin-left: 0;
+  }
+  .sourceBar button {
+    padding: 8px 11px;
   }
 }

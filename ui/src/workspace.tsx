@@ -1,3 +1,4 @@
+import { Sources } from './editor'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   Activity,
@@ -13,7 +14,6 @@ import {
   Download,
   FileArchive,
   FileCheck2,
-  FileCode,
   FileText,
   FolderGit2,
   GitBranch,
@@ -872,57 +872,6 @@ function Pipeline({ w, g, review }: { w: Work; g: Goal; review?: () => void }) {
     </Panel>
   )
 }
-function Sources({ p }: { p: Project }) {
-  const [files, setFiles] = useState<Record<string, string>>({}),
-    [name, setName] = useState(p.files.includes('index.html') ? 'index.html' : p.files[0]),
-    [error, setError] = useState('')
-  useEffect(() => {
-    const abort = new AbortController()
-    api<{ files: Record<string, string> }>('projects/' + p.id + '/source', undefined, abort.signal)
-      .then((o) => setFiles(o.files))
-      .catch((e) => {
-        if (!abort.signal.aborted) setError(e.message)
-      })
-    return () => abort.abort()
-  }, [p.id, p.sha])
-  if (error) return <Note kind="warn">{error}</Note>
-  return (
-    <Panel
-      title="Broncode"
-      action={
-        <a className="button" href={'/v1/projects/' + p.id + '/export'}>
-          <Download size={15} />
-          Bron-ZIP
-        </a>
-      }
-    >
-      <div className="source">
-        <div className="tree">
-          {Object.keys(files)
-            .sort()
-            .map((f) => (
-              <button key={f} onClick={() => setName(f)} aria-pressed={name === f}>
-                <FileCode size={15} />
-                {f}
-              </button>
-            ))}
-        </div>
-        <div className="viewer">
-          <div className="pair">
-            <span>{name}</span>
-            <Commit sha={p.sha} />
-          </div>
-          <pre tabIndex={0}>{files[name] ?? 'Bestand laden…'}</pre>
-        </div>
-      </div>
-      <div className="panelFoot">
-        <p>
-          Alleen lezen. Je bron staat op de branch <code>{p.branch}</code>.
-        </p>
-      </div>
-    </Panel>
-  )
-}
 function Preview({ g }: { g: Goal }) {
   const [mobile, setMobile] = useState(false)
   return (
@@ -1093,7 +1042,7 @@ export function Workspace({ w }: Props) {
           </div>
         </div>
       )}
-      {tab === 'bron' && <Sources p={p} />}
+      {tab === 'bron' && <Sources key={p.id} p={p} w={w} />}
       {tab === 'preview' &&
         (preview ? (
           <>

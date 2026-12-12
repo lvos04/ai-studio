@@ -102,22 +102,26 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 			download(w, "projectrapport.json", "application/json", b)
 			return nil
 		}
-		files, e := a.Git.Files(ctx, id, p.SHA)
+		commit, digest, e := p.source(r.URL.Query().Get("commit"))
 		if e != nil {
 			return e
 		}
-		if files.Digest() != p.Digest {
+		files, e := a.Git.Files(ctx, id, commit)
+		if e != nil {
+			return e
+		}
+		if files.Digest() != digest {
 			return conflict("Broncontrole mislukt")
 		}
 		if parts[2] == "source" {
-			writeJSON(w, 200, Result{"files": files, "commit": p.SHA})
+			writeJSON(w, 200, Result{"files": files, "commit": commit})
 			return nil
 		}
 		b, e := files.Pack()
 		if e != nil {
 			return e
 		}
-		download(w, "bron-"+p.SHA[:10]+".zip", "application/zip", b)
+		download(w, "bron-"+commit[:10]+".zip", "application/zip", b)
 		return nil
 	case "artifacts/download":
 		var pid, kind, digest string
@@ -150,7 +154,7 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 		// Alleen byte-identieke ingebouwde recepten krijgen scriptrecht.
 		scripts := ""
 		p := s.Projects[g.Project]
-		if g.Recipe != "bestaand" && p.Source == "nieuw" {
+		if g.Recipe != "bestaand" {
 			original, e := a.Git.Files(ctx, p.ID, g.Base)
 			if e != nil {
 				return e

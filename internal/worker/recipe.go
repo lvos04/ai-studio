@@ -216,7 +216,11 @@ func Run(in contract.Claim) contract.Result {
 		res.Checks = append(res.Checks, check("herbouw", true, "Byte voor byte gelijk aan het getoetste pakket"))
 		res.Summary = "HTML en herbouw gecontroleerd"
 		if in.Kind == "review" {
-			res.Checks = append(res.Checks, check("review", true, "Tweede proces bevestigt bron, testcontract en pakket"))
+			review := Audit(files)
+			res.Checks = append(res.Checks, review)
+			if review.Status != "PASS" {
+				return fail(review.Detail)
+			}
 			res.Summary = "Afzonderlijke regelcontrole voltooid. Menselijk besluit vereist."
 		}
 	default:

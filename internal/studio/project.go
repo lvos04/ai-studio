@@ -82,6 +82,7 @@ func (m *change) Import(in ImportRequest) (Result, error) {
 	}
 	p.SHA = sha
 	p.Base = sha
+	p.remember("begin", "", "")
 	m.Projects[p.ID] = p
 	m.emit(p.ID, p.ID, "project.created", "Bron gecontroleerd en lokaal vastgelegd")
 	m.sync(p, p.ID)
@@ -228,11 +229,15 @@ func (m *change) implement(j *Job, g *Goal, in contract.Result) error {
 	if e != nil {
 		return e
 	}
+	if len(p.Versions) == 0 {
+		p.remember("begin", "", "")
+	}
 	p.Branch = ref
 	p.SHA = sha
 	p.Digest = in.Files.Digest()
 	p.Files = in.Files.Names()
 	p.Updated = m.now
+	p.remember("taak", "", g.Base)
 	g.SHA = sha
 	j.SHA = sha
 	m.sync(p, j.ID)
@@ -282,8 +287,13 @@ func (m *change) validateResult(j *Job, g *Goal, r contract.Result) error {
 		if _, e = worker.Inspect(f); e != nil {
 			return invalid("Onafhankelijke verpakkingscontrole mislukt")
 		}
-		if j.Kind == "review" && (j.Worker == m.Jobs[g.Plan[1]].Worker || j.Worker == m.Jobs[g.Plan[2]].Worker) {
-			return denied
+		if j.Kind == "review" {
+			if j.Worker == m.Jobs[g.Plan[1]].Worker || j.Worker == m.Jobs[g.Plan[2]].Worker {
+				return denied
+			}
+			if review := worker.Audit(f); review.Status != "PASS" || !slices.Contains(r.Checks, review) {
+				return invalid("De onafhankelijke controle is niet bevestigd")
+			}
 		}
 	}
 	needed := map[string][]string{"analyse": {"manifest"}, "advies": {"context"}, "bouw": {"pakket"}, "verificatie": {"html", "koppelingen", "herbouw"}, "review": {"html", "koppelingen", "herbouw", "review"}}

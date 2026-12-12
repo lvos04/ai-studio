@@ -575,6 +575,9 @@ test('Projectlezer, herroepen bevoegdheden en workerformulieren', async ({ page:
         await head(viewer, name)
         await expect(viewer.locator('[name=prompt]')).toHaveCount(0)
         await btn(viewer, 'Broncode').click()
+        await expect(viewer.locator('.viewer pre')).toBeVisible()
+        await expect(btn(viewer, 'Bewerken')).toHaveCount(0)
+        await expect(btn(viewer, 'Nieuw bestand')).toHaveCount(0)
         expect((await download(viewer, 'Bron-ZIP')).length).toBeGreaterThan(100)
         await viewer.goto('/#project/' + other)
         await head(viewer, 'Project niet gevonden')
@@ -626,6 +629,135 @@ test('Projectlezer, herroepen bevoegdheden en workerformulieren', async ({ page:
     await confirm(p, btn(card, 'Koppeling intrekken'), scope)
     await expect(card).toContainText('Ingetrokken')
   })
+  safe()
+})
+
+test('Broneditor, gelijktijdige wijzigingen en echte herbeoordeling', async ({ page: p, context }) => {
+  const safe = await boundary(p)
+  await login(p)
+  const project = 'Routekaart',
+    broken = '<title>Kaart</title><h1>Routekaart</h1><a href="#adres">Naar adres</a>'
+  const fixed =
+    broken +
+    '<p id="adres">Werkplaats op het plein</p><script>document.body.textContent="Onbedoelde uitvoering"</script>'
+  await makeProject(p, project, 'web', zip({ 'index.html': broken, 'info.txt': 'Informatie' }))
+  await makeRunner(p, 'Broncontrole')
+  await openProject(p, project)
+  await check('F27', 'De bouw lukt en de onafhankelijke controle weigert een stuk anker', async () => {
+    await start(p, 'bestaand', 'Controleer de contactpagina')
+    await expect(p.locator('.pipeline')).toContainText('ontbrekend element', { timeout: 44000 })
+    await expect(p.locator('.pipeline .sectionTop .badge')).toHaveText('Mislukt')
+    await expect(p.locator('.pipeline')).toContainText('4 van 5 stappen')
+    await expect(btn(p, 'Beoordelen')).toHaveCount(0)
+    await shot(p, '27-regelcontrole')
+  })
+  await btn(p, 'Broncode').click()
+  const content = () => dialog(p).getByLabel('Bestandsinhoud')
+  const save = async () => {
+    await btn(dialog(p), 'Versie opslaan').click()
+    await expect(dialog(p)).toHaveCount(0)
+    await expect(p.getByText('Gesynchroniseerd', { exact: true }).first()).toBeVisible()
+  }
+  await check('F28', 'Zoeken op inhoud, manifestbescherming en onveilig opslagpad weigeren', async () => {
+    const q = p.getByLabel('Zoeken in broncode')
+    await q.fill('nAAr aDres')
+    await expect(p.locator('.tree button')).toHaveCount(1)
+    await q.fill('bestaatischtniet')
+    await expect(p.locator('.tree')).toContainText('Geen overeenkomst')
+    await q.fill('')
+    await btn(p, 'lds.project.json').click()
+    await expect(btn(p, 'Bewerken')).toHaveCount(0)
+    await btn(p, 'Nieuw bestand').click()
+    await dialog(p).getByLabel('Bestandspad').fill('../test.txt')
+    await content().fill('Een proefbestand')
+    await btn(dialog(p), 'Versie opslaan').click()
+    await expect(dialog(p).locator('.error')).toContainText('Onvoldoende rechten')
+    await dialog(p).getByLabel('Bestandspad').fill('toelichting/route.txt')
+    await save()
+    await expect(p.locator('.viewer pre')).toHaveText('Een proefbestand')
+    await btn(p, 'index.html').click()
+  })
+  await check(
+    'F29',
+    'Wijziging in een tweede tabblad veilig tegenhouden zonder de tekst kwijt te raken',
+    async () => {
+      const b = await context.newPage()
+      try {
+        await b.goto(p.url())
+        await head(b, project)
+        await btn(b, 'Broncode').click()
+        await btn(b, 'Bewerken').click()
+        await dialog(b).getByLabel('Bestandsinhoud').fill('Mijn onopgeslagen wijziging')
+        await btn(p, 'Bewerken').click()
+        await expect(content()).toHaveValue(broken)
+        await content().fill(fixed)
+        await shot(p, '29-editor')
+        await save()
+        await expect(p.locator('.viewer pre')).toHaveText(fixed)
+        await expect(dialog(b)).toContainText('intussen gewijzigd')
+        await expect(dialog(b).getByLabel('Bestandsinhoud')).toHaveValue('Mijn onopgeslagen wijziging')
+        await expect(btn(b, 'Versie opslaan')).toBeDisabled()
+        b.once('dialog', (d) => d.dismiss())
+        await btn(b, 'Annuleren').click()
+        await expect(dialog(b)).toBeVisible()
+        b.once('dialog', (d) => d.accept())
+        await btn(b, 'Annuleren').click()
+        await expect(dialog(b)).toHaveCount(0)
+      } finally {
+        await b.close()
+      }
+    },
+  )
+  await check(
+    'F30',
+    'Eerdere commit raadplegen, terugnemen in een nieuwe branch en verschil herstellen',
+    async () => {
+      const versions = p.getByLabel('Bronversie')
+      await versions.selectOption({ index: 1 })
+      await expect(p.locator('.viewer pre')).toHaveText(broken)
+      const previous = await download(p, 'Bron-ZIP')
+      expect(previous.length).toBeGreaterThan(200)
+      await btn(p, 'Overnemen').click()
+      await expect(content()).toHaveValue(broken)
+      await save()
+      await expect(p.locator('.viewer pre')).toHaveText(broken)
+      await versions.selectOption({ index: 1 })
+      await expect(p.locator('.viewer pre')).toHaveText(fixed)
+      await btn(p, 'Overnemen').click()
+      await save()
+      await expect(p.locator('.viewer pre')).toHaveText(fixed)
+      await expect(versions.locator('option')).toHaveCount(6)
+      await p.setViewportSize({ width: 390, height: 844 })
+      await noOverflow(p)
+      expect(
+        await p
+          .locator('.tree button')
+          .evaluateAll((nodes) => nodes.every((node) => node.scrollWidth <= node.clientWidth + 1)),
+      ).toBe(true)
+      await shot(p, '30-historie')
+      await p.setViewportSize({ width: 1440, height: 960 })
+    },
+  )
+  await check(
+    'F31',
+    'Reparatie opnieuw testen en een geïmporteerd script in de preview blokkeren',
+    async () => {
+      await openProject(p, project)
+      await start(p, 'bestaand', 'Beoordeel de herstelde route')
+      await btn(p, 'Bekijk preview').click({ timeout: 40000 })
+      const frame = p.frameLocator('iframe')
+      await expect(frame.getByRole('heading', { name: 'Routekaart' })).toBeVisible()
+      await expect(frame.locator('#adres')).toHaveText('Werkplaats op het plein')
+      await expect(frame.locator('body')).not.toHaveText('Onbedoelde uitvoering')
+      const report = JSON.parse((await download(p, 'Rapport')).toString())
+      const versions = Object.values(report.studio.projects)[0] as any
+      expect(versions.versions.length).toBe(7)
+      expect(new Set(versions.versions.map((v: any) => v.branch)).size).toBe(7)
+      await shot(p, '31-herstel')
+      await nav(p, 'Runners')
+      await confirm(p, btn(resource(p, 'Broncontrole'), 'Intrekken'), 'Broncontrole')
+    },
+  )
   safe()
 })
 

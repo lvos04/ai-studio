@@ -132,7 +132,8 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		switch path {
 		case "projects/import", "workers/result":
 			limit = 6 << 20
-		case "plans/extract":
+		}
+		if versionRoute(path) {
 			limit = 4 << 20
 		}
 		input, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
@@ -316,7 +317,14 @@ func (a *API) post(w http.ResponseWriter, r *http.Request, path, peer string, b 
 	}
 	return out, status, e
 }
+func versionRoute(path string) bool {
+	parts := strings.Split(path, "/")
+	return len(parts) == 3 && parts[0] == "projects" && parts[2] == "versions"
+}
 func slicesIdempotent(path string) bool {
+	if versionRoute(path) {
+		return true
+	}
 	switch path {
 	case "projects/import", "goals", "builds", "runners/provision", "releases", "deployments":
 		return true
@@ -412,6 +420,12 @@ func (a *API) command(m *change, path string, b []byte, u session) (Result, erro
 		r.ForgeStatus = "PENDING"
 		m.enqueue(r.Project, r.ID, r.Version, r.SHA, "release.sync")
 		return Result{"id": r.ID, "state": r.ForgeStatus}, nil
+	case "projects/versions":
+		var v EditRequest
+		if e := strict(b, &v); e != nil {
+			return nil, e
+		}
+		return m.Edit(p[1], v)
 	case "projects/retry":
 		if err := strict(b, &struct{}{}); err != nil {
 			return nil, err

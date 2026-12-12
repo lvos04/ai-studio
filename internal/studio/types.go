@@ -35,18 +35,19 @@ func (a Actor) Owner() bool        { return a.Role == "owner" }
 func (a Actor) Can(id string) bool { return a.Owner() || id != "" && a.Project == id }
 
 type Project struct {
-	ID      string    `json:"id"`
-	Name    string    `json:"name"`
-	Target  string    `json:"target"`
-	Source  string    `json:"source"`
-	Base    string    `json:"base"`
-	SHA     string    `json:"sha"`
-	Branch  string    `json:"branch"`
-	Git     string    `json:"git"`
-	Digest  string    `json:"digest"`
-	Created time.Time `json:"created"`
-	Updated time.Time `json:"updated"`
-	Files   []string  `json:"files"`
+	Versions []SourceVersion `json:"versions,omitempty"`
+	ID       string          `json:"id"`
+	Name     string          `json:"name"`
+	Target   string          `json:"target"`
+	Source   string          `json:"source"`
+	Base     string          `json:"base"`
+	SHA      string          `json:"sha"`
+	Branch   string          `json:"branch"`
+	Git      string          `json:"git"`
+	Digest   string          `json:"digest"`
+	Created  time.Time       `json:"created"`
+	Updated  time.Time       `json:"updated"`
+	Files    []string        `json:"files"`
 }
 type Goal struct {
 	ID           string    `json:"id"`
