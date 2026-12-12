@@ -5,6 +5,7 @@ export const engine = (requested || 'chromium') as 'chromium' | 'firefox' | 'web
 function name() {
   if (requested) return engine
   if (process.env.LDS_TEST_OFFLINE === '1') return 'ontwerp'
+  if (process.env.LDS_TEST_GITSTORING === '1') return 'gitstoring'
   if (process.env.LDS_TEST_INCIDENT === '1') return 'incident'
   if (process.env.LDS_TEST_APP === '1') return 'webimage'
   if (process.env.LDS_TEST_CLI === '1') return 'cli-browser'

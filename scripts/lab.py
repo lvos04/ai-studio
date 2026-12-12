@@ -12,6 +12,7 @@ import subprocess as sp
 import sys
 import tempfile
 import time
+import threading
 import urllib.request
 
 
@@ -143,7 +144,36 @@ LEVEL = Warn
             with urllib.request.urlopen(req, timeout=4) as res:
                 version = json.load(res)
             print("Forgejo lokaal actief · versie", version["version"], flush=True)
-            yield base
+            if os.environ.get("LDS_TEST_GITSTORING") == "1":
+                einde = threading.Event()
+                storing = root / "git.storing"
+                status = root / "git.status"
+                status.write_text("actief")
+
+                def wissel():
+                    nonlocal proc
+                    # Alleen het proces dat hierboven door dit lab zelf gestart is.
+                    try:
+                        while not einde.wait(0.1):
+                            if storing.exists() and proc.poll() is None:
+                                stop(proc)
+                                status.write_text("onderbroken")
+                            if not storing.exists() and proc.poll() is not None:
+                                proc = sp.Popen([*cmd, "web"], stdout=log, stderr=log)
+                                wacht(base + "/api/healthz", proc)
+                                status.write_text("actief")
+                    except Exception:
+                        status.write_text("beheerfout")
+
+                beheer = threading.Thread(target=wissel)
+                beheer.start()
+                try:
+                    yield base
+                finally:
+                    einde.set()
+                    beheer.join()
+            else:
+                yield base
         finally:
             stop(proc)
 

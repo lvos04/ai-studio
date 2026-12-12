@@ -374,7 +374,9 @@ func (a *API) command(m *change, path string, b []byte, u session) (Result, erro
 		}
 		if path == "builds" {
 			v.Recipe = "bestaand"
-			v.Prompt = "Bouw de vastgelegde bron opnieuw"
+			if v.Prompt == "" {
+				v.Prompt = "Bouw de vastgelegde bron opnieuw"
+			}
 		}
 		return m.Goal(v)
 	case "workers/invite":

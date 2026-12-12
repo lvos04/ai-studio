@@ -2,7 +2,7 @@ import { session, engine } from './scenario'
 import { test, observe } from './contract'
 import { expect, type Page, type Locator } from '@playwright/test'
 import { createHmac, randomBytes, createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { spawn, type ChildProcess, execFileSync } from 'node:child_process'
 const keten = process.env.KETEN!,
@@ -862,6 +862,10 @@ test('Afzonderlijk oordeel per eis, bindend voor de getoetste commit', async ({ 
         const evidence = JSON.parse((await download(p, 'Beoordelingsbewijs E1')).toString())
         expect(evidence.expected).toBe(statement)
         expect(evidence.test.verdict).toBe('ACCEPTED')
+        const rapport = JSON.parse((await download(p, 'Eisenrapport')).toString())
+        expect(rapport.commit).toEqual(evidence.test.commit)
+        expect(rapport.rows[0].functional).toEqual('ACCEPTED')
+        expect(rapport.rows[0].review).toEqual(evidence.test)
         await shot(p, '34-functieproef')
       },
     )
@@ -878,6 +882,13 @@ test('Afzonderlijk oordeel per eis, bindend voor de getoetste commit', async ({ 
         await head(p, 'Uitgaven')
         const manifest = JSON.parse((await download(p, 'Uitgiftebewijs')).toString())
         const row = manifest.traceability[0]
+        const raw = await reviewer.request.get('/v1/artifacts/' + row.review.evidence + '/download')
+        expect(raw.status()).toBe(200)
+        expect(
+          createHash('sha256')
+            .update(await raw.body())
+            .digest('hex'),
+        ).toBe(manifest.review_hashes['E1'])
         expect(row.id).toBe('E1')
         expect(row.text).toBe(statement)
         expect(row.functional).toBe('ACCEPTED')
@@ -2491,6 +2502,129 @@ test('Taakbord, afhankelijke taken en ingrepen zonder verlies', async ({ page: p
   })
   safe()
 })
+
+if (process.env.LDS_TEST_GITSTORING === '1') {
+  test('Herstelbediening bij uitgevallen Git-dienst', async ({ page: p }) => {
+    test.setTimeout(215000)
+    const veilig = await boundary(p)
+    const project = 'Herstelatelier'
+    await login(p)
+    const marker = join(lab, 'git.storing')
+    const wacht = (status: string) =>
+      expect.poll(() => readFileSync(join(lab, 'git.status'), 'utf8'), { timeout: 40000 }).toBe(status)
+    async function onderbreek() {
+      await wacht('actief')
+      writeFileSync(marker, '', { flag: 'wx' })
+      await wacht('onderbroken')
+    }
+    async function herstart() {
+      unlinkSync(marker)
+      await wacht('actief')
+    }
+    let id = ''
+    await check(
+      'F99',
+      'Project zonder Git-verbinding bewaren en de exacte bronversie alsnog synchroniseren',
+      async () => {
+        await nav(p, 'Projecten')
+        await btn(p, 'Nieuw project').click()
+        const box = dialog(p)
+        await box.getByLabel('Projectnaam').fill(project)
+        await box.getByRole('checkbox').check()
+        await onderbreek()
+        await btn(box, 'Project maken').click()
+        await head(p, project)
+        id = p.url().split('/').pop()!
+        await expect(btn(p, 'Opnieuw controleren')).toBeVisible({ timeout: 50000 })
+        await expect(p.locator('.alertBox')).toContainText('Forgejo heeft de commit nog niet bevestigd')
+        const lees = async () => await (await p.request.get('/v1/projects/' + id + '/source')).json()
+        const voor = await lees()
+        expect(voor.commit).toMatch(/^[a-f0-9]{40}$/)
+        await shot(p, '99-project')
+        await herstart()
+        await btn(p, 'Opnieuw controleren').click()
+        await expect(p.getByText('Gesynchroniseerd', { exact: true }).first()).toBeVisible()
+        const na = await lees()
+        expect(na.commit).toBe(voor.commit)
+        expect(na.files).toEqual(voor.files)
+      },
+    )
+    await check(
+      'F100',
+      'Lokale uitgave bruikbaar houden tijdens een storing en één Forgejo-kopie herstellen',
+      async () => {
+        await makeRunner(p, 'Herstelbouw')
+        await openProject(p, project)
+        await start(p, 'pagina', 'Werkstuk na een storing')
+        await btn(p, 'Beoordelen').click({ timeout: 34500 })
+        const box = dialog(p)
+        await box.locator('[name=reason]').fill('Bouw en controle van de lokale proef bekeken.')
+        for (const akkoord of await box.getByRole('checkbox').all()) await akkoord.check()
+        // Zonder bevestigde Git-referentie moet een nieuwe uitgave dicht blijven.
+        await onderbreek()
+        await btn(box, 'Proefversie vrijgeven').click()
+        await expect(box).toContainText('Forgejo bevestigt de getoetste commit niet')
+        await expect(box.locator('[name=reason]')).toHaveCount(0)
+        const staat = await (await p.request.get('/v1/state')).json()
+        expect(Object.values(staat.studio.releases)).toHaveLength(0)
+        expect(
+          Object.values(staat.studio.approvals).filter((a: any) => a.status === 'APPROVED'),
+        ).toHaveLength(1)
+        await shot(p, '100-voorwaarde')
+        await herstart()
+        // Neem tijdelijk hetzelfde verwerkingsslot als de kopieerwachtrij. De feitelijke
+        // broncontrole loopt normaal. Pas na de lokale registratie valt Git opnieuw weg.
+        const db = new URL(readFileSync(join(lab, 'db.url'), 'utf8'))
+        expect(db.hostname).toBe('localhost')
+        expect(db.username).toBe('studio')
+        expect(db.pathname).toBe('/studio')
+        const poort = spawn('psql', ['-XqAt', '--no-password', '-v', 'ON_ERROR_STOP=1'], {
+          env: {
+            PATH: process.env.PATH,
+            HOME: lab,
+            TMPDIR: lab,
+            PGUSER: 'studio',
+            PGHOST: 'localhost',
+            PGPORT: db.port,
+            PGPASSWORD: db.password,
+            PGDATABASE: 'studio',
+          },
+          stdio: ['pipe', 'pipe', 'ignore'],
+        })
+        let antwoord = ''
+        poort.stdout.on('data', (d) => (antwoord += d.toString()))
+        const einde = new Promise((resolve) => poort.on('close', resolve))
+        try {
+          poort.stdin.write(
+            "BEGIN; SET LOCAL lock_timeout='6s'; SET LOCAL idle_in_transaction_session_timeout='60s'; SELECT pg_advisory_xact_lock(7114232); SELECT 'vergrendeld';\n",
+          )
+          await expect.poll(() => antwoord.trim(), { timeout: 8000 }).toBe('vergrendeld')
+          await btn(box, 'Proefversie vrijgeven').click()
+          await head(p, 'Uitgaven')
+          await expect(p.locator('.release')).toHaveCount(1)
+          await onderbreek()
+        } finally {
+          poort.stdin.end('ROLLBACK;\n')
+          expect(await einde).toBe(0)
+        }
+        await expect(btn(p, 'Kopie opnieuw controleren')).toBeVisible({ timeout: 50000 })
+        const bewijs = await download(p, 'Uitgiftebewijs')
+        const pakket = await download(p, 'Webpakket')
+        expect(createHash('sha256').update(pakket).digest('hex')).toBe(JSON.parse(bewijs.toString()).digest)
+        await shot(p, '100-kopie')
+        await herstart()
+        await btn(p, 'Kopie opnieuw controleren').click()
+        await expect(p.getByText('Tag en alle drie bestanden teruggelezen').first()).toBeVisible()
+        await p.reload()
+        await expect(p.locator('.release')).toHaveCount(1)
+        expect((await download(p, 'Uitgiftebewijs')).equals(bewijs)).toBeTruthy()
+        expect((await download(p, 'Webpakket')).equals(pakket)).toBeTruthy()
+        await shot(p, '100-hersteld')
+      },
+    )
+    veilig()
+  })
+}
 
 test('Afgewezen code, tweede factor en noodstop', async ({ page: p }) => {
   const safe = await boundary(p)

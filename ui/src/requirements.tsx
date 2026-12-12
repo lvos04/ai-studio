@@ -76,6 +76,14 @@ export function Requirements({ w, g }: { w: Work; g: Goal }) {
         })}
         <div className="trace">
           <Commit sha={g.sha} />
+          <a
+            className="link"
+            href={'/v1/goals/' + g.id + '/requirements'}
+            download={'eisen-' + g.sha.slice(0, 8) + '.json'}
+          >
+            <Download size={14} />
+            Eisenrapport
+          </a>
           {proof.map((j) => (
             <a key={j.id} className="link" href={href(j.evidence!)}>
               {j.label}

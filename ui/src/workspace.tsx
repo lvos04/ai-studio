@@ -641,7 +641,7 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
   async function send(e: FormEvent) {
     e.preventDefault()
     const ok = await w.act(async () => {
-      await api('goals', {
+      await api(recipe === 'bestaand' ? 'builds' : 'goals', {
         project: p.id,
         commit: p.sha,
         goal: prompt,
