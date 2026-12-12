@@ -1,0 +1,103 @@
+// In het interne Docker-lab heeft de app geen gepubliceerde netwerkpoort.
+// Geef uitsluitend de TLS-bytes voor deze zelf gemaakte instantie door.
+import { chromium, expect } from '@playwright/test'
+import { createServer } from 'node:net'
+import { lookup } from 'node:dns/promises'
+import { execFileSync, spawn } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { once } from 'node:events'
+
+const { cid, owner, login, password } = JSON.parse(readFileSync(0, 'utf8'))
+if (!/^[a-f0-9]{64}$/.test(cid) || !/^lds-proef-[a-f0-9]{14}$/.test(owner))
+  throw Error('Alleen een eigen testcontainer is toegestaan')
+const inspected = JSON.parse(execFileSync('docker', ['inspect', cid]))[0]
+if (inspected.Config.Labels['lds.eigenaar'] !== owner || !inspected.HostConfig.ReadonlyRootfs)
+  throw Error('Andere werkruimte')
+const origin = 'https://studio.test:8443'
+const addr = (await lookup('localhost', { family: 4 })).address
+const open = new Set()
+const server = createServer((socket) => {
+  const proc = spawn(
+    'docker',
+    [
+      'exec',
+      '-i',
+      '-u',
+      'studio',
+      cid,
+      'bash',
+      '-ec',
+      'exec 3<>/dev/tcp/localhost/8443; cat <&3 & kind=$!; trap "kill $kind 2>/dev/null || true" EXIT; cat >&3',
+    ],
+    { stdio: ['pipe', 'pipe', 'ignore'] },
+  )
+  open.add(socket)
+  socket.on('error', () => socket.destroy())
+  proc.stdin.on('error', () => socket.destroy())
+  proc.on('close', () => socket.destroy())
+  socket.on('close', () => {
+    open.delete(socket)
+    proc.stdin.end()
+  })
+  socket.pipe(proc.stdin)
+  proc.stdout.pipe(socket)
+})
+server.maxConnections = 10
+server.listen(0, addr)
+await once(server, 'listening')
+let browser
+try {
+  browser = await chromium.launch({
+    executablePath: process.env.LDS_CHROMIUM || undefined,
+    args: [
+      '--disable-background-networking',
+      '--disable-sync',
+      '--no-proxy-server',
+      '--host-resolver-rules=MAP studio.test ' + addr + ':' + server.address().port,
+    ],
+  })
+  const page = await browser.newPage({
+    ignoreHTTPSErrors: true,
+    viewport: { width: 1380, height: 940 },
+    locale: 'nl-NL',
+  })
+  await page.route('**/*', (r) => (new URL(r.request().url()).origin === origin ? r.continue() : r.abort()))
+  await page.goto(origin)
+  await page.locator('[name=login]').fill(login)
+  await page.locator('[name=password]').fill(password)
+  await page.getByRole('button', { name: 'Aanmelden', exact: true }).click()
+  await page.getByRole('link', { name: 'Runners', exact: true }).click()
+  await page.getByRole('button', { name: 'Nieuwe runner' }).click()
+  const form = page.getByRole('dialog')
+  await expect(form.getByText(/eenmalige Forgejo-registratie/)).toBeVisible()
+  await form.locator('[name=name]').fill('Herstelrunner')
+  await form.locator('[name=cpu]').fill('1')
+  await form.locator('[name=memory]').fill('1024')
+  await form.getByRole('checkbox').check()
+  const save = (name) =>
+    page.screenshot({
+      path: join(process.env.KETEN, 'logs', 'beelden', name + '.png'),
+      fullPage: true,
+      animations: 'disabled',
+    })
+  await save('11-forgejo-wizard')
+  const pending = page.waitForResponse((r) => r.url().endsWith('/v1/runners/provision'))
+  await form.getByRole('button', { name: 'Runner aanmaken' }).click()
+  const response = await pending
+  if (response.status() !== 202) throw Error('Geen bevestigde reservering')
+  const id = (await response.json()).id
+  const runner = page.locator('.resource').filter({ hasText: 'Herstelrunner' })
+  await expect(runner).toContainText('Registratie opgeruimd', { timeout: 45000 })
+  await expect(runner).toContainText('Gesynchroniseerd')
+  await expect(runner).toContainText(/Proef #\d+/)
+  await expect(runner).toContainText(/Beschikbaar|Bezig/, { timeout: 16000 })
+  await save('12-forgejo-resultaat')
+  await page.getByRole('button', { name: 'Afmelden' }).click()
+  await expect(page.getByRole('heading', { name: 'Welkom terug' })).toBeVisible()
+  process.stdout.write(JSON.stringify({ id }))
+} finally {
+  if (browser) await browser.close()
+  for (const s of open) s.destroy()
+  server.close()
+}

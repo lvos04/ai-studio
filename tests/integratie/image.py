@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Geïsoleerde Docker-proef zonder publicatie van netwerkpoorten of hostmappen."""
+
 import json
 import hashlib
 import os
@@ -7,7 +8,6 @@ import secrets
 import subprocess as sp
 import sys
 import time
-from pathlib import Path
 
 
 def docker(*args, body=None, check=True):
@@ -25,32 +25,63 @@ label = "lds-proef-" + secrets.token_hex(7)
 volume = docker("volume", "create", "--label", "lds.eigenaar=" + label, label)
 containers = []
 volumes = [volume]
-drill = "--herstel" in sys.argv
+wizard = "--wizard" in sys.argv
+probe = "--proef" in sys.argv or wizard
+drill = "--herstel" in sys.argv or probe
 network = "none"
 domain = "studio.test" if drill else "localhost"
 base = "https://" + domain + ":8443"
 if drill:
-    network = docker("network", "create", "--internal", "--opt", "com.docker.network.bridge.gateway_mode_ipv4=isolated",
-                     "--label", "lds.eigenaar=" + label, label + "-net")
+    network = docker(
+        "network",
+        "create",
+        "--internal",
+        "--opt",
+        "com.docker.network.bridge.gateway_mode_ipv4=isolated",
+        "--label",
+        "lds.eigenaar=" + label,
+        label + "-net",
+    )
 
 
-
-def boot(image,store=volume):
-    cid = docker("create", "--pull=never", "--network="+network, *(["--network-alias", domain] if drill else []), "--read-only", "--tmpfs",
-                 "/run:rw,nosuid,nodev,noexec,size=16m", "--cap-drop=ALL",
-                 "--cap-add=SETUID", "--cap-add=SETGID", "--cap-add=CHOWN",
-                 "--cap-add=DAC_OVERRIDE", "--cap-add=KILL", "--cap-add=FOWNER",
-                 "--security-opt=no-new-privileges", "--cpus=1.5", "--memory=1g", "--pids-limit=180",
-                 "--label", "lds.eigenaar=" + label, "-v", store + ":/data", "-e",
-                 "LDS_ORIGIN=" + base, image)
+def boot(image, store=volume):
+    cid = docker(
+        "create",
+        "--pull=never",
+        "--network=" + network,
+        *(["--network-alias", domain] if drill else []),
+        "--read-only",
+        "--tmpfs",
+        "/run:rw,nosuid,nodev,noexec,size=16m",
+        "--cap-drop=ALL",
+        "--cap-add=SETUID",
+        "--cap-add=SETGID",
+        "--cap-add=CHOWN",
+        "--cap-add=DAC_OVERRIDE",
+        "--cap-add=KILL",
+        "--cap-add=FOWNER",
+        "--security-opt=no-new-privileges",
+        "--cpus=1.5",
+        "--memory=1g",
+        "--pids-limit=180",
+        "--label",
+        "lds.eigenaar=" + label,
+        "-v",
+        store + ":/data",
+        "-e",
+        "LDS_ORIGIN=" + base,
+        image,
+    )
     containers.append(cid)
     inspect = json.loads(docker("inspect", cid))[0]
     h = inspect["HostConfig"]
     assert not h["Privileged"] and not h["PidMode"] and h["IpcMode"] != "host"
     assert h["ReadonlyRootfs"] and h["NetworkMode"] == network
     assert h["Memory"] == 1024**3 and h["PidsLimit"] == 180
-    assert all(m["Type"] == "volume" and m["Destination"] in ("/data", "/var/lib/postgresql")
-               for m in inspect["Mounts"])
+    assert all(
+        m["Type"] == "volume" and m["Destination"] in ("/data", "/var/lib/postgresql")
+        for m in inspect["Mounts"]
+    )
     print("Zonder hostmappen, hostnetwerk of hostapparaten. Rootbestandssysteem alleen-lezen.", flush=True)
     return cid
 
@@ -64,14 +95,39 @@ def start(cid):
             # Uitsluitend geanonimiseerde foutcategorieën.
             raw = sp.run(["docker", "logs", "--tail", "60", cid], capture_output=True, text=True)
             data = (logs + raw.stderr).lower()
-            for word in ("read-only", "permission denied", "not permitted", "error", "fatal", "postgres",
-                         "no such file", "forgejo", "onbekende", "beheerlaag", "geconfigureerd",
-                         "invalid", "ongeldig", "authenticat", "directory", "denied", "database"):
+            for word in (
+                "read-only",
+                "permission denied",
+                "not permitted",
+                "error",
+                "fatal",
+                "postgres",
+                "no such file",
+                "forgejo",
+                "onbekende",
+                "beheerlaag",
+                "geconfigureerd",
+                "invalid",
+                "ongeldig",
+                "authenticat",
+                "directory",
+                "denied",
+                "database",
+            ):
                 if word in data:
                     print("Diagnose", word)
             raise RuntimeError("De container stopte tijdens initialisatie")
-        if docker("exec", cid, "bash", "-c",
-                  "/usr/local/lib/lds/controle.sh >/dev/null 2>&1 && echo ok", check=False) == "ok":
+        if (
+            docker(
+                "exec",
+                cid,
+                "bash",
+                "-c",
+                "/usr/local/lib/lds/controle.sh >/dev/null 2>&1 && echo ok",
+                check=False,
+            )
+            == "ok"
+        ):
             print("De drie gezondheidsproeven antwoorden", flush=True)
             return
         time.sleep(1)
@@ -79,10 +135,30 @@ def start(cid):
 
 
 def api(cid, route, payload=None, csrf=None):
-    cmd = ["exec", "-i", "-u", "studio", cid, "curl", "-q", "--noproxy", "*",
-           "--cacert", "/data/studio/tls.crt", "-b", "/data/studio/tmp/cookies", "-c",
-           "/data/studio/tmp/cookies", "-sS", "--max-time", "12", "-H", "Content-Type: application/json",
-           "-H", "Idempotency-Key: " + secrets.token_hex(10)]
+    cmd = [
+        "exec",
+        "-i",
+        "-u",
+        "studio",
+        cid,
+        "curl",
+        "-q",
+        "--noproxy",
+        "*",
+        "--cacert",
+        "/data/studio/tls.crt",
+        "-b",
+        "/data/studio/tmp/cookies",
+        "-c",
+        "/data/studio/tmp/cookies",
+        "-sS",
+        "--max-time",
+        "12",
+        "-H",
+        "Content-Type: application/json",
+        "-H",
+        "Idempotency-Key: " + secrets.token_hex(10),
+    ]
     if csrf:
         cmd.extend(["-H", "X-LDS-CSRF: " + csrf])
     if payload is not None:
@@ -107,84 +183,240 @@ def extra_volume():
     return store
 
 
-def koppel(cid,role,csrf):
-    grant = api(cid, "workers/invite", {"name": "Proef "+role, "role": role}, csrf)
+def koppel(cid, role, csrf):
+    grant = api(cid, "workers/invite", {"name": "Proef " + role, "role": role}, csrf)
     cert = docker("exec", "-u", "studio", cid, "cat", "/data/studio/tls.crt")
     store = extra_volume()
-    docker("run", "-i", "--rm", "--network=none", "--read-only", "--security-opt=no-new-privileges",
-           "--entrypoint=bash", "-v", store+":/werk", tag, "-ceu",
-           "umask 077; IFS= read -r code; printf %s \"$code\" > /werk/koppelcode; cat > /werk/ca; chown -R 16323:16323 /werk",
-           body=grant["code"]+"\n"+cert+"\n")
-    wid = docker("run", "-d", "--pull=never", "--network="+network, "--read-only", "--cap-drop=ALL",
-                 "--security-opt=no-new-privileges","--cpus=0.25","--memory=128m","--pids-limit=40",
-                 "--label", "lds.eigenaar="+label, "-v", store+":/werk",tag+"-worker",
-                 "-role",role,"-url",base,"-ca","/werk/ca","-state","/werk/identiteit","-code-file","/werk/koppelcode")
+    docker(
+        "run",
+        "-i",
+        "--rm",
+        "--network=none",
+        "--read-only",
+        "--security-opt=no-new-privileges",
+        "--entrypoint=bash",
+        "-v",
+        store + ":/werk",
+        tag,
+        "-ceu",
+        'umask 077; IFS= read -r code; printf %s "$code" > /werk/koppelcode; cat > /werk/ca; chown -R 16323:16323 /werk',
+        body=grant["code"] + "\n" + cert + "\n",
+    )
+    wid = docker(
+        "run",
+        "-d",
+        "--pull=never",
+        "--network=" + network,
+        "--read-only",
+        "--cap-drop=ALL",
+        "--security-opt=no-new-privileges",
+        "--cpus=0.25",
+        "--memory=128m",
+        "--pids-limit=40",
+        "--label",
+        "lds.eigenaar=" + label,
+        "-v",
+        store + ":/werk",
+        tag + ("-proef" if probe and role == "ci" else "-worker"),
+        "-role",
+        role,
+        "-url",
+        base,
+        "-ca",
+        "/werk/ca",
+        "-state",
+        "/werk/identiteit",
+        "-code-file",
+        "/werk/koppelcode",
+    )
     containers.append(wid)
-    config=json.loads(docker("inspect",wid))[0]
-    assert config["Config"]["User"]=="16323:16323"
-    assert all(m["Destination"]=="/werk" and m["Name"]==store for m in config["Mounts"])
+    config = json.loads(docker("inspect", wid))[0]
+    assert config["Config"]["User"] == "16323:16323"
+    assert all(m["Destination"] == "/werk" and m["Name"] == store for m in config["Mounts"])
     for _ in range(24):
-        if api(cid,"state")["studio"]["nodes"][grant["id"]]["state"]=="READY":
+        if api(cid, "state")["studio"]["nodes"][grant["id"]]["state"] == "READY":
             return grant["id"]
-        time.sleep(.5)
-    raise RuntimeError("Geen workerheartbeat voor "+role)
+        time.sleep(0.5)
+    raise RuntimeError("Geen workerheartbeat voor " + role)
 
 
-def kluis(action,store,inputdata):
-    mount = store+":/data"+(":ro" if action=="bewaar" else "")
-    cmd = ["docker","run","-i","--rm","--network=none","--read-only","--security-opt=no-new-privileges",
-           "--cpus=1","--memory=256m","--entrypoint=lds-kluis","-v",mount,tag,action]
-    p=sp.run(cmd,input=inputdata,capture_output=True,timeout=140)
+def kluis(action, store, inputdata):
+    mount = store + ":/data" + (":ro" if action == "bewaar" else "")
+    cmd = [
+        "docker",
+        "run",
+        "-i",
+        "--rm",
+        "--network=none",
+        "--read-only",
+        "--security-opt=no-new-privileges",
+        "--cpus=1",
+        "--memory=256m",
+        "--entrypoint=lds-kluis",
+        "-v",
+        mount,
+        tag,
+        action,
+    ]
+    p = sp.run(cmd, input=inputdata, capture_output=True, timeout=140)
     if p.returncode:
         # Alleen bekende foutsoorten rapporteren.
-        for term in ("bijzonder bestand","onverwachte bestandseigenaar","onvoldoende","invalid","kopie",
-                     "db","onvolledig","herstel","permission denied","no such file"):
+        for term in (
+            "bijzonder bestand",
+            "onverwachte bestandseigenaar",
+            "onvoldoende",
+            "invalid",
+            "kopie",
+            "db",
+            "onvolledig",
+            "herstel",
+            "permission denied",
+            "no such file",
+        ):
             if term in p.stderr.decode(errors="ignore"):
-                print("Kluisdiagnose",term)
+                print("Kluisdiagnose", term)
         raise RuntimeError("Kluisopdracht gestopt")
     return p.stdout
 
 
 def restore_drill(cid, auth, project, job, csrf):
-    assert json.loads(docker("network","inspect",network))[0]["Internal"]
-    nodes = {role:koppel(cid,role,csrf) for role in ("maker","audit","ci")}
-    api(cid,"runners/provision",{"name":"Herstelrunner","profile":"linux-docker-amd64","project":project,
-        "node":nodes["ci"],"cpu":1,"memory":1024,"confirm":True},csrf)
+    assert json.loads(docker("network", "inspect", network))[0]["Internal"]
+    nodes = {role: koppel(cid, role, csrf) for role in ("maker", "audit", "ci")}
+    if wizard:
+        result = sp.run(
+            ["node", "tests/e2e/registratie.mjs"],
+            input=json.dumps(
+                {"cid": cid, "owner": label, "login": auth["login"], "password": auth["password"]}
+            ),
+            text=True,
+            capture_output=True,
+            timeout=105,
+        )
+        if result.returncode:
+            for part in result.stderr.splitlines()[:12]:
+                if "getBy" in part or "Timeout" in part or "Error:" in part or "registratie.mjs:" in part:
+                    print("Browser", part.strip()[:190])
+            raise RuntimeError("De Forgejo-wizard is niet bevestigd")
+        runner = json.loads(result.stdout)
+        print(
+            "Browser heeft via de wizard de afgeschermde projectproef gestart en gecontroleerd", flush=True
+        )
+    else:
+        runner = api(
+            cid,
+            "runners/provision",
+            {
+                "native": probe,
+                "name": "Herstelrunner",
+                "profile": "linux-docker-amd64",
+                "project": project,
+                "node": nodes["ci"],
+                "cpu": 1,
+                "memory": 1024,
+                "confirm": True,
+            },
+            csrf,
+        )
+    if probe:
+        last = None
+        for _ in range(77):
+            item = api(cid, "state")["studio"]["runners"][runner["id"]]
+            if last != item.get("probe"):
+                print("Status Forgejo-proef", item.get("probe"), flush=True)
+                last = item.get("probe")
+            if _ % 5 == 4:
+                err = sp.run(["docker", "logs", containers[-1]], capture_output=True, text=True).stderr
+                if "Proefdienst beëindigd" in err:
+                    break
+            if item["state"] != "REGISTERING":
+                break
+            time.sleep(0.8)
+        if item["state"] not in ("READY", "BUSY", "VERIFYING"):
+            inspect = sp.run(["docker", "logs", containers[-1]], capture_output=True, text=True)
+            for line in inspect.stderr.splitlines()[-10:]:
+                for signaal in (
+                    "buiten het afgesproken contract",
+                    "beëindigd",
+                    "geweigerd",
+                    "onderbreking",
+                    "gestart",
+                ):
+                    if signaal in line:
+                        print("Proefworker meldt", signaal)
+            raise RuntimeError("Geen bevestigde pipeline binnen het controlevenster")
+        assert item["cleaned"] and item["probe"] == "SYNCED" and item["probe_run"] > 0
+        print("Eenmalige workflow voltooid en registratie ingetrokken", flush=True)
     for _ in range(50):
-        state=api(cid,"state")["studio"]
-        goal=state["goals"][job]
-        if goal["state"]=="WAITING_APPROVAL":
+        state = api(cid, "state")["studio"]
+        goal = state["goals"][job]
+        if goal["state"] == "WAITING_APPROVAL":
             break
-        if goal["state"] in ("BLOCKED","FAILED"):
+        if goal["state"] in ("BLOCKED", "FAILED"):
             raise RuntimeError("Uitgiftepad geblokkeerd")
-        time.sleep(.7)
-    assert goal["state"]=="WAITING_APPROVAL",goal["state"]
-    app=state["approvals"][goal["approval"]]
-    api(cid,"approvals/"+app["id"]+"/decision",{"approve":True,"arguments_hash":app["arguments_hash"],"reason":"Lokale herstelproef"},csrf)
-    release=api(cid,"releases",{"approval_id":app["id"],"arguments_hash":app["arguments_hash"]},csrf)
-    print("Drie geïsoleerde workercontainers leverden één getoetst pakket",flush=True)
+        time.sleep(0.7)
+    assert goal["state"] == "WAITING_APPROVAL", goal["state"]
+    app = state["approvals"][goal["approval"]]
+    api(
+        cid,
+        "approvals/" + app["id"] + "/decision",
+        {"approve": True, "arguments_hash": app["arguments_hash"], "reason": "Lokale herstelproef"},
+        csrf,
+    )
+    release = api(
+        cid, "releases", {"approval_id": app["id"], "arguments_hash": app["arguments_hash"]}, csrf
+    )
+    for _ in range(35):
+        delivery = api(cid, "state")["studio"]["releases"][release["id"]]
+        if delivery["forge_status"] == "SYNCED":
+            break
+        time.sleep(0.5)
+    assert delivery["forge_status"] == "SYNCED" and delivery["forge_id"] > 0
+    print(
+        "Drie geïsoleerde workercontainers leverden één getoetst pakket met bevestigde Forgejo-kopie",
+        flush=True,
+    )
     for wid in containers[1:]:
-        docker("stop","--time","8",wid)
+        docker("stop", "--time", "8", wid)
     stop(cid)
-    key=(secrets.token_urlsafe(32)+"\n").encode()
-    encrypted=kluis("bewaar",volume,key)
+    key = (secrets.token_urlsafe(32) + "\n").encode()
+    encrypted = kluis("bewaar", volume, key)
     assert encrypted.startswith(b"LDS-COLD-v1\n") and auth["password"].encode() not in encrypted
-    store=extra_volume()
-    kluis("herstel",store,key+encrypted)
-    restored=boot(tag,store)
+    store = extra_volume()
+    kluis("herstel", store, key + encrypted)
+    restored = boot(tag, store)
     start(restored)
-    assert "user" not in api(restored,"session")
-    api(restored,"login",{"login":auth["login"],"password":auth["password"]})
-    fresh=api(restored,"state")["studio"]
-    result=fresh["releases"][release["id"]]
-    assert fresh["stopped"] and all(n["state"]=="REVOKED" for n in fresh["nodes"].values())
-    assert result["digest"]==release["digest"]==goal["digest"]
-    assert api(restored,"projects/"+project+"/source")["commit"]==goal["sha"]
-    b=sp.run(["docker","exec","-u","studio",restored,"curl","-q","--cacert","/data/studio/tls.crt","-b",
-        "/data/studio/tmp/cookies","-fsS",base+"/v1/artifacts/"+result["artifact"]+"/download"],capture_output=True,check=True).stdout
-    assert hashlib.sha256(b).hexdigest()==release["digest"]
-    assert api(restored,"health")["forgejo"].startswith("15.0.13")
-    print("Herstel in leeg volume behoudt Git, uitgifte en SHA-256. Sessies vervallen en workers ingetrokken.",flush=True)
+    assert "user" not in api(restored, "session")
+    api(restored, "login", {"login": auth["login"], "password": auth["password"]})
+    fresh = api(restored, "state")["studio"]
+    result = fresh["releases"][release["id"]]
+    assert fresh["stopped"] and all(n["state"] == "REVOKED" for n in fresh["nodes"].values())
+    assert result["digest"] == release["digest"] == goal["digest"]
+    assert api(restored, "projects/" + project + "/source")["commit"] == goal["sha"]
+    b = sp.run(
+        [
+            "docker",
+            "exec",
+            "-u",
+            "studio",
+            restored,
+            "curl",
+            "-q",
+            "--cacert",
+            "/data/studio/tls.crt",
+            "-b",
+            "/data/studio/tmp/cookies",
+            "-fsS",
+            base + "/v1/artifacts/" + result["artifact"] + "/download",
+        ],
+        capture_output=True,
+        check=True,
+    ).stdout
+    assert hashlib.sha256(b).hexdigest() == release["digest"]
+    assert api(restored, "health")["forgejo"].startswith("15.0.13")
+    print(
+        "Herstel in leeg volume behoudt Git, uitgifte en SHA-256. Sessies vervallen en workers ingetrokken.",
+        flush=True,
+    )
     stop(restored)
 
 
@@ -214,17 +446,28 @@ try:
     assert not api(cid, "session")["bootstrap"]
     print("Herstart behoudt de sessie, Git-versie, instellingen en wachtende taak", flush=True)
     # De ondersteunde identiteit van een andere dienst heeft geen toegang tot de studio.
-    refused = sp.run(["docker", "exec", "-u", "smid", cid, "test", "-r", "/data/studio/db.url"],
-                     capture_output=True)
+    refused = sp.run(
+        ["docker", "exec", "-u", "smid", cid, "test", "-r", "/data/studio/db.url"], capture_output=True
+    )
     assert refused.returncode == 1
     print("Lezen van het databasebestand door de andere procesidentiteit geweigerd", flush=True)
     if drill:
-        restore_drill(cid,auth,p["id"],job["id"],csrf)
+        restore_drill(cid, auth, p["id"], job["id"], csrf)
     else:
         stop(cid)
-    worker = docker("run", "--rm", "--pull=never", "--network=none", "--read-only",
-                    "--cap-drop=ALL", "--security-opt=no-new-privileges", "--memory=96m",
-                    "--pids-limit=30", tag + "-worker", "version")
+    worker = docker(
+        "run",
+        "--rm",
+        "--pull=never",
+        "--network=none",
+        "--read-only",
+        "--cap-drop=ALL",
+        "--security-opt=no-new-privileges",
+        "--memory=96m",
+        "--pids-limit=30",
+        tag + "-worker",
+        "version",
+    )
     assert worker == "0.1.0"
     print("Afzonderlijk workerimage antwoordt met versie", worker)
 finally:
@@ -235,5 +478,5 @@ finally:
         if docker("volume", "inspect", "-f", '{{index .Labels "lds.eigenaar"}}', v, check=False) == label:
             docker("volume", "rm", v)
     if network != "none":
-        docker("network","rm",network)
+        docker("network", "rm", network)
     print("Eigen proefcontainers, volumes en testnetwerk opgeruimd")

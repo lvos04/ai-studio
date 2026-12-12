@@ -136,6 +136,18 @@ func (m *change) reconcile() bool {
 			changed = true
 		}
 	}
+	for _, r := range m.Runners {
+		if r.Native && !r.Cleaned && (r.State == "REVOKED" || !r.ProbeUntil.After(m.now)) {
+			if r.State != "REVOKED" {
+				r.State = "FAILED"
+				r.Probe = "BLOCKED"
+				r.Reason = "Proef verlopen. Controleer de worker en trek de registratie in."
+			}
+			if m.cleanProbe(r) == nil {
+				changed = true
+			}
+		}
+	}
 	for _, ap := range m.Approvals {
 		if (ap.Status == "PENDING" || ap.Status == "APPROVED") && !ap.Expires.After(m.now) {
 			ap.Status = "EXPIRED"

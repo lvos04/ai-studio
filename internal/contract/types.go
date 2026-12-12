@@ -46,7 +46,19 @@ type Check struct {
 	Status string `json:"status"`
 	Detail string `json:"detail"`
 }
+
+const RunnerVersion = "12.13.3"
+const RunnerDigest = "7f3cce915b922e6567272bf706d35c3b9cec6b69ed4d27340ace5cf52abdeefe"
+
+type Probe struct {
+	ID    string    `json:"id"`
+	UUID  string    `json:"uuid"`
+	Token string    `json:"token"`
+	Until time.Time `json:"until"`
+}
+
 type Pair struct {
+	Native  string `json:"native,omitempty"`
 	Code    string `json:"code"`
 	Role    string `json:"role"`
 	Schema  string `json:"schema"`

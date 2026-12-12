@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Contractproef met een lege privérepo zonder externe acties of projectcode."""
+
 import json
 import os
 from pathlib import Path
@@ -16,9 +17,12 @@ pat = Path(os.environ["LDS_FORGE_TOKEN_FILE"]).read_text().strip()
 
 
 def api(route, method="GET", body=None):
-    req = urllib.request.Request(base + "/api/v1/" + route, method=method,
-                                 data=json.dumps(body).encode() if body is not None else None,
-                                 headers={"Authorization": "token " + pat, "Content-Type": "application/json"})
+    req = urllib.request.Request(
+        base + "/api/v1/" + route,
+        method=method,
+        data=json.dumps(body).encode() if body is not None else None,
+        headers={"Authorization": "token " + pat, "Content-Type": "application/json"},
+    )
     try:
         with urllib.request.urlopen(req, timeout=7) as res:
             return json.loads(res.read() or "null")
@@ -27,8 +31,9 @@ def api(route, method="GET", body=None):
 
 
 name = "proef-" + secrets.token_hex(5)
-repo = api("user/repos", "POST", {"name": name, "private": True, "auto_init": False,
-                                 "default_branch": "main"})
+repo = api(
+    "user/repos", "POST", {"name": name, "private": True, "auto_init": False, "default_branch": "main"}
+)
 assert repo["private"]
 route = "repos/" + repo["full_name"] + "/actions/runners"
 ident = api(route, "POST", {"name": "controle", "ephemeral": True})
@@ -64,7 +69,9 @@ config.chmod(0o600)
 env = {k: os.environ[k] for k in ("PATH", "TMPDIR", "NO_PROXY")}
 env["HOME"] = str(work)
 with (work / "registratie.log").open("w") as log:
-    proc = sp.Popen(["forgejo-runner", "-c", config, "daemon"], cwd=work, stdout=log, stderr=log, env=env)
+    proc = sp.Popen(
+        ["forgejo-runner", "-c", config, "one-job", "--wait"], cwd=work, stdout=log, stderr=log, env=env
+    )
     try:
         for i in range(50):
             res = api(route)
@@ -76,7 +83,7 @@ with (work / "registratie.log").open("w") as log:
                 break
             if proc.poll() is not None:
                 raise RuntimeError("Runner stopte tijdens registratie")
-            time.sleep(.25)
+            time.sleep(0.25)
         else:
             raise TimeoutError("Geen heartbeat")
     finally:

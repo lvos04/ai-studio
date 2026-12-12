@@ -100,6 +100,7 @@ func (j *Job) Terminal() bool {
 func (j *Job) Live() bool { return j.State == "RUNNING" || j.State == "LEASED" }
 
 type Node struct {
+	Native   string    `json:"native,omitempty"`
 	ID       string    `json:"id"`
 	Name     string    `json:"name"`
 	Role     string    `json:"role"`
@@ -110,20 +111,26 @@ type Node struct {
 	Expires  time.Time `json:"expires"`
 }
 type Runner struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	Project   string    `json:"project"`
-	Node      string    `json:"node"`
-	Profile   string    `json:"profile"`
-	State     string    `json:"state"`
-	Ephemeral bool      `json:"ephemeral"`
-	Used      int       `json:"used"`
-	CPU       int       `json:"cpu"`
-	Memory    int       `json:"memory"`
-	Job       string    `json:"job,omitempty"`
-	Reason    string    `json:"reason,omitempty"`
-	Created   time.Time `json:"created"`
-	ForgeID   int64     `json:"forge_id,omitempty"`
+	Native      bool      `json:"native"`
+	Probe       string    `json:"probe,omitempty"`
+	ProbeCommit string    `json:"probe_commit,omitempty"`
+	ProbeRun    int64     `json:"probe_run,omitempty"`
+	ProbeUntil  time.Time `json:"probe_until"`
+	Cleaned     bool      `json:"cleaned"`
+	ID          string    `json:"id"`
+	Name        string    `json:"name"`
+	Project     string    `json:"project"`
+	Node        string    `json:"node"`
+	Profile     string    `json:"profile"`
+	State       string    `json:"state"`
+	Ephemeral   bool      `json:"ephemeral"`
+	Used        int       `json:"used"`
+	CPU         int       `json:"cpu"`
+	Memory      int       `json:"memory"`
+	Job         string    `json:"job,omitempty"`
+	Reason      string    `json:"reason,omitempty"`
+	Created     time.Time `json:"created"`
+	ForgeID     int64     `json:"forge_id,omitempty"`
 }
 type Approval struct {
 	ID         string    `json:"id"`

@@ -55,6 +55,7 @@ export type Job = Entry & {
   sha?: string
 }
 export type Node = {
+  native?: string
   id: string
   name: string
   role: string
@@ -65,6 +66,11 @@ export type Node = {
   expires: string
 }
 export type Runner = Entry & {
+  native: boolean
+  probe?: string
+  probe_commit?: string
+  probe_run?: number
+  cleaned: boolean
   name: string
   node: string
   profile: string
@@ -196,6 +202,7 @@ export const title: Record<string, string> = {
   PAUSED: 'Gepauzeerd',
   PAIRING: 'Te koppelen',
   VERIFYING: 'Controle',
+  REGISTERING: 'Registratie',
   WAITING_APPROVAL: 'Akkoord nodig',
   WAITING_QUOTA: 'Wacht op quotum',
   WAITING_CHILD: 'Wacht op deeltaak',

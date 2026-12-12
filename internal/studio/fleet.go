@@ -39,7 +39,7 @@ func same(a, b string) bool {
 	return len(a) > 0 && subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1
 }
 func (m *change) Pair(in contract.Pair) (Result, error) {
-	if m.Stopped || in.Schema != contract.Schema || in.Version != contract.Version {
+	if m.Stopped || in.Schema != contract.Schema || in.Version != contract.Version || in.Native != "" && (in.Role != "ci" || in.Native != contract.RunnerVersion || m.service.Forge == nil) {
 		return nil, denied
 	}
 	for _, n := range m.Nodes {
@@ -51,6 +51,7 @@ func (m *change) Pair(in contract.Pair) (Result, error) {
 		n.LastSeen = m.now
 		n.Expires = m.now.Add(24 * time.Hour)
 		n.Version = in.Version
+		n.Native = in.Native
 		m.Keys[n.ID] = scopeHash("worker", token)
 		m.actor = n.ID
 		m.emit(n.Project, n.ID, "worker.paired", "Eenmalige code verbruikt")
@@ -124,6 +125,7 @@ func (m *change) Pulse(key string, p contract.Pulse) (Result, error) {
 }
 
 type RunnerRequest struct {
+	Native    bool   `json:"native"`
 	Name      string `json:"name"`
 	Project   string `json:"project"`
 	Node      string `json:"node"`
@@ -161,8 +163,23 @@ func (m *change) Provision(in RunnerRequest) (Result, error) {
 		}
 	}
 	r := &Runner{ID: artifact.ID(), Name: in.Name, Node: n.ID, Project: p.ID, Profile: in.Profile, State: "VERIFYING", Ephemeral: in.Ephemeral, CPU: in.CPU, Memory: in.Memory, Created: m.now}
+	if in.Native {
+		if n.Native != contract.RunnerVersion || m.service.Forge == nil || p.Git != "SYNCED" {
+			return nil, conflict("Gekoppelde Forgejo-proefworker en bevestigde repository nodig")
+		}
+		for _, old := range m.Runners {
+			if old.Node == n.ID && old.Native && !old.Cleaned {
+				return nil, conflict("Rond de bestaande proef eerst af")
+			}
+		}
+		r.Native = true
+		r.State = "REGISTERING"
+		r.Probe = "PENDING"
+		r.ProbeUntil = m.now.Add(95 * time.Second)
+		r.Reason = "Wachten op de afgeschermde Forgejo-proef"
+	}
 	m.Runners[r.ID] = r
-	m.emit(p.ID, r.ID, "runner.provisioned", "Projectrunner wacht op een nieuwe heartbeat")
+	m.emit(p.ID, r.ID, "runner.provisioned", "Projectrunner wacht op bevestiging door de worker")
 	return Result{"id": r.ID, "state": r.State}, nil
 }
 func (m *change) RunnerAction(id, action, confirm string) (Result, error) {
@@ -171,6 +188,9 @@ func (m *change) RunnerAction(id, action, confirm string) (Result, error) {
 		return nil, missing
 	}
 	if r.State == "REVOKED" {
+		return nil, denied
+	}
+	if r.Native && r.Probe != "SYNCED" && action != "revoke" {
 		return nil, denied
 	}
 	switch action {

@@ -66,6 +66,28 @@ func TestLokaleForgejo(t *testing.T) {
 		t.Fatal("uitgifte bij andere commit aanvaard")
 	}
 	runnerID := artifact.ID()
+	smoke, err := c.Smoke(ctx, id, runnerID)
+	if err != nil {
+		t.Fatal("proef", err)
+	}
+	if again, err := c.Smoke(ctx, id, runnerID); err != nil || again != smoke {
+		t.Fatal("proef niet herhaalbaar", err)
+	}
+	var observed SmokeRun
+	for range 24 {
+		observed, err = c.SmokeStatus(ctx, id, smoke)
+		if err != nil {
+			t.Fatal("status", err)
+		}
+		if observed.ID > 0 {
+			break
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	if observed.ID == 0 {
+		t.Fatal("proef niet in de wachtrij")
+	}
+	t.Log("Forgejo-pipeline", observed.Status)
 	r, e := c.Register(ctx, id, runnerID, true)
 	if e != nil {
 		t.Fatal(e)
@@ -82,5 +104,19 @@ func TestURL(t *testing.T) {
 		if _, e := New(u, "studio", ""); e == nil || e.Error() != "ongeldig Forgejo-adres of serviceaccount" {
 			t.Error("url geweigerd vóór lezen tokenbestand", u)
 		}
+	}
+}
+
+func TestActieroute(t *testing.T) {
+	for _, path := range []string{"", "/api/v1/user", "/api/actions/runner.v1.RunnerService/Declare/../FetchTask", "/api/actions/runner.v1.RunnerService/Register", "/api/actions/runner.v1.RunnerService/Declare?user=ander"} {
+		if ActionRoute(path) {
+			t.Fatalf("te ruime runnerroute %s", path)
+		}
+	}
+	if !ActionRoute("/api/actions/runner.v1.RunnerService/Declare") {
+		t.Fatal("eigen procedure ontbreekt")
+	}
+	if Proef("niet-toegestaan") != "" {
+		t.Fatal("vrij label aanvaard")
 	}
 }

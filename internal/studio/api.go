@@ -114,6 +114,10 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(w, &Fault{429, "Tijdelijk te veel aanvragen"})
 		return
 	}
+	if strings.HasPrefix(path, "ci/") {
+		a.runnerCall(w, r, path, peer)
+		return
+	}
 	if r.Method == "POST" {
 		if origin := r.Header.Get("Origin"); origin != "" && origin != "https://"+r.Host {
 			fail(w, denied)
@@ -199,6 +203,13 @@ func (a *API) post(w http.ResponseWriter, r *http.Request, path, peer string, b 
 		}
 		authCookie(w, raw)
 		return Result{"authenticated": true}, 200, nil
+	}
+	if path == "workers/probe" {
+		if err := strict(b, &struct{}{}); err != nil {
+			return nil, 0, err
+		}
+		x, e := a.change(ctx, "runner", once{}, func(m *change) (Result, error) { return m.PullProbe(bearer(r)) })
+		return x, 200, e
 	}
 	if path == "workers/pair" || path == "workers/pulse" || path == "workers/claim" || path == "workers/result" || path == "jobs/delegate" {
 		if path == "workers/pair" && !a.rate("pair:"+peer, 18) {

@@ -195,6 +195,8 @@ function RunnerForm({ w, close, error, id }: FormProps) {
     (n) => n.role === 'ci' && n.state === 'READY' && (!n.project || n.project === pid),
   )
   const [mode, setMode] = useState('warm')
+  const [picked, setPicked] = useState('')
+  const node = available.find((n) => n.id === picked) || available[0]
   const p = s.projects[pid]
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -203,6 +205,7 @@ function RunnerForm({ w, close, error, id }: FormProps) {
       await api('runners/provision', {
         project: pid,
         node: data.get('node'),
+        native: !!node?.native,
         name: data.get('name'),
         profile: 'linux-docker-amd64',
         ephemeral: mode === 'ephemeral',
@@ -257,14 +260,21 @@ function RunnerForm({ w, close, error, id }: FormProps) {
               </label>
               <label>
                 Worker
-                <select name="node" key={pid}>
+                <select name="node" key={pid} value={node?.id} onChange={(e) => setPicked(e.target.value)}>
                   {available.map((n) => (
                     <option key={n.id} value={n.id}>
                       {n.name} · v{n.version}
+                      {n.native ? ' · Forgejo ' + n.native : ''}
                     </option>
                   ))}
                 </select>
               </label>
+              {node?.native && (
+                <Note>
+                  Studio maakt een eenmalige Forgejo-registratie en een proefbranch. De runner voert alleen
+                  het vaste controlerecept uit. Bij een fout blijft deze capaciteit geblokkeerd.
+                </Note>
+              )}
               <div className="twocol">
                 <label>
                   vCPU
@@ -561,7 +571,7 @@ function ProfileDialog({ w, close }: FormProps) {
 function revoke(w: Work, name: string, route: string, msg: string) {
   if (window.prompt(msg + ' Typ ' + name + ' ter bevestiging.') !== name) return
   void w.act(async () => {
-    await api(route, { action: 'revoke', confirm: name })
+    await api(route, route.endsWith('/action') ? { action: 'revoke', confirm: name } : { confirm: name })
   }, 'Toegang ingetrokken')
 }
 function RunnerCard({ w, r }: Props & { r: Runner }) {
@@ -582,11 +592,22 @@ function RunnerCard({ w, r }: Props & { r: Runner }) {
         <span>
           {r.cpu} vCPU · {r.memory} MiB
         </span>
-        <span>{r.used} toewijzingen</span>
+        <span>
+          {r.used} {r.used === 1 ? 'toewijzing' : 'toewijzingen'}
+        </span>
       </div>
       <small>
         {r.profile} · {s.nodes[r.node]?.name}
       </small>
+      {r.native && (
+        <div className="meta">
+          <span>Forgejo</span>
+          <Badge state={r.probe || 'PENDING'} />
+          {r.probe_run && <span>Proef #{r.probe_run}</span>}
+          {r.probe_commit && <Commit sha={r.probe_commit} />}
+          {r.cleaned && <span>Registratie opgeruimd</span>}
+        </div>
+      )}
       {r.reason && <p>{r.reason}</p>}
       {w.owner && r.state !== 'REVOKED' && (
         <div className="actions">
@@ -596,12 +617,18 @@ function RunnerCard({ w, r }: Props & { r: Runner }) {
               Hervatten
             </button>
           ) : (
-            <button disabled={r.state === 'DRAINING'} onClick={() => action('drain')}>
+            <button
+              disabled={r.state === 'DRAINING' || (r.native && r.probe !== 'SYNCED')}
+              onClick={() => action('drain')}
+            >
               <Pause size={14} />
               Laten leeglopen
             </button>
           )}
-          <button disabled={!!r.job} onClick={() => action('restart')}>
+          <button
+            disabled={!!r.job || (r.native && r.probe !== 'SYNCED')}
+            onClick={() => action('restart')}
+          >
             <RefreshCw size={14} />
             Opnieuw toetsen
           </button>

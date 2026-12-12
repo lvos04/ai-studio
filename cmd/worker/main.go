@@ -28,10 +28,12 @@ import (
 )
 
 type client struct {
-	http *http.Client
-	base string
-	cred contract.Credential
-	role string
+	native string
+	probe  func(context.Context, *client) error
+	http   *http.Client
+	base   string
+	cred   contract.Credential
+	role   string
 }
 
 var revoked = errors.New("worker of lease geweigerd")
@@ -98,7 +100,7 @@ func (c *client) pair(ctx context.Context, state, code string) error {
 		return e
 	}
 	defer f.Close()
-	pair := contract.Pair{Code: strings.TrimSpace(string(body)), Role: c.role, Schema: contract.Schema, Version: contract.Version}
+	pair := contract.Pair{Native: c.native, Code: strings.TrimSpace(string(body)), Role: c.role, Schema: contract.Schema, Version: contract.Version}
 	if e = c.post(ctx, "pair", pair, &c.cred); e != nil {
 		os.Remove(state)
 		return e
@@ -140,7 +142,7 @@ func (c *client) loop(ctx context.Context) error {
 	delay := 450 * time.Millisecond
 	tick := time.NewTimer(0)
 	defer tick.Stop()
-	var next time.Time
+	var next, probeAt time.Time
 	for {
 		select {
 		case <-ctx.Done():
@@ -153,6 +155,10 @@ func (c *client) loop(ctx context.Context) error {
 			if e == nil {
 				next = time.Now().Add(8 * time.Second)
 			}
+		}
+		if e == nil && c.probe != nil && !time.Now().Before(probeAt) {
+			e = c.probe(ctx, c)
+			probeAt = time.Now().Add(2 * time.Second)
 		}
 		if e == nil {
 			var res struct {
@@ -219,6 +225,11 @@ func run() error {
 	if _, err = worker.Inspect(files); err != nil {
 		return err
 	}
+	cleanup, err := initProbe(&c)
+	if err != nil {
+		return err
+	}
+	defer cleanup()
 	if e = c.pair(ctx, *state, *code); e != nil {
 		return e
 	}

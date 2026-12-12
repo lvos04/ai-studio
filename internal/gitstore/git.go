@@ -27,7 +27,7 @@ var refPattern = regexp.MustCompile(`^(main|lds/[0-9a-f]{24}/[0-9a-f]{24}/[1-3])
 var shaPattern = regexp.MustCompile(`^[0-9a-f]{40}$`)
 var ErrConflict = errors.New("de branch is gewijzigd, controleer beide versies")
 
-const trailer = "Co-Authored-By: Claude <noreply@anthropic.com>"
+const CommitTrailer = "Co-Authored-By: Claude <noreply@anthropic.com>"
 
 func (s Store) repo(id string) (string, error) {
 	if !idPattern.MatchString(id) {
@@ -113,7 +113,7 @@ func (s Store) Commit(ctx context.Context, id, base, ref string, f artifact.File
 		args = append(args, "-p", base)
 		msg = "Bouw de taakversie vanaf de vastgelegde bron"
 	}
-	sha, e := s.git(ctx, id, msg+"\n\n"+trailer+"\n", extra, args...)
+	sha, e := s.git(ctx, id, msg+"\n\n"+CommitTrailer+"\n", extra, args...)
 	if e != nil {
 		return "", e
 	}

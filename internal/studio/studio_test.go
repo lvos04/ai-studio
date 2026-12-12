@@ -382,3 +382,52 @@ func TestBesluitVerloopt(t *testing.T) {
 		t.Fatal("toestemming overleeft vervaltijd")
 	}
 }
+
+func TestGeenOnbevoegdeRegistratie(t *testing.T) {
+	l := startLab(t, true)
+	l.setup()
+	for _, role := range []string{"maker", "audit", "ci"} {
+		l.refuse(func(m *change) (Result, error) { return m.PullProbe(l.keys[role]) })
+	}
+	l.refuse(func(m *change) (Result, error) {
+		return m.Provision(RunnerRequest{Name: "Onbevoegde proef", Node: l.ids["ci"], Project: l.project, Profile: "linux-docker-amd64", CPU: 1, Memory: 768, Native: true, Confirm: true})
+	})
+	invite := l.do(func(m *change) (Result, error) {
+		return m.Invite(InviteRequest{Role: "ci", Project: l.project, Name: "Eén toets"})
+	})
+	pair := contract.Pair{Code: invite["code"].(string), Role: "ci", Schema: contract.Schema, Version: contract.Version, Native: "onbekend"}
+	l.refuse(func(m *change) (Result, error) { return m.Pair(pair) })
+	pair.Native = contract.RunnerVersion
+	res := l.do(func(m *change) (Result, error) { return m.Pair(pair) })
+	secret := res["token"].(string)
+	l.do(func(m *change) (Result, error) {
+		return m.Pulse(secret, contract.Pulse{Ready: true, Schema: contract.Schema})
+	})
+	fn := func(m *change) (Result, error) {
+		return m.Provision(RunnerRequest{Name: "Eén toets", Node: res["id"].(string), Project: l.project, Profile: "linux-docker-amd64", CPU: 1, Memory: 768, Native: true, Confirm: true})
+	}
+	result := l.do(fn)
+	l.refuse(fn)
+	id := result["id"].(string)
+	l.refuse(func(m *change) (Result, error) { return m.RunnerAction(id, "resume", "") })
+	first := l.do(func(m *change) (Result, error) { return m.PullProbe(secret) })
+	reg := first["probe"].(contract.Probe)
+	if reg.Token == "" || reg.ID != id {
+		t.Fatal("registratie ontbreekt")
+	}
+	second := l.do(func(m *change) (Result, error) { return m.PullProbe(secret) })
+	if second["probe"] != nil {
+		t.Fatal("registratiegeheim herhaald")
+	}
+	s := l.read()
+	if strings.Contains(string(artifact.JSON(s)), reg.Token) || strings.Contains(string(artifact.JSON(s)), secret) {
+		t.Fatal("geheim bewaard")
+	}
+	l.do(func(m *change) (Result, error) { return m.Emergency(true) })
+	l.refuse(func(m *change) (Result, error) { return m.PullProbe(secret) })
+	l.do(func(m *change) (Result, error) { m.reconcile(); return nil, nil })
+	r := l.read().Runners[id]
+	if r.State != "REVOKED" || !r.Cleaned {
+		t.Fatal("registratie van ingetrokken worker bleef bestaan")
+	}
+}
