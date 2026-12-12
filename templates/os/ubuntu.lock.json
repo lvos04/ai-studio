@@ -1,0 +1,67 @@
+{
+  "libaio1t64": {
+    "sha256": "b8e32a2b871e65a85b3dd882b096a0a3020006bea74233479b0b08543b6808df",
+    "url": "https://archive.ubuntu.com/ubuntu/pool/main/liba/libaio/libaio1t64_0.3.113-8build1_amd64.deb",
+    "version": "0.3.113-8build1"
+  },
+  "libdaxctl1": {
+    "sha256": "10b4620f07da833cf9ec0b0f762e53b7fdbe7432b27387cabd1d34d468066315",
+    "url": "https://archive.ubuntu.com/ubuntu/pool/main/n/ndctl/libdaxctl1_81-1ubuntu1_amd64.deb",
+    "version": "81-1ubuntu1"
+  },
+  "libfdt1": {
+    "sha256": "7bbd25e194947a08997deef90fadea37dd255a9bc0bdcf7fea6d4c17131904d4",
+    "url": "https://archive.ubuntu.com/ubuntu/pool/main/d/device-tree-compiler/libfdt1_1.7.2-2ubuntu1_amd64.deb",
+    "version": "1.7.2-2ubuntu1"
+  },
+  "libndctl6": {
+    "sha256": "3dd50f8ecb34e8252257b070e41a48513619352adf2cfafc11ecf6d7d51bb7ba",
+    "url": "https://archive.ubuntu.com/ubuntu/pool/main/n/ndctl/libndctl6_81-1ubuntu1_amd64.deb",
+    "version": "81-1ubuntu1"
+  },
+  "libpmem1": {
+    "sha256": "12baaed97903ad6af5ee00ac77c01e7e061839f47aa79232725dd7016c6a8d76",
+    "url": "https://archive.ubuntu.com/ubuntu/pool/main/p/pmdk/libpmem1_1.13.1-1.1ubuntu4_amd64.deb",
+    "version": "1.13.1-1.1ubuntu4"
+  },
+  "librdmacm1t64": {
+    "sha256": "3472f83075c2aecfde7b09e02f3f40e96b3356a4cbd1e21b5b33e6c54bff8c0e",
+    "url": "https://archive.ubuntu.com/ubuntu/pool/main/r/rdma-core/librdmacm1t64_61.0-2ubuntu3_amd64.deb",
+    "version": "61.0-2ubuntu3"
+  },
+  "linux-image-unsigned-7.0.0-48-generic": {
+    "sha256": "c995ae110306d1f771496210556af90885080bb851d1b9943d5cead7390eb4cd",
+    "url": "https://archive.ubuntu.com/ubuntu/pool/main/l/linux/linux-image-unsigned-7.0.0-48-generic_7.0.0-48.48_amd64.deb",
+    "version": "7.0.0-48.48"
+  },
+  "mtools": {
+    "sha256": "28edc5a0eee3f74a15135ec90ae2dee79270931df1d0c6415ab736b7eed46ad3",
+    "url": "https://archive.ubuntu.com/ubuntu/pool/main/m/mtools/mtools_4.0.49-1_amd64.deb",
+    "version": "4.0.49-1"
+  },
+  "ovmf-generic": {
+    "sha256": "209664fecfa07129d1b7d1efe34199bb61f09d9e9f1face28d23b1f511b576b4",
+    "url": "https://archive.ubuntu.com/ubuntu/pool/main/e/edk2/ovmf-generic_2025.11-3ubuntu7.4_all.deb",
+    "version": "2025.11-3ubuntu7.4"
+  },
+  "qemu-system-common": {
+    "sha256": "dfb2c708199a6dad79b218b0f67f1d94512c6591b3a0ecbf7dac225a28badb47",
+    "url": "https://archive.ubuntu.com/ubuntu/pool/main/q/qemu/qemu-system-common_10.2.1+ds-1ubuntu3.4_amd64.deb",
+    "version": "1:10.2.1+ds-1ubuntu3.4"
+  },
+  "qemu-system-data": {
+    "sha256": "f2b8f7bbb54feeee9d5d86e822576837f680f2c9d17c355fabe61df4b2b07d8a",
+    "url": "https://archive.ubuntu.com/ubuntu/pool/main/q/qemu/qemu-system-data_10.2.1+ds-1ubuntu3.4_all.deb",
+    "version": "1:10.2.1+ds-1ubuntu3.4"
+  },
+  "qemu-system-x86": {
+    "sha256": "fc3486586fcb1d4a1f008e56ab333634ba563c7d38795644e519345ab01d2241",
+    "url": "https://archive.ubuntu.com/ubuntu/pool/main/q/qemu/qemu-system-x86_10.2.1+ds-1ubuntu3.4_amd64.deb",
+    "version": "1:10.2.1+ds-1ubuntu3.4"
+  },
+  "seabios": {
+    "sha256": "edb9faf3a6ab0ae2eb9eb8283a7d514c1942ab920aa6836bf4639ee8be32eec1",
+    "url": "https://archive.ubuntu.com/ubuntu/pool/main/s/seabios/seabios_1.17.0-1ubuntu1_all.deb",
+    "version": "1.17.0-1ubuntu1"
+  }
+}

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="nl">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Virtuele televisie · Leon Development Studio</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+      color: #142532;
+      background: #f1f5f6;
+    }
+    main {
+      width: min(1120px, 94%);
+      margin: 2rem auto;
+    }
+    header,
+    section,
+    nav,
+    form {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font-size: clamp(23px, 3vw, 34px);
+      letter-spacing: -0.04em;
+      margin: 0;
+    }
+    header {
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    mark {
+      font-size: 0.77rem;
+      font-weight: bold;
+      background: #e0efde;
+      color: #1b6c4a;
+      padding: 6px 12px;
+      border-radius: 20px;
+    }
+    img {
+      display: block;
+      width: 100%;
+      max-height: 72vh;
+      object-fit: contain;
+      background: #101c28;
+      border-radius: 18px;
+    }
+    button,
+    input {
+      font: inherit;
+      padding: 10px 18px;
+      background: white;
+      border: 1px solid #c5d3d8;
+      border-radius: 10px;
+    }
+    button {
+      color: #19303b;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #339581;
+    }
+    button:hover {
+      background: #e6f4f0;
+    }
+    button[type='submit'],
+    #ok {
+      background: #146652;
+      color: white;
+      border-color: #146652;
+    }
+    section {
+      justify-content: space-between;
+      margin-top: 18px;
+    }
+    small {
+      color: #506675;
+    }
+    form {
+      background: white;
+      border: 1px solid #c5d3d8;
+      border-radius: 14px;
+      padding: 24px;
+    }
+    input {
+      min-width: 0;
+      max-width: 100%;
+    }
+    [hidden] {
+      display: none;
+    }
+  </style>
+  <main>
+    <header>
+      <h1>Virtuele televisie</h1>
+      <mark>QEMU · LOKALE PROEF</mark>
+    </header>
+    <form id="login">
+      <label for="code">Eenmalige schermcode</label
+      ><input id="code" type="password" required autocomplete="off" /><button type="submit">
+        Verbinden
+      </button>
+    </form>
+    <div id="screen" hidden>
+      <img alt="Actueel scherm van de virtuele televisie" id="beeld" />
+      <section>
+        <nav aria-label="Afstandsbediening">
+          <button data-key="left">← Links</button><button data-key="ret" id="ok">Openen</button
+          ><button data-key="right">Rechts →</button><button data-key="esc">Terug</button>
+        </nav>
+        <small>Vier toetsen · geen apparaatkoppeling</small>
+      </section>
+    </div>
+    <p role="status" id="status"></p>
+  </main>
+  <script src="/scherm.js"></script>
+</html>
