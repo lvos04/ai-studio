@@ -1,0 +1,8 @@
+# Toetsing van upstream-interfaces
+
+De meetdatum is 12 december 2026. De versies zijn keuzes voor dit lab.
+
+* De [registratiehandleiding](https://forgejo.org/docs/v15.0/admin/actions/registration/) en de [OpenAPI-bron van versie 15.0.13](https://codeberg.org/forgejo/forgejo/src/tag/v15.0.13/templates/swagger/v1_json.tmpl) beschrijven registratie per repository. Het lab gebruikt POST en DELETE op de runnercollectie en het afzonderlijke runnerobject. Een lege proefrepo controleert uitsluitend de registratie. [Hostuitvoering kan runnergegevens blootleggen](https://forgejo.org/docs/v15.0/admin/actions/security/). De proef voert daar geen repositorycode uit.
+* [Multica zelf hosten](https://multica.ai/docs/self-host-quickstart) en [CLI](https://multica.ai/docs/cli) geven afzonderlijke rollen aan de server en runtime. De [licentietekst van versie 0.15.0](https://github.com/multica-ai/multica/blob/v0.15.0/LICENSE) bevat aanvullende voorwaarden voor distributie, hosting, naamsvermelding en aparte componenten. De officiële binary, de UI en de server worden niet door ons verspreid.
+* [Custom App-schermen](https://www.truenas.com/docs/scale/apps/installcustomappscreens/) en de [versiegebonden VM-interface](https://api.truenas.com/v25.10/api_methods_vm.create.html) dienen als referentie. De beheerlaag heeft geen hostbeheersleutel en maakt geen VM aan.
+* [Delegatie volgens de aanbieder](https://antigravity.google/docs/faq/), [voorwaarden](https://antigravity.google/terms/) en [verbruiksinstellingen](https://antigravity.google/docs/plans/) zijn geen bewijs dat een bepaald account een taak mag of kan uitvoeren. Er is geen toegang tot aanmeldgegevens, gedeeld tegoed of rechtstreekse modelservice.

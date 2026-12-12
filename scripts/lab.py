@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""Leeg lokaal testlab. Alleen eigen subprocessen en eigen tijdelijke bestanden."""
+import contextlib
+import json
+import os
+from pathlib import Path
+import pwd
+import secrets
+import shutil
+import signal
+import socket
+import subprocess as sp
+import sys
+import tempfile
+import time
+import urllib.request
+
+
+def vrij():
+    with socket.socket() as sock:
+        sock.bind(("localhost", 0))
+        return str(sock.getsockname()[1])
+
+
+def wacht(url, alive, context=None, timeout=35):
+    start = time.monotonic()
+    while time.monotonic() - start < timeout:
+        if alive.poll() is not None:
+            raise RuntimeError(f"Proces gestopt met {alive.returncode}")
+        try:
+            with urllib.request.urlopen(url, timeout=1, context=context) as res:
+                return json.load(res)
+        except (OSError, ValueError):
+            time.sleep(.15)
+    raise RuntimeError("Lokale dienst niet bereikbaar binnen de tijd")
+
+
+def stop(proc):
+    if proc.poll() is None:
+        proc.terminate()
+        try:
+            proc.wait(timeout=12)
+        except sp.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+
+
+def uitvoeren(args, **kw):
+    return sp.run(args, check=True, **kw)
+
+
+def uitvoeren_stil(*args):
+    return uitvoeren(list(args), stdout=sp.PIPE, stderr=sp.PIPE, text=True).stdout.strip()
+
+
+@contextlib.contextmanager
+def database(root):
+    port = vrij()
+    password = secrets.token_hex(28)
+    pgdata = root / "postgres"
+    passfile = root / "nieuw"
+    passfile.write_text(password)
+    uitvoeren_stil("initdb", "-D", pgdata, "--username", "beheer", "--encoding=UTF8",
+                   "--locale=C", "--auth=scram-sha-256", "--pwfile", passfile)
+    passfile.unlink()
+    uitvoeren_stil("pg_ctl", "start", "-w", "-D", pgdata, "-l", root / "pg.log",
+                   "-o", f"-k '' -h localhost -p {port} -c shared_buffers=24MB -c max_connections=30")
+    try:
+        env = dict(os.environ, PGPASSWORD=password, PGHOST="localhost", PGPORT=port, PGUSER="beheer")
+        roles = {}
+        for role in ("studio", "smid"):
+            pw = secrets.token_hex(28)
+            sql = (f"CREATE ROLE {role} LOGIN PASSWORD '{pw}';\n"
+                   f"CREATE DATABASE {role} OWNER {role};\n"
+                   f"REVOKE ALL ON DATABASE {role} FROM PUBLIC;\n")
+            uitvoeren(["psql", "-X", "-v", "ON_ERROR_STOP=1", "-d", "postgres"],
+                     env=env, input=sql, text=True, stdout=sp.DEVNULL, stderr=sp.PIPE)
+            roles[role] = pw
+        url = f"postgres://studio:{roles['studio']}@localhost:{port}/studio?sslmode=disable"
+        (root / "db.url").write_text(url)
+        print("Twee lokale databases met gescheiden eigenaars actief", flush=True)
+        yield port, roles["smid"]
+    finally:
+        uitvoeren_stil("pg_ctl", "stop", "-D", pgdata, "-m", "fast", "-w")
+
+
+@contextlib.contextmanager
+def forge(root, pgport, pgpass):
+    port = vrij()
+    base = f"http://localhost:{port}"
+    folder = root / "smid"
+    folder.mkdir()
+    ini = folder / "app.ini"
+    ini.write_text(f"""APP_NAME = Studio Proef
+RUN_USER = {pwd.getpwuid(os.getuid()).pw_name}
+RUN_MODE = prod
+WORK_PATH = {folder}
+[database]
+DB_TYPE = postgres
+HOST = localhost:{pgport}
+NAME = smid
+USER = smid
+PASSWD = {pgpass}
+SSL_MODE = disable
+[server]
+HTTP_ADDR = localhost
+HTTP_PORT = {port}
+ROOT_URL = {base}/
+DISABLE_SSH = true
+OFFLINE_MODE = true
+[service]
+DISABLE_REGISTRATION = true
+REQUIRE_SIGNIN_VIEW = true
+[repository]
+DEFAULT_PRIVATE = private
+DEFAULT_BRANCH = main
+[security]
+INSTALL_LOCK = true
+SECRET_KEY = {secrets.token_hex(32)}
+INTERNAL_TOKEN = {uitvoeren_stil("forgejo", "generate", "secret", "INTERNAL_TOKEN")}
+[oauth2]
+JWT_SECRET = {uitvoeren_stil("forgejo", "generate", "secret", "JWT_SECRET")}
+[actions]
+ENABLED = true
+[log]
+MODE = console
+LEVEL = Warn
+""")
+    cmd = ["forgejo", "-w", folder, "-c", ini]
+    uitvoeren_stil(*cmd, "migrate")
+    uitvoeren_stil(*cmd, "admin", "user", "create", "--username", "werkplaats",
+                   "--email", "werkplaats@lds.invalid", "--random-password", "--must-change-password=false")
+    pat = uitvoeren_stil(*cmd, "admin", "user", "generate-access-token", "--username", "werkplaats",
+                         "--token-name", "beheer-lokaal", "--scopes", "write:repository,write:user,write:issue", "--raw")
+    (root / "forge.token").write_text(pat.splitlines()[-1])
+    with (root / "forge.log").open("w") as log:
+        proc = sp.Popen([*cmd, "web"], stdout=log, stderr=log)
+        try:
+            wacht(base + "/api/healthz", proc)
+            req = urllib.request.Request(base + "/api/forgejo/v1/version",
+                                         headers={"Authorization": "token " + (root / "forge.token").read_text()})
+            with urllib.request.urlopen(req, timeout=4) as res:
+                version = json.load(res)
+            print("Forgejo lokaal actief · versie", version["version"], flush=True)
+            yield base
+        finally:
+            stop(proc)
+
+
+def main():
+    os.umask(0o077)
+    keten = Path(os.environ["KETEN"]).resolve()
+    tmp = keten / "tmp"
+    if not tmp.is_dir() or not (keten / "bin").is_dir():
+        sys.exit("Initialiseer eerst de ketenmap.")
+    os.environ.update({"TMPDIR": str(tmp), "HOME": str(keten / "home"), "NO_PROXY": "localhost",
+                       "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0"})
+    (keten / "home").mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="lab-", dir=tmp) as d:
+        root = Path(d)
+        try:
+            with database(root) as db, forge(root, *db) as base:
+                os.environ.update(LDS_DB_FILE=str(root / "db.url"), LDS_FORGE_URL=base,
+                                  LDS_FORGE_TOKEN_FILE=str(root / "forge.token"), LDS_FORGE_USER="werkplaats",
+                                  LDS_DATA=str(root / "studio"), LDS_LAB="1", LDS_TEST_ROOT=str(root))
+                if len(sys.argv) > 1:
+                    uitvoeren(sys.argv[1:])
+                else:
+                    print("Lokale opstartproef voltooid", flush=True)
+        except BaseException:
+            # Geen logs met SQL, sleutels of inloggegevens doorgeven.
+            for f in root.glob("*.log"):
+                s = f.read_text(errors="replace")
+                for mark in ("permission denied", "connection refused", "address already in use",
+                             "authentication failed", "does not exist", "insufficient", "FATAL", "ERROR"):
+                    if mark in s:
+                        print(f"{f.name} bevat diagnose {mark}", file=sys.stderr)
+            raise
+    print("Testlab gestopt en opgeruimd", flush=True)
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    main()
