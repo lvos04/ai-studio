@@ -63,6 +63,8 @@ var routes = []route{
 	{"goals/{id}/requirements", "Koppel eisen, commit en functionele beoordelingen", "project", nil, ""},
 	{"goals/{id}/preview", "Open een afgeschermde voorvertoning", "project", nil, ""},
 	{"jobs/{id}", "Lees een taak zonder de tijdelijke bevoegdheden", "project", nil, ""},
+	{"jobs/{id}/pause", "Trek de huidige taaktoewijzing in en laat de opvolgers wachten", "owner", studio.JobControl{}, "goal commit fence updated state"},
+	{"jobs/{id}/resume", "Hervat een taak binnen dezelfde looptijd en pogingengrens", "owner", studio.JobControl{}, "goal commit fence updated state"},
 	{"jobs/{id}/cancel", "Stop het bijbehorende doel en alle deeltaken", "owner", empty{}, ""},
 	{"jobs/delegate", "Vraag met een actieve toewijzing een begrensd bronadvies", "worker", studio.Delegate{}, "job_id fence grant task commit provider"},
 	{"tools/call", "Gebruik het beperkte taakgereedschap met een tijdelijk recht", "grant", broker.Call{}, "job_id fence name arguments"},

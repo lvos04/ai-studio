@@ -57,7 +57,7 @@ func TestBevoegdhedenEnHerhaling(t *testing.T) {
 			}
 		}
 	}
-	for _, name := range []string{"POST projects/import", "POST goals", "POST jobs/delegate", "GET jobs/{id}", "POST jobs/{id}/cancel", "GET events", "POST runners/provision", "POST workers/pair", "POST builds", "POST reviews", "POST approvals/{id}/decision", "POST releases", "GET artifacts/{id}/download", "POST deployments"} {
+	for _, name := range []string{"POST projects/import", "POST goals", "POST jobs/delegate", "GET jobs/{id}", "POST jobs/{id}/cancel", "POST jobs/{id}/pause", "POST jobs/{id}/resume", "GET events", "POST runners/provision", "POST workers/pair", "POST builds", "POST reviews", "POST approvals/{id}/decision", "POST releases", "GET artifacts/{id}/download", "POST deployments"} {
 		if !names[name] {
 			t.Error("Verplichte bewerking ontbreekt", name)
 		}

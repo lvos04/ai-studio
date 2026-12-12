@@ -205,7 +205,7 @@ func (c catalog) reply(r route) M {
 			return object(M{"claim": c.typ(reflect.TypeOf(contract.Claim{}))}, "")
 		case "workers/pair":
 			return c.typ(reflect.TypeOf(contract.Credential{}))
-		case "runners/provision", "issues":
+		case "runners/provision", "issues", "jobs/{id}/pause", "jobs/{id}/resume":
 			return object(M{"id": text(), "state": text()}, "id state")
 		case "jobs/delegate":
 			return object(M{"job_id": text()}, "job_id")
