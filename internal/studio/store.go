@@ -320,6 +320,9 @@ func (s *Service) Pump(ctx context.Context) (bool, error) {
 	default:
 		failure = errors.New("onbekend outboxbericht")
 	}
+	if s.Lab && failure != nil {
+		slog.Warn("Lokale synchronisatie uitgesteld", "actie", op, "categorie", forge.Diagnosis(failure))
+	}
 	_, e = s.change(ctx, "git", once{}, func(m *change) (Result, error) {
 		m.cause = id
 		p := m.Projects[pid]

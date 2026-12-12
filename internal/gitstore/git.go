@@ -51,7 +51,7 @@ func (s Store) git(ctx context.Context, id, stdin string, extra []string, args .
 	var out bytes.Buffer
 	cmd.Stdout = &out
 	if err := cmd.Run(); err != nil {
-		return "", fmt.Errorf("Git-bewerking %s mislukt", args[10])
+		return "", fmt.Errorf("Git-bewerking %s mislukt", args[12])
 	}
 	return strings.TrimSuffix(out.String(), "\n"), nil
 }

@@ -171,27 +171,37 @@ func (c *Client) Sync(ctx context.Context, store gitstore.Store, id, ref, sha st
 			return err
 		}
 	}
-	for i := 0; i < 8; i++ {
-		got, e = c.Tip(ctx, id, ref)
-		if e == nil && got == sha {
-			break
+	if err := c.confirmRef(ctx, id, ref, sha); err != nil {
+		return err
+	}
+	// Ook bescherming is een harde voorwaarde, los van de push en de SHA.
+	if e := c.protect(ctx, id); e != nil {
+		return fmt.Errorf("bevestiging branchbescherming: %w", e)
+	}
+	return nil
+}
+
+// De branch-API kan vlak na een push nog een 404 geven. Wacht uitsluitend
+// op zichtbaarheid van dezelfde commit. Een afwijkende SHA blokkeert direct.
+func (c *Client) confirmRef(ctx context.Context, id, ref, sha string) error {
+	for i := 0; i <= 12; i++ {
+		got, err := c.Tip(ctx, id, ref)
+		if err == nil {
+			if got != sha || !hash.MatchString(got) {
+				return gitstore.ErrConflict
+			}
+			return nil
 		}
-		if got != "" || (e != nil && !errors.Is(e, httpError(404))) {
-			break
+		if !errors.Is(err, httpError(404)) || i == 12 {
+			return fmt.Errorf("Forgejo-referentie ontbreekt: %w", err)
 		}
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-time.After(150 * time.Millisecond):
+		case <-time.After(time.Duration(min(500, 100<<i)) * time.Millisecond):
 		}
 	}
-	if e != nil {
-		return fmt.Errorf("Forgejo-referentie ontbreekt: %w", e)
-	}
-	if got != sha {
-		return fmt.Errorf("Forgejo-referentie wijkt af (%d tekens)", len(got))
-	}
-	return c.protect(ctx, id)
+	return gitstore.ErrConflict
 }
 func (c *Client) Register(ctx context.Context, project, id string, ephemeral bool) (Runner, error) {
 	var r Runner
@@ -229,4 +239,29 @@ func (c *Client) Revoke(ctx context.Context, project string, n int64) error {
 		return nil
 	}
 	return err
+}
+
+// Diagnosis vertaalt fouten uit de adapter naar vaste categorieën. Een
+// externe tekst, URL, autorisatieheader of pad mag nooit een logregel worden.
+func Diagnosis(err error) string {
+	var status httpError
+	if errors.As(err, &status) {
+		scope := ""
+		if strings.Contains(err.Error(), "branchbescherming") {
+			scope = " (bescherming)"
+		}
+		if strings.Contains(err.Error(), "referentie ontbreekt") {
+			scope = " (referentie)"
+		}
+		return status.Error() + scope
+	}
+	if errors.Is(err, gitstore.ErrConflict) {
+		return "referentieconflict"
+	}
+	for _, word := range []string{"Git-bewerking push", "niet bereikbaar", "branchbescherming", "onbekend Forgejo-antwoord", "eigendom", "referentie ontbreekt", "versie valt buiten", "referentie wijkt af", "upload"} {
+		if strings.Contains(err.Error(), word) {
+			return word
+		}
+	}
+	return "onbekende synchronisatiefout"
 }
