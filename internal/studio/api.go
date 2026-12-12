@@ -139,6 +139,9 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if versionRoute(path) {
 			limit = 4 << 20
 		}
+		if strings.HasPrefix(path, "projects/") && strings.HasSuffix(path, "/messages") {
+			limit = 1536 << 10
+		}
 		input, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
 		if err != nil {
 			fail(w, &Fault{413, "Aanvraag is te groot"})
@@ -344,7 +347,7 @@ func versionRoute(path string) bool {
 	return len(parts) == 3 && parts[0] == "projects" && parts[2] == "versions"
 }
 func slicesIdempotent(path string) bool {
-	if versionRoute(path) || strings.HasPrefix(path, "issues/") {
+	if versionRoute(path) || strings.HasPrefix(path, "projects/") && strings.HasSuffix(path, "/messages") || strings.HasPrefix(path, "issues/") {
 		return true
 	}
 	switch path {
@@ -479,6 +482,15 @@ func (a *API) command(m *change, path string, b []byte, u session) (Result, erro
 		r.ForgeStatus = "PENDING"
 		m.enqueue(r.Project, r.ID, r.Version, r.SHA, "release.sync")
 		return Result{"id": r.ID, "state": r.ForgeStatus}, nil
+	case "projects/messages":
+		if !a.rate("bericht:"+u.ID, 30) {
+			return nil, &Fault{429, "Wacht even voor het volgende bericht"}
+		}
+		var v Question
+		if err := strict(b, &v); err != nil {
+			return nil, err
+		}
+		return m.Question(p[1], v)
 	case "projects/versions":
 		var v EditRequest
 		if e := strict(b, &v); e != nil {
