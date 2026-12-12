@@ -2406,3 +2406,42 @@ dialog:has(.sourceEdit) {
 .signature .digest {
   margin-top: 8px;
 }
+
+.repo {
+  display: grid;
+  gap: 22px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+.repo > div {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.repo > .pair {
+  display: flex;
+}
+.repo code {
+  color: var(--ink);
+  font-size: 13px;
+}
+.issue p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.issue h3 {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.issue b {
+  color: var(--green);
+  font-size: 12px;
+}
+@media (max-width: 540px) {
+  .seg button {
+    white-space: normal;
+    flex-direction: column;
+    font-size: 12px;
+    gap: 5px;
+  }
+}

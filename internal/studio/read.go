@@ -146,6 +146,23 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 		}
 		download(w, "lds-"+id[:8]+"-"+kind, typ, b)
 		return nil
+	case "projects/repository":
+		p := s.Projects[id]
+		if p == nil || !u.Can(id) || a.Forge == nil {
+			return missing
+		}
+		if !a.rate("overzicht:"+u.ID, 30) {
+			return &Fault{429, "Wacht even voor de volgende controle"}
+		}
+		view, err := a.Forge.Overview(ctx, p.ID, p.Branch)
+		if err != nil {
+			return conflict("De Git-status kon niet worden gecontroleerd. Probeer opnieuw na de synchronisatie.")
+		}
+		if view.Tip != p.SHA || view.Main != p.Base || !view.Protected {
+			return conflict("De branch of bescherming wijkt af. Controleer Forgejo.")
+		}
+		writeJSON(w, 200, view)
+		return nil
 	case "imports/check":
 		if !u.Owner() || !a.rate("bron:"+u.ID, 12) {
 			return denied

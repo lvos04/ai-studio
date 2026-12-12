@@ -120,3 +120,52 @@ func TestActieroute(t *testing.T) {
 		t.Fatal("vrij label aanvaard")
 	}
 }
+
+func TestMeldingEnHervatting(t *testing.T) {
+	if os.Getenv("LDS_LAB") != "1" {
+		t.Skip("start via lab.py")
+	}
+	c, e := New(os.Getenv("LDS_FORGE_URL"), os.Getenv("LDS_FORGE_USER"), os.Getenv("LDS_FORGE_TOKEN_FILE"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	ctx := context.Background()
+	store := gitstore.Store{Root: t.TempDir()}
+	id := artifact.ID()
+	if e = store.Init(ctx, id); e != nil {
+		t.Fatal(e)
+	}
+	base, e := store.Commit(ctx, id, "", "main", artifact.Files{"README.md": "Werkplaats\n"}, time.Now())
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = c.Sync(ctx, store, id, "main", base); e != nil {
+		t.Fatal(e)
+	}
+	o, e := c.Overview(ctx, id, "main")
+	if e != nil || !o.Protected || !o.Private || o.Main != base || o.Tip != base {
+		t.Fatal("branchbescherming", e)
+	}
+	item := Ticket{ID: artifact.ID(), Project: id, SHA: base, Title: "Aanpassing toetsen", Body: "Controleer de teller."}
+	n, e := c.EnsureTicket(ctx, item)
+	if e != nil || n < 1 {
+		t.Fatal("nieuwe melding", e)
+	}
+	replay, e := c.EnsureTicket(ctx, item)
+	if e != nil || replay != n {
+		t.Fatal("melding dubbel na herstart", e)
+	}
+	item.Number = n
+	item.Closed = true
+	if _, e = c.EnsureTicket(ctx, item); e != nil {
+		t.Fatal("sluiten", e)
+	}
+	item.Closed = false
+	if _, e = c.EnsureTicket(ctx, item); e != nil {
+		t.Fatal("heropenen", e)
+	}
+	item.Body = "Andere omschrijving"
+	if _, e = c.EnsureTicket(ctx, item); e == nil {
+		t.Fatal("afwijkende melding gewijzigd")
+	}
+}

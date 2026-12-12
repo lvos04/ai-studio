@@ -183,7 +183,16 @@ export type Health = {
   lab: boolean
   version: string
 }
+export type Ticket = Entry & {
+  title: string
+  body: string
+  commit: string
+  sync: string
+  closed: boolean
+  number: number
+}
 export type Studio = {
+  tickets: Record<string, Ticket>
   signing_key?: string
   deployments: Record<string, Deployment>
   projects: Record<string, Project>

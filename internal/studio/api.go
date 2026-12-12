@@ -317,7 +317,7 @@ func (a *API) post(w http.ResponseWriter, r *http.Request, path, peer string, b 
 	}
 	out, e := a.scopedChange(ctx, u.ID, op, u.current, func(m *change) (Result, error) { return a.command(m, path, b, u) })
 	status := 200
-	if path == "goals" || path == "runners/provision" || path == "builds" {
+	if path == "issues" || path == "goals" || path == "runners/provision" || path == "builds" {
 		status = 202
 	}
 	return out, status, e
@@ -327,11 +327,11 @@ func versionRoute(path string) bool {
 	return len(parts) == 3 && parts[0] == "projects" && parts[2] == "versions"
 }
 func slicesIdempotent(path string) bool {
-	if versionRoute(path) {
+	if versionRoute(path) || strings.HasPrefix(path, "issues/") {
 		return true
 	}
 	switch path {
-	case "projects/import", "goals", "builds", "runners/provision", "reviews", "releases", "deployments/request", "deployments":
+	case "projects/import", "goals", "builds", "runners/provision", "reviews", "issues", "releases", "deployments/request", "deployments":
 		return true
 	}
 	return false
@@ -360,6 +360,12 @@ func (a *API) command(m *change, path string, b []byte, u session) (Result, erro
 			return nil, e
 		}
 		return m.Provision(v)
+	case "issues":
+		var v TicketRequest
+		if err := strict(b, &v); err != nil {
+			return nil, err
+		}
+		return m.NewTicket(v)
 	case "reviews":
 		var v ReviewRequest
 		if err := strict(b, &v); err != nil {
@@ -482,6 +488,12 @@ func (a *API) command(m *change, path string, b []byte, u session) (Result, erro
 			}
 		}
 		return m.removeReader(p[1])
+	case "issues/action":
+		var v TicketAction
+		if err := strict(b, &v); err != nil {
+			return nil, err
+		}
+		return m.TicketAction(p[1], v)
 	case "runners/action":
 		var v struct{ Action, Confirm string }
 		if e := strict(b, &v); e != nil {

@@ -180,6 +180,7 @@ type Pressure struct {
 	Metrics   contract.Capacity `json:"metrics"`
 }
 type Public struct {
+	Tickets     map[string]*Ticket     `json:"tickets"`
 	SigningKey  string                 `json:"signing_key,omitempty"`
 	Deployments map[string]*Deployment `json:"deployments"`
 	Projects    map[string]*Project    `json:"projects"`
@@ -202,7 +203,7 @@ type State struct {
 }
 
 func fresh() *State {
-	return &State{DisabledImports: map[string]bool{}, Public: Public{Deployments: map[string]*Deployment{}, Projects: map[string]*Project{}, Goals: map[string]*Goal{}, Jobs: map[string]*Job{}, Nodes: map[string]*Node{}, Runners: map[string]*Runner{}, Approvals: map[string]*Approval{}, Releases: map[string]*Release{}, Pressure: Pressure{Mode: "NORMAL"}}, Grants: map[string]string{}, Keys: map[string]string{}, Nonces: map[string]string{}, OperationKeys: map[string]string{}}
+	return &State{DisabledImports: map[string]bool{}, Public: Public{Tickets: map[string]*Ticket{}, Deployments: map[string]*Deployment{}, Projects: map[string]*Project{}, Goals: map[string]*Goal{}, Jobs: map[string]*Job{}, Nodes: map[string]*Node{}, Runners: map[string]*Runner{}, Approvals: map[string]*Approval{}, Releases: map[string]*Release{}, Pressure: Pressure{Mode: "NORMAL"}}, Grants: map[string]string{}, Keys: map[string]string{}, Nonces: map[string]string{}, OperationKeys: map[string]string{}}
 }
 func (s *State) View(a Actor) Public {
 	if a.Owner() {
@@ -222,6 +223,11 @@ func (s *State) View(a Actor) Public {
 	for _, j := range s.Jobs {
 		if a.Can(j.Project) {
 			v.Jobs[j.ID] = j
+		}
+	}
+	for _, t := range s.Tickets {
+		if a.Can(t.Project) {
+			v.Tickets[t.ID] = t
 		}
 	}
 	for _, d := range s.Deployments {

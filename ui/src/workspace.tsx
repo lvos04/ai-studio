@@ -1,3 +1,4 @@
+import { Repository } from './repository'
 import { Signature } from './signature'
 import { StageActions } from './staging'
 import { Requirements } from './requirements'
@@ -988,6 +989,7 @@ export function Workspace({ w }: Props) {
         items={{
           werk: 'Werkruimte',
           bron: 'Broncode',
+          git: 'Git',
           preview: 'Preview',
           bewijs: 'Uitgaven',
           log: 'Activiteit',
@@ -1055,6 +1057,7 @@ export function Workspace({ w }: Props) {
           </div>
         </div>
       )}
+      {tab === 'git' && <Repository key={p.id} p={p} w={w} />}
       {tab === 'bron' && <Sources key={p.id} p={p} w={w} />}
       {tab === 'preview' &&
         (preview ? (

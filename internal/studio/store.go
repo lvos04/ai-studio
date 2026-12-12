@@ -317,6 +317,8 @@ func (s *Service) Pump(ctx context.Context) (bool, error) {
 	var failure error
 	var external int64
 	switch op {
+	case "issue.sync":
+		external, failure = s.pushTicket(ctx, pid, job, sha)
 	case "release.sync":
 		external, failure = s.publishCopy(ctx, pid, job, sha, target)
 	case "git.sync":
@@ -332,6 +334,9 @@ func (s *Service) Pump(ctx context.Context) (bool, error) {
 		p := m.Projects[pid]
 		if p == nil {
 			return nil, missing
+		}
+		if op == "issue.sync" {
+			return m.ticketResult(pid, job, id, attempt, external, failure)
 		}
 		if op == "release.sync" {
 			r := m.Releases[job]

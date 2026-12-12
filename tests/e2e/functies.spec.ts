@@ -1211,6 +1211,65 @@ if (process.env.LDS_TEST_IMPORT === '1')
     safe()
   })
 
+test('Git-scherm met actuele controle en Forgejo-melding', async ({ page: p }) => {
+  const safe = await boundary(p)
+  await login(p)
+  await makeProject(p, 'Meldpunt')
+  await check(
+    'F48',
+    'Privérepository, branchbescherming, bronversies en vernieuwen via Git-scherm',
+    async () => {
+      await btn(p, 'Git').click()
+      await head(p, 'Git-repository')
+      await expect(p.locator('.repo')).toContainText('Privé in Forgejo')
+      await expect(p.locator('.repo')).toContainText('lds/ci')
+      await expect(p.locator('.repo')).toContainText('directe push geblokkeerd')
+      const sent = p.waitForResponse((r) => r.url().endsWith('/repository'))
+      await btn(p, 'Git-status vernieuwen').click()
+      expect((await sent).status()).toBe(200)
+      await head(p, 'Nog geen meldingen')
+      await expect(p.locator('.repo .commit')).toHaveCount(2)
+    },
+  )
+  const title = 'Toon duidelijke tekst'
+  const card = resource(p, title)
+  await check(
+    'F49',
+    'Ongewenste vermelding weigeren en één melding bij de broncommit opslaan',
+    async () => {
+      await btn(p, 'Nieuwe melding').click()
+      const box = dialog(p)
+      await box.locator('[name=title]').fill(title)
+      await box.locator('[name=body]').fill('Ongewenste vermelding @test')
+      await btn(box, 'Melding aanmaken').click()
+      await expect(box.locator('.error')).toContainText('zonder vermeldingen')
+      await box.locator('[name=body]').fill('Verduidelijk de tekst bij het opslaan.')
+      await btn(box, 'Melding aanmaken').click()
+      await expect(box).toHaveCount(0)
+      await expect(card).toContainText('#1 · Open')
+      await expect(p.locator('.issue')).toHaveCount(1)
+      await shot(p, '49-git')
+    },
+  )
+  await check('F50', 'Status wijzigen vraagt de juiste titel en blijft na herladen behouden', async () => {
+    await confirm(p, btn(card, 'Melding sluiten'), 'andere titel')
+    await expect(card).toContainText('#1 · Open')
+    await confirm(p, btn(card, 'Melding sluiten'), title)
+    await expect(card).toContainText('#1 · Gesloten')
+    await p.reload()
+    await btn(p, 'Git').click()
+    await expect(card).toContainText('#1 · Gesloten')
+    await confirm(p, btn(card, 'Heropenen'), title)
+    await expect(card).toContainText('#1 · Open')
+    await expect(p.locator('.issue')).toHaveCount(1)
+    await p.setViewportSize({ width: 390, height: 844 })
+    await noOverflow(p)
+    await expect(p.locator('.toast')).toHaveCount(0)
+    await shot(p, '50-git-mobiel')
+  })
+  safe()
+})
+
 test('Afgewezen code, tweede factor en noodstop', async ({ page: p }) => {
   const safe = await boundary(p)
   await login(p)
