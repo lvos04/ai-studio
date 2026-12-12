@@ -885,6 +885,133 @@ test('Afzonderlijk oordeel per eis, bindend voor de getoetste commit', async ({ 
   safe()
 })
 
+test('Testomgeving via versiebeheer, terugzetten en weghalen', async ({ page: p }) => {
+  const safe = await boundary(p)
+  await login(p)
+  const name = 'Proefstation'
+  await makeProject(p, name)
+  const pid = p.url().split('/').pop()!
+  const slot = '/v1/projects/' + pid + '/staging'
+  const rel = (seq: number) =>
+    p
+      .locator('.release')
+      .filter({ hasText: name })
+      .filter({ hasText: '0.1.0-lab.' + seq })
+      .first()
+  await makeRunner(p, 'Testomgeving')
+  const issue = async (recipe: string, seq: number) => {
+    await openProject(p, name)
+    await start(p, recipe, 'Versie ' + seq)
+    await btn(p, 'Beoordelen').click({ timeout: 42000 })
+    const box = dialog(p)
+    await box.locator('[name=reason]').fill('Kandidaat voor de lokale testomgeving.')
+    for (const c of await box.getByRole('checkbox').all()) await c.check()
+    await btn(box, 'Proefversie vrijgeven').click()
+    await head(p, 'Uitgaven')
+    await expect(rel(seq)).toContainText('Tag en alle drie bestanden teruggelezen')
+    return (await rel(seq).locator('.digest code').innerText()).trim()
+  }
+  const request = async (seq: number, op: string) => {
+    await btn(rel(seq), op).click()
+    await head(p, 'Goedkeuringen')
+    const panel = p
+      .locator('.approval')
+      .filter({ hasText: name })
+      .filter({ has: p.getByText('Lokale testomgeving', { exact: true }) })
+      .filter({ has: p.getByRole('button', { name: 'Beoordelen' }) })
+      .first()
+    await expect(p.locator('.approval').first()).toContainText('Lokale testomgeving')
+    await btn(panel, 'Beoordelen').click()
+    await expect(dialog(p)).toContainText('Lokale testomgeving')
+  }
+  const execute = async (label: string, digest: string) => {
+    const box = dialog(p)
+    await expect(box.locator('.digest code')).toHaveText(digest)
+    await box.locator('[name=reason]').fill('Controle van het project en de uitgiftedigest.')
+    await box.locator('[name=confirm]').fill(name + ' anders')
+    await expect(btn(box, label)).toBeDisabled()
+    await box.locator('[name=confirm]').fill(name)
+    await btn(box, label).click()
+    await head(p, 'Uitgaven')
+  }
+  let d1 = '',
+    d2 = ''
+  await check('F36', 'Een apart plaatsingsbesluit weigeren houdt de testomgeving leeg', async () => {
+    d1 = await issue('teller', 1)
+    await request(1, 'Plaats in testomgeving')
+    await btn(dialog(p), 'Weigeren').click()
+    await btn(dialog(p), 'Terug').click()
+    await btn(dialog(p), 'Weigeren').click()
+    await dialog(p).locator('[name=reason]').fill('Negatieve proef.')
+    await btn(dialog(p), 'Weigering bevestigen').click()
+    await expect(dialog(p)).toHaveCount(0)
+    expect((await p.request.get(slot)).status()).toBe(404)
+    await nav(p, 'Uitgaven')
+  })
+  await check('F37', 'Plaatsen na naamcontrole, zichtbare teller bedienen en status herladen', async () => {
+    await request(1, 'Plaats in testomgeving')
+    await execute('Versie plaatsen', d1)
+    await btn(rel(1), 'Testomgeving openen').click()
+    const frame = p.frameLocator('iframe[title="Lokale testomgeving"]')
+    await frame.getByRole('button', { name: 'Verhoog' }).click()
+    await expect(frame.locator('output')).toHaveText('1')
+    await btn(rel(1), 'Testomgeving sluiten').click()
+    await expect(p.locator('iframe')).toHaveCount(0)
+    await p.reload()
+    await head(p, 'Uitgaven')
+    await expect(rel(1).locator('.staging')).toContainText('Actief')
+    const res = await p.request.get(slot)
+    expect(res.headers()['x-lds-digest']).toBe(d1)
+    expect(res.headers()['content-security-policy']).toContain("default-src 'none'")
+  })
+  await check(
+    'F38',
+    'Tweede versie plaatsen en de gewijzigde bediening daadwerkelijk gebruiken',
+    async () => {
+      d2 = await issue('pagina', 2)
+      expect(d2).not.toBe(d1)
+      expect((await p.request.get(slot)).headers()['x-lds-digest']).toBe(d1)
+      await request(2, 'Plaats in testomgeving')
+      await expect(dialog(p)).toContainText('0.1.0-lab.1')
+      await expect(dialog(p)).toContainText('0.1.0-lab.2')
+      await execute('Versie plaatsen', d2)
+      await btn(rel(2), 'Testomgeving openen').click()
+      const frame = p.frameLocator('iframe')
+      await frame.getByRole('button', { name: 'Meer informatie' }).click()
+      await expect(frame.locator('#info')).toBeVisible()
+      await expect(frame.locator('output')).toHaveCount(0)
+      await shot(p, '38-testomgeving')
+    },
+  )
+  await check('F39', 'Met een nieuw akkoord terug naar de oude digest en hetzelfde gedrag', async () => {
+    await request(1, 'Terugzetten')
+    await shot(p, '39-terugzetten')
+    await execute('Versie terugzetten', d1)
+    await btn(rel(1), 'Testomgeving openen').click()
+    await expect(p.frameLocator('iframe').locator('output')).toHaveText('0')
+    await expect(p.frameLocator('iframe').locator('#info')).toHaveCount(0)
+    expect((await p.request.get(slot)).headers()['x-lds-digest']).toBe(d1)
+    await rel(1).locator('.staging summary').click()
+    const proof = JSON.parse((await download(p, 'Plaatsingsbewijs')).toString())
+    expect(proof.deployment.action).toBe('rollback')
+    expect(proof.target).toBe('staging')
+    expect(proof.digest).toBe(d1)
+    expect(proof.external).toBe(false)
+  })
+  await check('F40', 'Testpagina weghalen met behoud van pakketten, daarna herstellen', async () => {
+    await request(1, 'Weghalen')
+    await execute('Versie weghalen', d1)
+    expect((await p.request.get(slot)).status()).toBe(404)
+    await expect(p.locator('.release').filter({ hasText: name })).toHaveCount(2)
+    await request(1, 'Terugzetten')
+    await execute('Versie terugzetten', d1)
+    expect((await p.request.get(slot)).headers()['x-lds-digest']).toBe(d1)
+    await nav(p, 'Runners')
+    await confirm(p, btn(resource(p, 'Testomgeving'), 'Intrekken'), 'Testomgeving')
+  })
+  safe()
+})
+
 test('Afgewezen code, tweede factor en noodstop', async ({ page: p }) => {
   const safe = await boundary(p)
   await login(p)

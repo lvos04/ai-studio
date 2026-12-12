@@ -344,6 +344,9 @@ func (m *change) Decision(id string, in Decision) (Result, error) {
 	if ap == nil {
 		return nil, missing
 	}
+	if ap.Stage != nil {
+		return m.decideStage(ap, in)
+	}
 	g := m.Goals[ap.Goal]
 	if !m.approvable(ap, g, in.Hash) || ap.Status != "PENDING" || m.actor == ap.Actor {
 		return nil, denied

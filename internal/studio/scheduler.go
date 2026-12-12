@@ -160,10 +160,12 @@ func (m *change) reconcile() bool {
 		if (ap.Status == "PENDING" || ap.Status == "APPROVED") && !ap.Expires.After(m.now) {
 			ap.Status = "EXPIRED"
 			delete(m.Nonces, ap.ID)
-			g := m.Goals[ap.Goal]
-			g.State = "BLOCKED"
-			g.Reason = "Goedkeuring verlopen"
-			m.emit(ap.Project, ap.ID, "approval.expired", g.Reason)
+			if ap.Stage == nil {
+				g := m.Goals[ap.Goal]
+				g.State = "BLOCKED"
+				g.Reason = "Goedkeuring verlopen"
+			}
+			m.emit(ap.Project, ap.ID, "approval.expired", "Goedkeuring verlopen")
 			changed = true
 		}
 	}

@@ -326,7 +326,7 @@ func slicesIdempotent(path string) bool {
 		return true
 	}
 	switch path {
-	case "projects/import", "goals", "builds", "runners/provision", "reviews", "releases", "deployments":
+	case "projects/import", "goals", "builds", "runners/provision", "reviews", "releases", "deployments/request", "deployments":
 		return true
 	}
 	return false
@@ -373,8 +373,18 @@ func (a *API) command(m *change, path string, b []byte, u session) (Result, erro
 			return nil, e
 		}
 		return m.Publish(v)
+	case "deployments/request":
+		var v StagePlan
+		if err := strict(b, &v); err != nil {
+			return nil, err
+		}
+		return m.RequestStage(v)
 	case "deployments":
-		return nil, denied
+		var v DeployRequest
+		if err := strict(b, &v); err != nil {
+			return nil, err
+		}
+		return m.Deploy(v)
 	case "capacity":
 		var v contract.Capacity
 		if e := strict(b, &v); e != nil {

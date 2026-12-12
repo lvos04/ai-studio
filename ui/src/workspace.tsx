@@ -1,3 +1,4 @@
+import { StageActions } from './staging'
 import { Requirements } from './requirements'
 import { Sources } from './editor'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -1191,6 +1192,7 @@ function ReleaseList({ w, project }: { w: Work; project?: string }) {
               <ArrowRight size={15} />
             </button>
           </div>
+          <StageActions w={w} r={r} />
         </Panel>
       ))}
     </div>

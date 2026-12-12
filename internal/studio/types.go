@@ -35,6 +35,7 @@ func (a Actor) Owner() bool        { return a.Role == "owner" }
 func (a Actor) Can(id string) bool { return a.Owner() || id != "" && a.Project == id }
 
 type Project struct {
+	Staging  string          `json:"staging,omitempty"`
 	Versions []SourceVersion `json:"versions,omitempty"`
 	ID       string          `json:"id"`
 	Name     string          `json:"name"`
@@ -137,18 +138,19 @@ type Runner struct {
 	ForgeID     int64     `json:"forge_id,omitempty"`
 }
 type Approval struct {
-	ID         string    `json:"id"`
-	Project    string    `json:"project"`
-	Goal       string    `json:"goal"`
-	Operation  string    `json:"operation"`
-	Target     string    `json:"target"`
-	Impact     string    `json:"impact"`
-	Hash       string    `json:"arguments_hash"`
-	Actor      string    `json:"actor"`
-	ApprovedBy string    `json:"approved_by,omitempty"`
-	Status     string    `json:"status"`
-	Reason     string    `json:"reason,omitempty"`
-	Expires    time.Time `json:"expires"`
+	Stage      *StagePlan `json:"stage,omitempty"`
+	ID         string     `json:"id"`
+	Project    string     `json:"project"`
+	Goal       string     `json:"goal"`
+	Operation  string     `json:"operation"`
+	Target     string     `json:"target"`
+	Impact     string     `json:"impact"`
+	Hash       string     `json:"arguments_hash"`
+	Actor      string     `json:"actor"`
+	ApprovedBy string     `json:"approved_by,omitempty"`
+	Status     string     `json:"status"`
+	Reason     string     `json:"reason,omitempty"`
+	Expires    time.Time  `json:"expires"`
 }
 type Release struct {
 	ForgeStatus string    `json:"forge_status"`
@@ -174,15 +176,16 @@ type Pressure struct {
 	Metrics   contract.Capacity `json:"metrics"`
 }
 type Public struct {
-	Projects  map[string]*Project  `json:"projects"`
-	Goals     map[string]*Goal     `json:"goals"`
-	Jobs      map[string]*Job      `json:"jobs"`
-	Nodes     map[string]*Node     `json:"nodes"`
-	Runners   map[string]*Runner   `json:"runners"`
-	Approvals map[string]*Approval `json:"approvals"`
-	Releases  map[string]*Release  `json:"releases"`
-	Stopped   bool                 `json:"stopped"`
-	Pressure  Pressure             `json:"pressure"`
+	Deployments map[string]*Deployment `json:"deployments"`
+	Projects    map[string]*Project    `json:"projects"`
+	Goals       map[string]*Goal       `json:"goals"`
+	Jobs        map[string]*Job        `json:"jobs"`
+	Nodes       map[string]*Node       `json:"nodes"`
+	Runners     map[string]*Runner     `json:"runners"`
+	Approvals   map[string]*Approval   `json:"approvals"`
+	Releases    map[string]*Release    `json:"releases"`
+	Stopped     bool                   `json:"stopped"`
+	Pressure    Pressure               `json:"pressure"`
 }
 type State struct {
 	Public
@@ -193,7 +196,7 @@ type State struct {
 }
 
 func fresh() *State {
-	return &State{Public: Public{Projects: map[string]*Project{}, Goals: map[string]*Goal{}, Jobs: map[string]*Job{}, Nodes: map[string]*Node{}, Runners: map[string]*Runner{}, Approvals: map[string]*Approval{}, Releases: map[string]*Release{}, Pressure: Pressure{Mode: "NORMAL"}}, Grants: map[string]string{}, Keys: map[string]string{}, Nonces: map[string]string{}, OperationKeys: map[string]string{}}
+	return &State{Public: Public{Deployments: map[string]*Deployment{}, Projects: map[string]*Project{}, Goals: map[string]*Goal{}, Jobs: map[string]*Job{}, Nodes: map[string]*Node{}, Runners: map[string]*Runner{}, Approvals: map[string]*Approval{}, Releases: map[string]*Release{}, Pressure: Pressure{Mode: "NORMAL"}}, Grants: map[string]string{}, Keys: map[string]string{}, Nonces: map[string]string{}, OperationKeys: map[string]string{}}
 }
 func (s *State) View(a Actor) Public {
 	if a.Owner() {
@@ -212,6 +215,11 @@ func (s *State) View(a Actor) Public {
 	for _, j := range s.Jobs {
 		if a.Can(j.Project) {
 			v.Jobs[j.ID] = j
+		}
+	}
+	for _, d := range s.Deployments {
+		if a.Can(d.Project) {
+			v.Deployments[d.ID] = d
 		}
 	}
 	for _, r := range s.Releases {

@@ -1,3 +1,4 @@
+import { StageDecision } from './staging'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   ArrowRight,
@@ -317,6 +318,7 @@ function Review({ w, id, error, close }: FormProps) {
     g = s.goals[ap?.goal]
   const [reason, setReason] = useState(''),
     [reject, setReject] = useState(false)
+  if (ap?.stage) return <StageDecision w={w} ap={ap} close={close} error={error} />
   if (!g || !ap)
     return (
       <Modal title="Besluit niet beschikbaar" close={close}>
@@ -758,7 +760,13 @@ export function Runners({ w }: Props) {
 }
 export function Approvals({ w }: Props) {
   const s = w.state.studio,
-    list = Object.values(s.approvals).sort((a, b) => b.expires.localeCompare(a.expires))
+    list = Object.values(s.approvals).sort((a, b) => {
+      const open = (status: string) => Number(['PENDING', 'APPROVED'].includes(status))
+      return (
+        open(b.status) - open(a.status) ||
+        (open(a.status) ? a.expires.localeCompare(b.expires) : b.expires.localeCompare(a.expires))
+      )
+    })
   return (
     <>
       <Header title="Goedkeuringen" sub="Een besluit geldt eenmalig voor de vastgelegde versie." />
@@ -770,6 +778,7 @@ export function Approvals({ w }: Props) {
                 <h2>{s.projects[a.project].name}</h2>
                 <Badge state={a.status} />
               </div>
+              <span className="eyebrow">{a.stage ? 'Lokale testomgeving' : 'Proefuitgave'}</span>
               <p>{a.impact}</p>
               <div className="meta">
                 <Commit sha={a.target} />

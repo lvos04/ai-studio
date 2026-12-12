@@ -2353,3 +2353,34 @@ dialog:has(.sourceEdit) {
 .compose details .tick {
   padding: 10px 0;
 }
+
+.staging {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  min-width: 0;
+}
+.staging .pair {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.staging .meta b {
+  color: var(--green);
+}
+.staging .dangerText {
+  color: #aa3540;
+}
+.staging .preview {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.staging details .pair {
+  padding: 10px 0;
+  font-size: 13px;
+}
+.staging details summary {
+  color: var(--muted);
+  font-size: 13px;
+}

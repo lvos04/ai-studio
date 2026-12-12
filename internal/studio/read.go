@@ -149,7 +149,27 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 		}
 		writeJSON(w, 200, Result{"goal": id, "commit": g.SHA, "rows": s.Trace(g)})
 		return nil
-	case "goals/preview":
+	case "goals/preview", "projects/staging":
+		if parts[0] == "projects" {
+			p := s.Projects[id]
+			if p == nil || !u.Can(id) || s.Stopped {
+				return missing
+			}
+			d := s.Deployments[p.Staging]
+			if d == nil || d.Project != id || d.Release == "" {
+				return missing
+			}
+			release := s.Releases[d.Release]
+			if release == nil || release.Project != id || release.Digest != d.Digest {
+				return missing
+			}
+			id = release.Goal
+			if goal := s.Goals[id]; goal == nil || goal.Digest != release.Digest || goal.SHA != release.SHA || goal.State != "SUCCEEDED" {
+				return missing
+			}
+			w.Header().Set("X-LDS-Release", release.Version)
+			w.Header().Set("X-LDS-Digest", release.Digest)
+		}
 		g := s.Goals[id]
 		if g == nil || !u.Can(g.Project) || g.Digest == "" || g.Artifact == "" || len(g.Plan) != len(plan) || s.Jobs[g.Plan[3]].State != "SUCCEEDED" {
 			return missing

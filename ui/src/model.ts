@@ -3,6 +3,7 @@ export type User = Actor & { csrf: string; mfa: boolean }
 export type Session = { user?: User; bootstrap: boolean; version: string }
 export type Entry = { id: string; project: string; created: string }
 export type Project = {
+  staging?: string
   versions?: {
     commit: string
     digest: string
@@ -109,7 +110,24 @@ export type Runner = Entry & {
   job?: string
   reason?: string
 }
+export type StagePlan = {
+  action: 'install' | 'rollback' | 'remove'
+  release_id: string
+  digest: string
+  current: string
+  target: 'staging'
+}
+export type Deployment = Entry & {
+  action: StagePlan['action']
+  release_id: string
+  prior_release: string
+  previous: string
+  approval_id: string
+  digest: string
+  evidence: string
+}
 export type Approval = {
+  stage?: StagePlan
   id: string
   project: string
   goal: string
@@ -162,6 +180,7 @@ export type Health = {
   version: string
 }
 export type Studio = {
+  deployments: Record<string, Deployment>
   projects: Record<string, Project>
   goals: Record<string, Goal>
   jobs: Record<string, Job>
