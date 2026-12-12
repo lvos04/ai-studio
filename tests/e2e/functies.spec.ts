@@ -9,13 +9,15 @@ const keten = process.env.KETEN!,
 const output = join(
   keten,
   'logs',
-  process.env.LDS_TEST_CLI === '1'
-    ? 'cli-browser'
-    : process.env.LDS_TEST_IMPORT === '1'
-      ? 'import'
-      : process.env.LDS_TEST_SIGN === '1'
-        ? 'ondertekening'
-        : 'functies',
+  process.env.LDS_TEST_APP === '1'
+    ? 'webimage'
+    : process.env.LDS_TEST_CLI === '1'
+      ? 'cli-browser'
+      : process.env.LDS_TEST_IMPORT === '1'
+        ? 'import'
+        : process.env.LDS_TEST_SIGN === '1'
+          ? 'ondertekening'
+          : 'functies',
 )
 if (!origin?.startsWith('https://localhost:') || process.env.LDS_LAB !== '1' || !lab)
   throw Error('Alleen een lokale wegwerpproef is toegestaan')
@@ -1476,6 +1478,107 @@ if (process.env.LDS_TEST_CLI === '1')
         await btn(p.locator('.toast'), 'Melding sluiten').click()
         await expect(p.locator('.toast')).toHaveCount(0)
         await shot(p, '58-versies-mobiel')
+      },
+    )
+    safe()
+  })
+
+if (process.env.LDS_TEST_APP === '1')
+  test('Webapp als container voor een eigen installatie', async ({ page: p, context, browser }) => {
+    const safe = await boundary(p)
+    await login(p)
+    const name = 'Lokaal scorebord'
+    let imageDigest = ''
+    await check(
+      'F59',
+      'Bouw een webapp met het vaste OCI-recept en vergelijk de drie metingen',
+      async () => {
+        await makeProject(p, name)
+        await makeRunner(p, 'Verpakkingsproef')
+        await openProject(p, name)
+        await p.getByText('Grenzen en eisen').click()
+        await p.getByLabel('Ook als Linux-image bouwen').check()
+        await start(p, 'teller', 'Punten voor de oefenwedstrijd')
+        const pipe = p.locator('.pipeline').first()
+        await expect(pipe).toContainText('5 van 5 stappen', { timeout: 45000 })
+        const matches = []
+        for (const label of ['Webpakket', 'Tests en herbouw', 'Regelcontrole']) {
+          const row = pipe.locator('.job').filter({ hasText: label }).first()
+          await row.locator('summary').click()
+          const url = await row.locator('a').getAttribute('href')
+          const r = await p.request.get(url!)
+          expect(r.status()).toBe(200)
+          const proof = await r.json()
+          expect(proof.checks.some((ch: any) => ch.name === 'oci' && ch.status === 'PASS')).toBe(true)
+          matches.push(proof.image)
+        }
+        expect(matches[1]).toEqual(matches[0])
+        expect(matches[2]).toEqual(matches[0])
+        imageDigest = matches[0].digest
+        expect(imageDigest).toMatch(/^sha256:[0-9a-f]{64}$/)
+      },
+    )
+    await check(
+      'F60',
+      'Toets de manifestdigest in de beslissing, in de uitgifte en na herladen',
+      async () => {
+        await btn(p, 'Beoordelen').click()
+        const box = dialog(p)
+        await expect(box).toContainText(imageDigest)
+        await expect(box).toContainText('Linux-image')
+        await box
+          .locator('[name=reason]')
+          .fill('De digest en de drie onafhankelijke meetmomenten zijn vergeleken.')
+        for (const c of await box.getByRole('checkbox').all()) await c.check()
+        await btn(box, 'Proefversie vrijgeven').click()
+        await head(p, 'Uitgaven')
+        await expect(p.locator('.release')).toContainText('Tag en alle drie bestanden teruggelezen')
+        await p.reload()
+        await p.locator('.imageKit summary').click()
+        await expect(p.locator('.imageKit')).toContainText(imageDigest)
+        await context.grantPermissions(['clipboard-write', 'clipboard-read'], { origin })
+        await btn(p, 'Kopieer manifestdigest').click()
+        expect(await p.evaluate(() => navigator.clipboard.readText())).toBe(imageDigest)
+        await shot(p, '60-oci')
+      },
+    )
+    await check(
+      'F61',
+      'Controleer mobiele downloads, softwarelijst, installatiekaart en weigering zonder sessie',
+      async () => {
+        await p.setViewportSize({ width: 390, height: 844 })
+        await noOverflow(p)
+        const manifest = JSON.parse((await download(p, 'Uitgiftebewijs')).toString())
+        const info = manifest.image
+        expect(info.digest).toBe(imageDigest)
+        const archive = await download(p, 'OCI-archief')
+        expect(createHash('sha256').update(archive).digest('hex')).toBe(info.archive_sha256)
+        expect((await download(p, 'OCI-archief')).equals(archive)).toBe(true)
+        await btn(p, 'Kopieer archiefhash').click()
+        expect(await p.evaluate(() => navigator.clipboard.readText())).toBe(info.archive_sha256)
+        const list = await download(p, 'Softwarelijst image')
+        expect(createHash('sha256').update(list).digest('hex')).toBe(info.sbom_sha256)
+        expect(JSON.parse(list.toString()).metadata.component.version).toBe(manifest.commit)
+        const manual = await download(p, 'Installatiekaart')
+        expect(manual.toString()).toContain(info.digest)
+        expect(manual.toString()).toContain(manifest.commit)
+        const isolated = await browser.newContext({ ignoreHTTPSErrors: true })
+        try {
+          for (const link of await p.locator('.imageKit a').all()) {
+            const response = await isolated.request.get(origin + (await link.getAttribute('href')))
+            expect(response.status()).toBe(401)
+          }
+        } finally {
+          await isolated.close()
+        }
+        for (const [file, b] of Object.entries({
+          'webapp.tar': archive,
+          'software.cdx.json': list,
+          'installatie.md': manual,
+          'bewijs.json': JSON.stringify(manifest, null, 2),
+        }))
+          writeFileSync(join(output, file), b)
+        await shot(p, '61-downloads')
       },
     )
     safe()

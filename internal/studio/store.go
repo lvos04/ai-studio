@@ -19,6 +19,7 @@ import (
 	"studio.local/lds/internal/forge"
 	"studio.local/lds/internal/gitstore"
 	"studio.local/lds/internal/upstream"
+	"studio.local/lds/internal/webimage"
 	"studio.local/lds/migrations"
 )
 
@@ -484,6 +485,15 @@ func (s *Service) Recovery(ctx context.Context) error {
 			b, err := m.blob(r.Project, r.Artifact)
 			if err != nil || artifact.Hash(b) != r.Digest {
 				return nil, errors.New("uitgiftebewijs wijkt af")
+			}
+			if r.Image != nil {
+				layer, e := m.blob(r.Project, r.Runtime)
+				if e != nil {
+					return nil, e
+				}
+				if _, e = webimage.Restore(r.Project, r.SHA, b, layer, *r.Image); e != nil {
+					return nil, errors.New("OCI-laag kon niet worden hersteld")
+				}
 			}
 			if r.Signature != "" && !m.signatureValid(r) {
 				return nil, errors.New("ondertekening wijkt af")

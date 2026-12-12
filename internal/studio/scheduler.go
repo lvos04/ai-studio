@@ -310,6 +310,10 @@ func (m *change) Claim(key string) (Result, error) {
 				claim.Prompt = j.Label
 			}
 		}
+		if (j.Kind == "bouw" || j.Kind == "verificatie" || j.Kind == "review") && g.BuildImage {
+			claim.BuildImage = true
+			claim.Image = g.Image
+		}
 		if j.Kind == "verificatie" || j.Kind == "review" {
 			claim.Digest = g.Digest
 			claim.Artifact, err = m.blob(p.ID, g.Artifact)

@@ -60,6 +60,9 @@ type Intent struct {
 	Until time.Time `json:"until"`
 }
 type Goal struct {
+	BuildImage    bool               `json:"build_image,omitempty"`
+	Image         *contract.Image    `json:"image,omitempty"`
+	Runtime       string             `json:"runtime_object,omitempty"`
 	Advice        bool               `json:"advice"`
 	Intent        *Intent            `json:"intent,omitempty"`
 	RequireReview bool               `json:"require_review"`
@@ -165,21 +168,23 @@ type Approval struct {
 	Expires    time.Time  `json:"expires"`
 }
 type Release struct {
-	Signature      string    `json:"signature,omitempty"`
-	EvidenceDigest string    `json:"evidence_digest"`
-	ForgeStatus    string    `json:"forge_status"`
-	ForgeID        int64     `json:"forge_id,omitempty"`
-	ID             string    `json:"id"`
-	Project        string    `json:"project"`
-	Goal           string    `json:"goal"`
-	Version        string    `json:"version"`
-	SHA            string    `json:"sha"`
-	Digest         string    `json:"digest"`
-	Artifact       string    `json:"artifact"`
-	SBOM           string    `json:"sbom"`
-	Evidence       string    `json:"evidence"`
-	Approval       string    `json:"approval"`
-	Created        time.Time `json:"created"`
+	Image          *contract.Image `json:"image,omitempty"`
+	Runtime        string          `json:"runtime_object,omitempty"`
+	Signature      string          `json:"signature,omitempty"`
+	EvidenceDigest string          `json:"evidence_digest"`
+	ForgeStatus    string          `json:"forge_status"`
+	ForgeID        int64           `json:"forge_id,omitempty"`
+	ID             string          `json:"id"`
+	Project        string          `json:"project"`
+	Goal           string          `json:"goal"`
+	Version        string          `json:"version"`
+	SHA            string          `json:"sha"`
+	Digest         string          `json:"digest"`
+	Artifact       string          `json:"artifact"`
+	SBOM           string          `json:"sbom"`
+	Evidence       string          `json:"evidence"`
+	Approval       string          `json:"approval"`
+	Created        time.Time       `json:"created"`
 }
 type Pressure struct {
 	Mode      string            `json:"mode"`

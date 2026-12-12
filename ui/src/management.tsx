@@ -432,6 +432,12 @@ function Review({ w, id, error, close }: FormProps) {
           <span>SHA-256</span>
           <code>{g.digest}</code>
         </div>
+        {g.image && (
+          <div className="digest">
+            <span>OCI</span>
+            <code>{g.image.digest}</code>
+          </div>
+        )}
         <div className="checkList">
           {g.require_review && (
             <div className="pair">

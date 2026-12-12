@@ -15,6 +15,7 @@ import (
 	"strings"
 	"studio.local/lds/internal/artifact"
 	"studio.local/lds/internal/contract"
+	"studio.local/lds/internal/webimage"
 )
 
 const css = `:root{color-scheme:light;font:17px/1.5 system-ui,sans-serif;color:#142d37;background:#edf3f1}*{box-sizing:border-box}body{display:grid;place-items:center;min-height:100vh;margin:0;padding:24px}main{width:min(100%,680px);background:white;padding:clamp(20px,6vw,58px);border:1px solid #d5e0dc;border-radius:26px;box-shadow:0 12px 64px #2240350c}small{color:#176554;letter-spacing:.15em;font-weight:700}h1{font-size:clamp(2rem,7vw,3.8rem);line-height:1.04;letter-spacing:-.05em;overflow-wrap:anywhere}p{color:#52626b;overflow-wrap:anywhere}button,input{font:inherit;border:1px solid #afc8c0;border-radius:9px;padding:.65rem .95rem}button{background:#146652;border-color:#146652;color:white;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #0783c2;outline-offset:3px}input{min-width:0;flex:1}output{font-size:3rem;font-weight:700}form,li,section{display:flex;gap:.65rem;flex-wrap:wrap;align-items:center}li{justify-content:space-between;margin-top:.7rem;overflow-wrap:anywhere}ul{padding:0}li button{background:white;color:#146652}`
@@ -205,6 +206,14 @@ func Run(in contract.Claim) contract.Result {
 		res.Digest = artifact.Hash(b)
 		res.Checks = []contract.Check{check("pakket", true, "Deterministisch webarchief")}
 		res.Summary = "Webpakket samengesteld"
+		if in.BuildImage {
+			bundle, err := webimage.Build(in.Project, in.SHA, b, in.Recipe != "bestaand")
+			if err != nil {
+				return fail("Vast OCI-recept ontbreekt of komt niet overeen")
+			}
+			res.Image = &bundle.Identity
+			res.Checks = append(res.Checks, check("oci", true, "OCI-archief gemaakt voor Linux op amd64"))
+		}
 	case "verificatie", "review":
 		if len(in.Artifact) == 0 || in.Digest != artifact.Hash(in.Artifact) {
 			return fail("Onjuiste bestandshash")
@@ -224,6 +233,14 @@ func Run(in contract.Claim) contract.Result {
 		res.Digest = in.Digest
 		res.Checks = append(res.Checks, check("herbouw", true, "Byte voor byte gelijk aan het getoetste pakket"))
 		res.Summary = "HTML en herbouw gecontroleerd"
+		if in.BuildImage {
+			bundle, err := webimage.Build(in.Project, in.SHA, b, in.Recipe != "bestaand")
+			if err != nil || in.Image == nil || *in.Image != bundle.Identity {
+				return fail("OCI-herbouw wijkt af van de eerste bouw")
+			}
+			res.Image = &bundle.Identity
+			res.Checks = append(res.Checks, check("oci", true, "Archief, SBOM, configuratie en manifest zijn identiek"))
+		}
 		if in.Kind == "review" {
 			review := Audit(files)
 			res.Checks = append(res.Checks, review)

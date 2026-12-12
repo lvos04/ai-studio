@@ -1,0 +1,1 @@
+De opdracht `npm run build` bouwt hier eerst de vaste webserver voor Linux op amd64. De server is geen bronbestand en wordt buiten Git gehouden. Als die bouw ontbreekt, blijft de OCI-optie uitgeschakeld.

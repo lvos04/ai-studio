@@ -74,21 +74,33 @@ type Feedback struct {
 	Evidence string `json:"evidence"`
 	Summary  string `json:"summary"`
 }
+type Image struct {
+	Name    string `json:"name"`
+	Digest  string `json:"digest"`
+	Archive string `json:"archive_sha256"`
+	Config  string `json:"config_sha256"`
+	Runtime string `json:"runtime_sha256"`
+	SBOM    string `json:"sbom_sha256"`
+	Script  string `json:"script,omitempty"`
+	Version string `json:"template"`
+}
 type Claim struct {
-	Delegate bool           `json:"delegate,omitempty"`
-	Feedback []Feedback     `json:"feedback,omitempty"`
-	Schema   string         `json:"schema"`
-	Project  string         `json:"project"`
-	Name     string         `json:"name"`
-	Goal     string         `json:"goal"`
-	Task     string         `json:"task"`
-	Kind     string         `json:"kind"`
-	Recipe   string         `json:"recipe"`
-	Prompt   string         `json:"prompt"`
-	SHA      string         `json:"commit"`
-	Files    artifact.Files `json:"files"`
-	Artifact []byte         `json:"artifact,omitempty"`
-	Digest   string         `json:"digest,omitempty"`
+	BuildImage bool           `json:"build_image,omitempty"`
+	Image      *Image         `json:"image,omitempty"`
+	Delegate   bool           `json:"delegate,omitempty"`
+	Feedback   []Feedback     `json:"feedback,omitempty"`
+	Schema     string         `json:"schema"`
+	Project    string         `json:"project"`
+	Name       string         `json:"name"`
+	Goal       string         `json:"goal"`
+	Task       string         `json:"task"`
+	Kind       string         `json:"kind"`
+	Recipe     string         `json:"recipe"`
+	Prompt     string         `json:"prompt"`
+	SHA        string         `json:"commit"`
+	Files      artifact.Files `json:"files"`
+	Artifact   []byte         `json:"artifact,omitempty"`
+	Digest     string         `json:"digest,omitempty"`
 	Lease
 }
 type Lease struct {
@@ -98,6 +110,7 @@ type Lease struct {
 	Until time.Time `json:"until"`
 }
 type Result struct {
+	Image *Image `json:"image,omitempty"`
 	Lease
 	Files      artifact.Files `json:"files,omitempty"`
 	Artifact   []byte         `json:"artifact,omitempty"`

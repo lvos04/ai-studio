@@ -2513,3 +2513,28 @@ dialog:has(.sourceEdit) {
   overflow-wrap: anywhere;
   max-width: 100%;
 }
+
+.imageInfo,
+.imageKit {
+  background: #f0f8f4;
+  color: var(--green);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 10px 20px;
+}
+.imageKit {
+  min-width: 0;
+  border-radius: 9px;
+  padding: 14px;
+}
+.imageKit > p {
+  margin-top: 12px;
+  font-weight: 400;
+}
+.imageKit .digest,
+.imageKit .actions {
+  margin-top: 12px;
+}
+.imageKit .digest {
+  background: white;
+}

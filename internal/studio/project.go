@@ -11,6 +11,7 @@ import (
 	"studio.local/lds/internal/artifact"
 	"studio.local/lds/internal/contract"
 	"studio.local/lds/internal/gitstore"
+	"studio.local/lds/internal/webimage"
 	"studio.local/lds/internal/worker"
 )
 
@@ -113,6 +114,7 @@ func (m *change) RetrySync(id string) (Result, error) {
 }
 
 type GoalRequest struct {
+	BuildImage    bool     `json:"build_image"`
 	Advice        bool     `json:"advice"`
 	RequireReview bool     `json:"require_review"`
 	Project       string   `json:"project"`
@@ -172,6 +174,9 @@ func (m *change) Goal(in GoalRequest) (Result, error) {
 	if in.Minutes < 1 || in.Minutes > 720 || in.MaxRequests < 5 || in.MaxRequests > 64 {
 		return nil, invalid("Kies 1–720 minuten en 5–64 taakpogingen")
 	}
+	if in.BuildImage && (p.Target != "web" || !webimage.Available()) {
+		return nil, invalid("Het OCI-recept vereist een webproject en een ingebouwde webdienst")
+	}
 	if in.Advice && in.MaxRequests < 7 {
 		return nil, invalid("Voor een extra bronadvies zijn minstens zeven taakpogingen nodig")
 	}
@@ -202,7 +207,7 @@ func (m *change) Goal(in GoalRequest) (Result, error) {
 	if len(m.Goals) >= 500 {
 		return nil, conflict("Limiet van deze werkplaats bereikt")
 	}
-	g := &Goal{Advice: in.Advice, RequireReview: in.RequireReview, Author: m.actor, ID: artifact.ID(), Project: p.ID, Prompt: in.Prompt, Recipe: in.Recipe, Requirements: in.Requirements, Base: p.SHA, SHA: p.SHA, State: "QUEUED", Created: m.now, Deadline: m.now.Add(time.Duration(in.Minutes) * time.Minute), MaxRequests: in.MaxRequests}
+	g := &Goal{BuildImage: in.BuildImage, Advice: in.Advice, RequireReview: in.RequireReview, Author: m.actor, ID: artifact.ID(), Project: p.ID, Prompt: in.Prompt, Recipe: in.Recipe, Requirements: in.Requirements, Base: p.SHA, SHA: p.SHA, State: "QUEUED", Created: m.now, Deadline: m.now.Add(time.Duration(in.Minutes) * time.Minute), MaxRequests: in.MaxRequests}
 	m.Goals[g.ID] = g
 	target, _ := contract.LookupTarget(p.Target)
 	if p.Target != "web" {
@@ -270,6 +275,18 @@ func (m *change) validateResult(j *Job, g *Goal, r contract.Result) error {
 	if j.Kind != "implementatie" && len(r.Files) > 0 || j.Kind != "bouw" && len(r.Artifact) > 0 {
 		return denied
 	}
+	imageStep := g.BuildImage && (j.Kind == "bouw" || j.Kind == "verificatie" || j.Kind == "review")
+	if imageStep != (r.Image != nil) {
+		return denied
+	}
+	if imageStep {
+		if !slices.ContainsFunc(r.Checks, func(c contract.Check) bool { return c.Name == "oci" && c.Status == "PASS" }) {
+			return invalid("OCI-bewijs ontbreekt")
+		}
+		if j.Kind != "bouw" && (g.Image == nil || *g.Image != *r.Image) {
+			return invalid("OCI-controle wijkt af")
+		}
+	}
 	switch j.Kind {
 	case "analyse":
 		if g.Advice {
@@ -296,6 +313,18 @@ func (m *change) validateResult(j *Job, g *Goal, r contract.Result) error {
 		expected, e := worker.Build(f)
 		if e != nil || artifact.Hash(expected) != r.Digest {
 			return invalid("Pakket komt niet overeen met de taakcommit")
+		}
+		if g.BuildImage {
+			bundle, e := webimage.Build(g.Project, g.SHA, r.Artifact, g.Recipe != "bestaand")
+			if e != nil || bundle.Identity != *r.Image {
+				return invalid("OCI-archief komt niet overeen met het recept")
+			}
+			runtime, e := webimage.Runtime()
+			if e != nil {
+				return e
+			}
+			g.Image = &bundle.Identity
+			g.Runtime = m.put(j.Project, j.ID, g.SHA, "webdienst.tar.gz", runtime)
 		}
 		g.Artifact = m.put(j.Project, j.ID, g.SHA, "web.zip", r.Artifact)
 		g.Digest = r.Digest
@@ -342,6 +371,9 @@ func (m *change) approveRequest(g *Goal) {
 		return
 	}
 	ap := &Approval{ID: artifact.ID(), Project: g.Project, Goal: g.ID, Operation: "release.candidate", Target: g.SHA, Impact: "Testpakket vrijgeven in de werkplaats en de gekoppelde privé-repository. Geen installatie.", Actor: "planner", Status: "PENDING", Expires: m.now.Add(30 * time.Minute)}
+	if g.BuildImage {
+		ap.Impact += " Inclusief het getoetste Linux-image met bijbehorende softwarelijst."
+	}
 	if g.Intent != nil {
 		if !g.Intent.Until.After(m.now) {
 			g.State = "BLOCKED"
@@ -362,7 +394,11 @@ func (m *change) approveRequest(g *Goal) {
 	m.emit(g.Project, ap.ID, "approval.created", ap.Impact)
 }
 func (m *change) approvalHash(ap *Approval, g *Goal) string {
-	return scopeHash(ap.Operation, ap.Project, g.ID, ap.Target, g.SHA, g.Artifact, g.Digest, g.Recipe, artifact.Hash(artifact.JSON(m.Trace(g))), ap.Expires.UTC().Format(time.RFC3339Nano), m.Nonces[ap.ID])
+	args := []string{ap.Operation, ap.Project, g.ID, ap.Target, g.SHA, g.Artifact, g.Digest, g.Recipe, artifact.Hash(artifact.JSON(m.Trace(g))), ap.Expires.UTC().Format(time.RFC3339Nano), m.Nonces[ap.ID]}
+	if g.BuildImage || g.Image != nil {
+		args = append(args, "web-oci", g.Runtime, string(artifact.JSON(g.Image)))
+	}
+	return scopeHash(args...)
 }
 
 type Decision struct {
@@ -472,6 +508,22 @@ func (m *change) Publish(in PublishRequest) (Result, error) {
 		}
 	}
 	evidence := Result{"sbom_sha256": artifact.Hash(sbom), "traceability": m.Trace(g), "schema": "lds.release/v1", "status": "EXPERIMENTAL", "project": p.ID, "goal": g.ID, "requirements": g.Requirements, "commit": g.SHA, "digest": r.Digest, "created": m.now, "version": r.Version, "approval": ap.ID, "approved_by": ap.ApprovedBy, "sbom": r.SBOM, "recipe": artifact.Recipe(), "jobs": proof, "checksums": f.Checksums(), "niet_gecontroleerd": unknown}
+	if g.BuildImage {
+		if g.Image == nil || g.Runtime == "" {
+			return nil, denied
+		}
+		layer, err := m.blob(p.ID, g.Runtime)
+		if err != nil {
+			return nil, err
+		}
+		if _, err = webimage.Restore(p.ID, g.SHA, body, layer, *g.Image); err != nil {
+			return nil, conflict("OCI-bewijs komt niet overeen met de bewaarde laag")
+		}
+		r.Image = g.Image
+		r.Runtime = g.Runtime
+		evidence["image"] = r.Image
+		evidence["niet_gecontroleerd"] = append(unknown, "start van deze specifieke imageversie op het doelplatform")
+	}
 	manifest := artifact.JSON(evidence)
 	r.EvidenceDigest = artifact.Hash(manifest)
 	r.Evidence = m.put(p.ID, r.ID, r.SHA, "release.json", manifest)
@@ -498,6 +550,9 @@ func (m *change) processSuccess(j *Job, g *Goal, r contract.Result) error {
 	}
 	j.Checks = r.Checks
 	proof := Result{"schema": "lds.evidence/v1", "worker": j.Worker, "version": m.Nodes[j.Worker].Version, "goal": j.Goal, "project": j.Project, "job": j.ID, "kind": j.Kind, "commit": j.SHA, "digest": g.Digest, "checks": r.Checks, "attempt": j.Attempts, "recorded_at": m.now}
+	if r.Image != nil {
+		proof["image"] = r.Image
+	}
 	j.Evidence = m.put(j.Project, j.ID, j.SHA, "checks.json", artifact.JSON(proof))
 	if j.Kind == "implementatie" && m.Projects[j.Project].Git == "PENDING" {
 		m.releaseLease(j)

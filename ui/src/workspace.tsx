@@ -613,6 +613,7 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
     [minutes, setMinutes] = useState(60),
     [limit, setLimit] = useState(16),
     [advice, setAdvice] = useState(false),
+    [buildImage, setBuildImage] = useState(false),
     [manual, setManual] = useState(false)
   const target = w.state.targets.find((t) => t.id === p.target)
   const activeRunner = Object.values(w.state.studio.runners).some(
@@ -628,6 +629,7 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
         recipe,
         requirements: reqs,
         require_review: manual,
+        build_image: buildImage,
         advice,
         minutes,
         max_requests: limit,
@@ -745,6 +747,18 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
             zeven taakpogingen nodig.
           </p>
         )}
+        {target?.id === 'web' && w.state.image_available && (
+          <label className="tick">
+            <input type="checkbox" checked={buildImage} onChange={(e) => setBuildImage(e.target.checked)} />
+            <span>Ook als Linux-image bouwen</span>
+          </label>
+        )}
+        {buildImage && (
+          <p className="fine">
+            Een vast OCI-recept voor amd64 voegt een webdienst en een softwarelijst toe. Download na
+            goedkeuring. Geen publicatie of installatie.
+          </p>
+        )}
         <label className="tick">
           <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} />
           <span>Afzonderlijke functieproef verplicht</span>
@@ -859,6 +873,7 @@ function Pipeline({ w, g, review }: { w: Work; g: Goal; review?: () => void }) {
           </span>
         </div>
       </div>
+      {g.build_image && <div className="imageInfo">Inclusief Linux-image · amd64</div>}
       <Requirements w={w} g={g} />
       <div className="pipeSteps">
         {jobs
@@ -1243,6 +1258,36 @@ function ReleaseList({ w, project }: { w: Work; project?: string }) {
               <ArrowRight size={15} />
             </button>
           </div>
+          {r.image && (
+            <details className="imageKit">
+              <summary>
+                <ChevronRight size={14} />
+                Linux-image · amd64
+              </summary>
+              <p>
+                Deze uitgave kan lokaal in een apart lab worden geladen. Een test op het doelplatform blijft
+                nodig.
+              </p>
+              <div className="digest">
+                <span>Manifest</span>
+                <code>{r.image.digest}</code>
+                <CopyText text={r.image.digest} label="Kopieer manifestdigest" />
+              </div>
+              <div className="digest">
+                <span>Archief</span>
+                <code>{r.image.archive_sha256}</code>
+                <CopyText text={r.image.archive_sha256} label="Kopieer archiefhash" />
+              </div>
+              <div className="actions">
+                {['image', 'image-sbom', 'image-manual'].map((path, i) => (
+                  <a key={path} className="button" href={'/v1/releases/' + r.id + '/' + path}>
+                    <Download size={15} />
+                    {['OCI-archief', 'Softwarelijst image', 'Installatiekaart'][i]}
+                  </a>
+                ))}
+              </div>
+            </details>
+          )}
           <Signature w={w} r={r} />
           <StageActions w={w} r={r} />
         </Panel>

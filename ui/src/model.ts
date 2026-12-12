@@ -29,7 +29,18 @@ export type Project = {
   updated: string
   files: string[]
 }
+export type WebImage = {
+  name: string
+  digest: string
+  archive_sha256: string
+  config_sha256: string
+  runtime_sha256: string
+  sbom_sha256: string
+  template: string
+}
 export type Goal = Entry & {
+  build_image?: boolean
+  image?: WebImage
   author: string
   require_review: boolean
   reviews?: Record<
@@ -145,6 +156,7 @@ export type Approval = {
   expires: string
 }
 export type Release = Entry & {
+  image?: WebImage
   signature?: string
   evidence_digest: string
   forge_status: string
@@ -217,6 +229,7 @@ export type RuntimeReport = {
   snapshot?: { agents: number; issues: number; more: boolean; lab: boolean }
 }
 export type State = {
+  image_available: boolean
   providers: { id: string; name: string; help: string }[]
   runtime_checks: Record<string, { report: RuntimeReport; received: string }> | null
   tools: { name: string; description: string; inputSchema: { required: string[] } }[]

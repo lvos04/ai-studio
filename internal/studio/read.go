@@ -12,6 +12,7 @@ import (
 	"studio.local/lds/internal/broker"
 	"studio.local/lds/internal/contract"
 	"studio.local/lds/internal/runtimecheck"
+	"studio.local/lds/internal/webimage"
 	"studio.local/lds/internal/worker"
 )
 
@@ -78,7 +79,7 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 			checks = s.RuntimeChecks
 			sources = a.sourceOptions(s)
 		}
-		writeJSON(w, 200, Result{"providers": runtimecheck.Catalog, "runtime_checks": checks, "tools": broker.Catalog(), "imports": sources, "revision": revision, "studio": s.View(u.Actor), "targets": contract.Targets, "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
+		writeJSON(w, 200, Result{"image_available": webimage.Available(), "providers": runtimecheck.Catalog, "runtime_checks": checks, "tools": broker.Catalog(), "imports": sources, "revision": revision, "studio": s.View(u.Actor), "targets": contract.Targets, "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
 		return nil
 	}
 	parts := strings.Split(path, "/")
@@ -135,10 +136,15 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 		}
 		download(w, "bron-"+commit[:10]+".zip", "application/zip", b)
 		return nil
+	case "releases/image", "releases/image-sbom", "releases/image-manual":
+		return a.releaseImage(w, r, u, s.Releases[id], parts[2])
 	case "artifacts/download":
 		var pid, kind, digest string
 		var b []byte
 		if e = a.DB.QueryRow(ctx, "SELECT project,kind,digest,content FROM objects WHERE id=$1 AND ($2 OR project=$3)", id, u.Owner(), u.Project).Scan(&pid, &kind, &digest, &b); e != nil || !u.Can(pid) {
+			return missing
+		}
+		if kind == "webdienst.tar.gz" {
 			return missing
 		}
 		if artifact.Hash(b) != digest {
