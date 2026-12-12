@@ -361,6 +361,8 @@ test('Projecten, import, bronbeheer en blokkades', async ({ page: p }) => {
       await p.locator('.reqs summary').first().click()
       await expect(p.locator('.reqs .requirement')).toContainText('Controleer de collectie')
       await btn(p, 'Opdracht stoppen').click()
+      await expect(dialog(p)).toContainText('Opgeslagen bronversies en eerdere uitgaven blijven bewaard')
+      await btn(dialog(p), 'Alle taken stoppen').click()
       await expect(p.locator('.pipeline .sectionTop .badge')).toHaveText('Gestopt')
     },
   )
@@ -530,6 +532,8 @@ test('Levensduur runners, beoordelingen, tweede webrecept en bewijs', async ({ p
     await expect(card).toContainText('1 toewijzing')
     await openProject(p, project)
     await btn(p, 'Opdracht stoppen').click()
+    await expect(dialog(p)).toContainText('Opgeslagen bronversies en eerdere uitgaven blijven bewaard')
+    await btn(dialog(p), 'Alle taken stoppen').click()
     await expect(p.locator('.pipeline .sectionTop .badge').first()).toHaveText('Gestopt')
   })
   safe()
@@ -2310,6 +2314,183 @@ if (process.env.LDS_TEST_BROWSER)
       },
     )
   })
+
+test('Taakbord, afhankelijke taken en ingrepen zonder verlies', async ({ page: p, context, browser }) => {
+  test.setTimeout(155000)
+  const safe = await boundary(p)
+  await login(p)
+  const naam = 'Sprint in het park'
+  await makeProject(p, naam)
+  const pid = p.url().split('/').pop()!
+  const bord = p.locator('.board')
+  const pakket = (pagina: Page) => btn(pagina, 'Taak 3 · Webpakket')
+  const kaarten = p.locator('.taskCard')
+  const box = dialog(p)
+  await check('F93', 'Leeg taakbord, plan bekijken en een volledige stop bewust bevestigen', async () => {
+    await btn(p, 'Taakbord').click()
+    await head(p, 'Nog geen taken')
+    await btn(p, 'Naar de werkruimte').click()
+    await start(p, 'pagina', 'Eerste proef voor het park')
+    await expect(p.locator('.pipeline')).toContainText('2 van 5 stappen')
+    await btn(p, 'Opdracht stoppen').click()
+    await expect(box).toContainText(naam)
+    await expect(box).toContainText('Eerste proef voor het park')
+    await btn(box, 'Terug').click()
+    await expect(p.locator('.pipeline')).toContainText('2 van 5 stappen')
+    await btn(p, 'Opdracht stoppen').click()
+    await btn(box, 'Alle taken stoppen').click()
+    await expect(p.locator('.pipeline .sectionTop .badge')).toHaveText('Gestopt')
+    await start(p, 'teller', 'Nieuwe loopronde')
+    await expect(p.locator('.pipeline').first()).toContainText('2 van 5 stappen')
+    await btn(p, 'Taakbord').click()
+    await expect(kaarten).toHaveCount(5)
+    const keuze = p.getByLabel('Opdracht op taakbord')
+    await keuze.selectOption({ index: 1 })
+    await expect(bord.locator('.lane2 .taskCard')).toHaveCount(3)
+    await keuze.selectOption({ index: 0 })
+    await expect(bord.locator('.lane3 .taskCard')).toHaveCount(2)
+    await expect(bord.locator('.lane0 .taskCard')).toHaveCount(3)
+  })
+  await check('F94', 'Volgorde, voorgangers en opvolgers met toetsenbord bezoeken', async () => {
+    await btn(p, 'Volgorde').click()
+    await expect(p.locator('.taskSequence li')).toHaveCount(5)
+    await expect(kaarten.nth(1)).toContainText('Taakversie')
+    await expect(kaarten.nth(3)).toContainText('Wacht op Webpakket')
+    await pakket(p).focus()
+    await p.keyboard.press('Enter')
+    await head(p, 'Webpakket')
+    await expect(box).toContainText('Vereiste stappen')
+    await expect(box).toContainText('Volgende stappen')
+    await box.getByRole('button', { name: /2\. Taakversie/ }).click()
+    await head(p, 'Taakversie')
+    await expect(btn(box, 'Taak pauzeren')).toHaveCount(0)
+    await box.getByRole('button', { name: /3\. Webpakket/ }).click()
+    await head(p, 'Webpakket')
+    await btn(box, 'Taak pauzeren').click()
+    await expect(box).toContainText('Een actieve toewijzing vervalt')
+    await btn(box, 'Terug').click()
+    await p.keyboard.press('Escape')
+    await btn(p, 'Bord').click()
+  })
+  await check(
+    'F95',
+    'Een taak pauzeren en een oude bevestiging uit een tweede tabblad tegenhouden',
+    async () => {
+      const extra = await context.newPage()
+      try {
+        await extra.goto(p.url())
+        await head(extra, naam)
+        await btn(extra, 'Taakbord').click()
+        await pakket(extra).click()
+        await btn(dialog(extra), 'Taak pauzeren').click()
+        await pakket(p).click()
+        await btn(box, 'Taak pauzeren').click()
+        await btn(box, 'Bevestig pauze').click()
+        await expect(bord.locator('.lane2')).toContainText('Gepauzeerd')
+        await expect(bord.locator('.boardHead .badge')).toHaveText('Gepauzeerd')
+        await expect(dialog(extra)).toContainText('De toestand is veranderd')
+        await expect(btn(dialog(extra), 'Bevestig pauze')).toHaveCount(0)
+        await shot(p, '95-taakbord')
+      } finally {
+        await extra.close()
+      }
+      await p.reload()
+      await btn(p, 'Taakbord').click()
+      await expect(bord).toContainText('Eén taak staat op pauze')
+    },
+  )
+  await check(
+    'F96',
+    'Een projectlezer kan de pauze zien en mag de taak ook via de API niet hervatten',
+    async () => {
+      const ander = await browser.newContext({ baseURL: origin, ignoreHTTPSErrors: true })
+      try {
+        await nav(p, 'Instellingen')
+        await btn(p, 'Lezer toevoegen').click()
+        const pass = randomBytes(27).toString('hex')
+        await box.locator('[name=project]').selectOption(pid)
+        await box.locator('[name=login]').fill('sprintlezer')
+        await box.locator('[name=password]').fill(pass)
+        await btn(box, 'Lezer aanmaken').click()
+        await expect(resource(p, 'sprintlezer')).toContainText(naam)
+        const lezer = await ander.newPage(),
+          controleer = await boundary(lezer)
+        await login(lezer, 'sprintlezer', pass)
+        await openProject(lezer, naam)
+        await btn(lezer, 'Taakbord').click()
+        await pakket(lezer).click()
+        await expect(dialog(lezer)).toContainText('Gepauzeerd')
+        await expect(btn(dialog(lezer), 'Taak hervatten')).toHaveCount(0)
+        const state = (await (await lezer.request.get('/v1/state')).json()).studio
+        const j: any = Object.values(state.jobs).find((j: any) => j.project === pid && j.state === 'PAUSED')
+        expect(j).toBeTruthy()
+        const csrf = (await (await lezer.request.get('/v1/session')).json()).user.csrf
+        const antwoord = await lezer.request.post('/v1/jobs/' + j.id + '/resume', {
+          headers: { 'X-LDS-CSRF': csrf, 'Idempotency-Key': randomBytes(16).toString('hex') },
+          data: {
+            goal: j.goal,
+            commit: state.goals[j.goal].sha,
+            fence: j.fence,
+            updated: j.updated,
+            state: j.state,
+          },
+        })
+        expect(antwoord.status()).toBe(403)
+        controleer()
+      } finally {
+        await ander.close()
+      }
+    },
+  )
+  await check(
+    'F97',
+    'Pauze blokkeert de bouw op een nieuwe runner en hervatten voltooit hetzelfde plan',
+    async () => {
+      await openProject(p, naam)
+      await makeRunner(p, 'Sprintcapaciteit')
+      await openProject(p, naam)
+      await btn(p, 'Taakbord').click()
+      await expect(pakket(p)).toContainText('Gepauzeerd')
+      await expect(bord).toContainText('2 / 16 pogingen')
+      await pakket(p).click()
+      await btn(box, 'Taak hervatten').click()
+      await expect(box).toContainText('Studio plant dezelfde taak opnieuw')
+      await btn(box, 'Bevestig hervatten').click()
+      await expect(bord.locator('.lane3 .taskCard')).toHaveCount(5)
+      await expect(bord).toContainText('5 / 16 pogingen')
+      await expect(bord).toContainText('Akkoord nodig')
+      await pakket(p).click()
+      await expect(box).toContainText('Sprintcapaciteit')
+      await expect(box.locator('.boardLog')).toContainText('hervat door beheerder')
+      await expect(box.locator('.boardLog')).toContainText('Gepauzeerd door beheerder')
+      const bew = JSON.parse((await download(p, 'Controlebewijs')).toString())
+      expect(bew.project).toBe(pid)
+      const taak = JSON.parse((await download(p, 'Taakstatus downloaden')).toString())
+      expect(taak.project).toBe(pid)
+      expect(taak.state).toBe('SUCCEEDED')
+      expect(taak.kind).toBe('bouw')
+      expect(taak.attempts).toEqual(1)
+      expect(taak).not.toHaveProperty('grant')
+      await btn(box, 'Sluiten').click()
+    },
+  )
+  await check('F98', 'Volledig taakbord, volgorde en bewijsvenster op een smal scherm', async () => {
+    await p.setViewportSize({ width: 360, height: 800 })
+    for (const knop of ['Bord', 'Volgorde']) {
+      await btn(p, knop).click()
+      expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    }
+    await shot(p, '98-volgorde')
+    await btn(p, 'Taak 4 · Tests en herbouw').click()
+    await expect(box).toContainText('Controles')
+    expect(await box.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBeTruthy()
+    await shot(p, '98-testbewijs')
+    await p.keyboard.press('Escape')
+    await btn(p, 'Werkruimte openen').click()
+    await expect(p.locator('.pipeline').first()).toContainText('Akkoord nodig')
+  })
+  safe()
+})
 
 test('Afgewezen code, tweede factor en noodstop', async ({ page: p }) => {
   const safe = await boundary(p)

@@ -1,3 +1,4 @@
+import { Board, StopGoal, toestand } from './board'
 import { Conversation } from './conversation'
 import { Repository } from './repository'
 import { Signature } from './signature'
@@ -31,7 +32,6 @@ import {
   Search,
   Server,
   ShieldCheck,
-  Square,
   Timer,
   Workflow,
   X,
@@ -356,7 +356,7 @@ function GoalRow({ g, w }: { g: Goal; w: Work }) {
           </small>
           <b>{g.prompt}</b>
         </span>
-        <Badge state={g.state} />
+        <Badge state={toestand(w, g)} />
       </span>
       {!!steps.length && (
         <span className="rail">
@@ -928,6 +928,7 @@ function Pipeline({ w, g, review }: { w: Work; g: Goal; review?: () => void }) {
     jobs.find((j) => j.state !== 'SUCCEEDED')
   const needsNode =
     current &&
+    toestand(w, g) !== 'PAUSED' &&
     current.state === 'QUEUED' &&
     !Object.values(s.nodes).some(
       (n) =>
@@ -943,7 +944,7 @@ function Pipeline({ w, g, review }: { w: Work; g: Goal; review?: () => void }) {
           <div className="eyebrow">
             {label(g.recipe)} · {fmt(g.created)}
           </div>
-          <Badge state={g.state} />
+          <Badge state={toestand(w, g)} />
         </div>
         <h2>{g.prompt}</h2>
         <div className="meta">
@@ -992,18 +993,7 @@ function Pipeline({ w, g, review }: { w: Work; g: Goal; review?: () => void }) {
           ) : (
             <span>Tot {fmt(g.deadline)}</span>
           )}
-          <button
-            className="stop"
-            disabled={w.busy}
-            onClick={() =>
-              void w.act(async () => {
-                await api('goals/' + g.id + '/cancel', {})
-              }, 'Opdracht gestopt')
-            }
-          >
-            <Square size={13} />
-            Opdracht stoppen
-          </button>
+          <StopGoal w={w} g={g} />
         </div>
       )}
       {['WAITING_APPROVAL', 'WAITING_REVIEW'].includes(g.state) && (
@@ -1136,6 +1126,7 @@ export function Workspace({ w }: Props) {
         set={setTab}
         items={{
           werk: 'Werkruimte',
+          taken: 'Taakbord',
           gesprek: 'Gesprek',
           bron: 'Broncode',
           git: 'Git',
@@ -1144,6 +1135,7 @@ export function Workspace({ w }: Props) {
           log: 'Activiteit',
         }}
       />
+      {tab === 'taken' && <Board key={p.id} w={w} goals={goals} terug={() => setTab('werk')} />}
       {tab === 'werk' && (
         <div className="cols">
           <div className="stack large">

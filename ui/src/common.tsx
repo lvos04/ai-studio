@@ -24,6 +24,7 @@ export function Badge({ state }: { state: string }) {
             'WAITING_APPROVAL',
             'WAITING_REVIEW',
             'DRAINING',
+            'PAUSED',
             'EXPERIMENTAL',
             'EXTERNAL_REQUIRED',
             'PENDING',
