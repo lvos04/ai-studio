@@ -1,0 +1,229 @@
+// Package forge is de versiegebonden Forgejo-adapter. Alleen de beheerder
+// kan bij het starten de basis-URL en het lokale tokenbestand aanwijzen.
+package forge
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"studio.local/lds/internal/artifact"
+	"studio.local/lds/internal/gitstore"
+)
+
+type Client struct {
+	Base, User string
+	token      string
+	http       *http.Client
+}
+type Runner struct {
+	ID    int64  `json:"id"`
+	UUID  string `json:"uuid"`
+	Token string `json:"token"`
+}
+type Repo struct {
+	ID          int64  `json:"id"`
+	Private     bool   `json:"private"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+type Branch struct {
+	Commit struct {
+		ID string `json:"id"`
+	} `json:"commit"`
+}
+type httpError int
+
+func (e httpError) Error() string { return fmt.Sprintf("Forgejo antwoordde met HTTP %d", int(e)) }
+
+var safeName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]{1,63}$`)
+var safeID = regexp.MustCompile(`^[0-9a-f]{24}$`)
+
+func New(base, user, file string) (*Client, error) {
+	u, e := url.Parse(strings.TrimSuffix(base, "/"))
+	if e != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.Path != "" || !safeName.MatchString(user) || (u.Scheme != "https" && !(u.Scheme == "http" && u.Hostname() == "localhost")) {
+		return nil, errors.New("ongeldig Forgejo-adres of serviceaccount")
+	}
+	token, e := os.ReadFile(file)
+	if e != nil || len(bytes.TrimSpace(token)) < 16 {
+		return nil, errors.New("Forgejo-sleutel niet beschikbaar")
+	}
+	return &Client{u.String(), user, strings.TrimSpace(string(token)), &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
+}
+func (c *Client) api(ctx context.Context, method, path string, body, out any) error {
+	var r io.Reader
+	if body != nil {
+		r = bytes.NewReader(artifact.JSON(body))
+	}
+	req, e := http.NewRequestWithContext(ctx, method, c.Base+"/api/v1/"+path, r)
+	if e != nil {
+		return errors.New("ongeldige Forgejo-aanvraag")
+	}
+	req.Header.Set("Authorization", "token "+c.token)
+	req.Header.Set("Content-Type", "application/json")
+	res, e := c.http.Do(req)
+	if e != nil {
+		return errors.New("Forgejo is niet bereikbaar")
+	}
+	defer res.Body.Close()
+	if res.StatusCode < 200 || res.StatusCode >= 300 {
+		return httpError(res.StatusCode)
+	}
+	if out == nil {
+		io.Copy(io.Discard, io.LimitReader(res.Body, 1<<20))
+		return nil
+	}
+	if e = json.NewDecoder(io.LimitReader(res.Body, 2<<20)).Decode(out); e != nil {
+		return errors.New("onbekend Forgejo-antwoord")
+	}
+	return nil
+}
+func (c *Client) Probe(ctx context.Context) (string, error) {
+	var v struct {
+		Version string `json:"version"`
+	}
+	if e := c.api(ctx, "GET", "version", nil, &v); e != nil {
+		return "", e
+	}
+	if strings.Split(v.Version, "+")[0] != "15.0.13" {
+		return "", errors.New("Forgejo-versie valt buiten het getoetste contract")
+	}
+	return v.Version, nil
+}
+func (c *Client) path(id string) string { return "repos/" + c.User + "/lds-" + id }
+func (c *Client) ensure(ctx context.Context, id string) (Repo, error) {
+	var r Repo
+	if !safeID.MatchString(id) {
+		return r, errors.New("ongeldig project")
+	}
+	e := c.api(ctx, "GET", c.path(id), nil, &r)
+	if errors.Is(e, httpError(404)) {
+		e = c.api(ctx, "POST", "user/repos", map[string]any{"name": "lds-" + id, "description": "LDS/" + id, "private": true, "default_branch": "main", "auto_init": false}, &r)
+	}
+	if e != nil {
+		return r, e
+	}
+	if r.ID < 1 || !r.Private || r.Name != "lds-"+id || r.Description != "LDS/"+id {
+		return r, errors.New("eigendom van Forgejo-repository niet bevestigd")
+	}
+	return r, nil
+}
+func (c *Client) Tip(ctx context.Context, id, ref string) (string, error) {
+	if !safeID.MatchString(id) {
+		return "", errors.New("ongeldig project")
+	}
+	var b Branch
+	e := c.api(ctx, "GET", c.path(id)+"/branches/"+url.PathEscape(ref), nil, &b)
+	return b.Commit.ID, e
+}
+func (c *Client) protect(ctx context.Context, id string) error {
+	p := c.path(id) + "/branch_protections"
+	var rule struct {
+		Approvals int  `json:"required_approvals"`
+		Push      bool `json:"enable_push"`
+		Checks    bool `json:"enable_status_check"`
+		Admins    bool `json:"apply_to_admins"`
+	}
+	e := c.api(ctx, "GET", p+"/main", nil, &rule)
+	if errors.Is(e, httpError(404)) {
+		e = c.api(ctx, "POST", p, map[string]any{"rule_name": "main", "branch_name": "main", "enable_push": false, "required_approvals": 1, "enable_status_check": true, "status_check_contexts": []string{"lds/ci"}, "block_on_rejected_reviews": true, "dismiss_stale_approvals": true, "apply_to_admins": true}, nil)
+		if e == nil {
+			e = c.api(ctx, "GET", p+"/main", nil, &rule)
+		}
+	}
+	if e != nil {
+		return e
+	}
+	if rule.Push || rule.Approvals < 1 || !rule.Checks || !rule.Admins {
+		return errors.New("branchbescherming is onvoldoende")
+	}
+	return nil
+}
+func (c *Client) Sync(ctx context.Context, store gitstore.Store, id, ref, sha string) error {
+	if _, e := c.Probe(ctx); e != nil {
+		return e
+	}
+	if _, e := c.ensure(ctx, id); e != nil {
+		return e
+	}
+	got, e := c.Tip(ctx, id, ref)
+	if e != nil && !errors.Is(e, httpError(404)) {
+		return e
+	}
+	if got != "" && got != sha {
+		return gitstore.ErrConflict
+	}
+	if got == "" {
+		if err := store.Push(ctx, id, ref, sha, c.Base+"/"+c.User+"/lds-"+id+".git", c.User, c.token); err != nil {
+			return err
+		}
+	}
+	for i := 0; i < 8; i++ {
+		got, e = c.Tip(ctx, id, ref)
+		if e == nil && got == sha {
+			break
+		}
+		if got != "" || (e != nil && !errors.Is(e, httpError(404))) {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(150 * time.Millisecond):
+		}
+	}
+	if e != nil {
+		return fmt.Errorf("Forgejo-referentie ontbreekt: %w", e)
+	}
+	if got != sha {
+		return fmt.Errorf("Forgejo-referentie wijkt af (%d tekens)", len(got))
+	}
+	return c.protect(ctx, id)
+}
+func (c *Client) Register(ctx context.Context, project, id string, ephemeral bool) (Runner, error) {
+	var r Runner
+	if !safeID.MatchString(project) || !safeID.MatchString(id) {
+		return r, errors.New("ongeldige runnerscope")
+	}
+	if _, err := c.Probe(ctx); err != nil {
+		return r, err
+	}
+	p := c.path(project) + "/actions/runners"
+	var current []struct {
+		Name string
+		ID   int64
+	}
+	if err := c.api(ctx, "GET", p, nil, &current); err != nil {
+		return r, err
+	}
+	for _, old := range current {
+		if old.Name == "lds-"+id {
+			return r, errors.New("runner bestaat al, trek de vorige registratie in")
+		}
+	}
+	e := c.api(ctx, "POST", p, map[string]any{"name": "lds-" + id, "ephemeral": ephemeral}, &r)
+	if e == nil && (r.ID < 1 || r.Token == "" || r.UUID == "") {
+		return Runner{}, errors.New("ongeldige runnerregistratie")
+	}
+	return r, e
+}
+func (c *Client) Revoke(ctx context.Context, project string, n int64) error {
+	if !safeID.MatchString(project) || n < 1 {
+		return errors.New("ongeldige runnerscope")
+	}
+	err := c.api(ctx, "DELETE", c.path(project)+"/actions/runners/"+strconv.FormatInt(n, 10), nil, nil)
+	if errors.Is(err, httpError(404)) {
+		return nil
+	}
+	return err
+}
