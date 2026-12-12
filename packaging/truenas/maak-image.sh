@@ -15,7 +15,7 @@ test -s "$KETEN/bin/forgejo"
 printf '%s  %s\n' '6c37fb0e4aa4525391b46c8682fa86c83efa09e1bd9fb90b0acfd6e6e01321ae' "$KETEN/bin/forgejo" | sha256sum -c
 npm ci --ignore-scripts --no-audit --no-fund
 npm run build
-for item in studio worker; do
+for item in studio worker kluis; do
   CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=readonly -p 2 -trimpath -ldflags="-s -w" -o "$ctx/lds-$item" "./cmd/$item"
 done
 cp "$KETEN/bin/forgejo" "$ctx/forgejo"

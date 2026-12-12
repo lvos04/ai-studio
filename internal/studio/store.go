@@ -284,7 +284,7 @@ func (s *Service) Pump(ctx context.Context) (bool, error) {
 	}
 	var id, op, pid, job, target, sha string
 	var attempt int
-	e = tx.QueryRow(ctx, "SELECT event_id,operation,project,job,target,sha,attempts FROM outbox WHERE done_at IS NULL AND available_at<=now() ORDER BY available_at,event_id LIMIT 1").Scan(&id, &op, &pid, &job, &target, &sha, &attempt)
+	e = tx.QueryRow(ctx, "SELECT event_id,operation,project,job,target,sha,attempts FROM outbox WHERE done_at IS NULL AND NOT (SELECT (body->>'stopped')::boolean FROM lds_state WHERE id=1) AND available_at<=now() ORDER BY available_at,event_id LIMIT 1").Scan(&id, &op, &pid, &job, &target, &sha, &attempt)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -377,4 +377,49 @@ func ReadFile(path string) (string, error) {
 		return "", errors.New("configuratiebestand niet leesbaar")
 	}
 	return strings.TrimSpace(string(b)), nil
+}
+
+// Recovery sluit de oude sessies en stopt open opdrachten voordat de UI wordt aangeboden.
+// Bij een onderbreking blijft het bestand staan en wordt dezelfde veilige toestand herhaald.
+func (s *Service) Recovery(ctx context.Context) error {
+	marker := filepath.Join(s.Data, "nieuw-herstel")
+	if _, e := os.Lstat(marker); errors.Is(e, os.ErrNotExist) {
+		return nil
+	} else if e != nil {
+		return e
+	}
+	_, e := s.change(ctx, "herstel", once{}, func(m *change) (Result, error) {
+		if _, e := m.tx.Exec(ctx, "DELETE FROM sessions"); e != nil {
+			return nil, e
+		}
+		if _, e := m.tx.Exec(ctx, "DELETE FROM bootstrap"); e != nil {
+			return nil, e
+		}
+		if _, e := m.Emergency(true); e != nil {
+			return nil, e
+		}
+		for _, p := range m.Projects {
+			sha, err := s.Git.Tip(ctx, p.ID, p.Branch)
+			if err != nil || sha != p.SHA {
+				return nil, errors.New("Git-herstelcontrole mislukt")
+			}
+		}
+		for _, r := range m.Releases {
+			b, err := m.blob(r.Project, r.Artifact)
+			if err != nil || artifact.Hash(b) != r.Digest {
+				return nil, errors.New("uitgiftebewijs wijkt af")
+			}
+			for _, id := range []string{r.SBOM, r.Evidence} {
+				if _, err = m.blob(r.Project, id); err != nil {
+					return nil, err
+				}
+			}
+		}
+		m.emit("", "studio", "recovery.checked", "Herstel gecontroleerd. Hervatten en opnieuw koppelen vereist.")
+		return nil, nil
+	})
+	if e != nil {
+		return e
+	}
+	return os.Remove(marker)
 }

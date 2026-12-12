@@ -97,6 +97,9 @@ func run() error {
 			return e
 		}
 	}
+	if e = s.Recovery(ctx); e != nil {
+		return e
+	}
 	if e = s.Bootstrap(ctx); e != nil {
 		return e
 	}
