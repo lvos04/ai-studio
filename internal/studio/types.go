@@ -87,6 +87,7 @@ type Goal struct {
 	Approval      string             `json:"approval,omitempty"`
 }
 type Job struct {
+	LastFault   string           `json:"last_fault,omitempty"`
 	ToolUntil   time.Time        `json:"tool_until"`
 	ID          string           `json:"id"`
 	Goal        string           `json:"goal"`

@@ -92,10 +92,12 @@ def main():
             folder.mkdir(mode=0o700)
             code = folder / "koppelcode"
             code.write_text(api("workers/invite", {"name": name, "role": role})["code"])
+            proef = role == "maker" and os.environ.get("LDS_TEST_INCIDENT") == "1"
+            worker = ["python3", "scripts/incidentlab.py"] if proef else ["lds-worker"]
             spawn(
                 role,
                 [
-                    "lds-worker",
+                    *worker,
                     "-url",
                     url,
                     "-role",
@@ -107,7 +109,8 @@ def main():
                     "-code-file",
                     code,
                 ],
-                {"PATH": os.environ["PATH"], "HOME": str(folder), "TMPDIR": str(folder), "GOMAXPROCS": "1"},
+                {"PATH": os.environ["PATH"], "HOME": str(folder), "TMPDIR": str(folder), "GOMAXPROCS": "1",
+                 "LDS_TEST_INCIDENT": "1" if proef else "0", "PYTHONDONTWRITEBYTECODE": "1"},
             )
         api("logout", {})
         if gekoppeld:

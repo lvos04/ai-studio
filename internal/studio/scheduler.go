@@ -321,7 +321,7 @@ func (m *change) Claim(key string) (Result, error) {
 				return nil, err
 			}
 		}
-		_, err = m.tx.Exec(m.ctx, "INSERT INTO usage_events(id,project,job,provider,source,confidence,requests,cost_cents) VALUES($1,$2,$3,'lokaal','planner','observed',1,0)", artifact.ID(), j.Project, j.ID)
+		err = m.chargeLocal(j)
 		return Result{"claim": claim}, err
 	}
 	return empty()
@@ -336,6 +336,9 @@ func (m *change) Finish(key string, r contract.Result) (Result, error) {
 		return nil, e
 	}
 	g := m.Goals[j.Goal]
+	if r.Fault != "" {
+		j.LastFault = r.Fault
+	}
 	switch r.Fault {
 	case "":
 		if j.State != "RUNNING" {
@@ -347,23 +350,33 @@ func (m *change) Finish(key string, r contract.Result) (Result, error) {
 	case "RATE_LIMITED", "QUOTA_EXHAUSTED":
 		m.releaseLease(j)
 		delay := r.RetryAfter
-		if delay <= 0 {
+		if delay < 0 || r.Fault == "QUOTA_EXHAUSTED" && delay == 0 {
+			m.block(j, "Geen betrouwbaar herstelmoment voor het quotum. Controleer de limiet.")
+			break
+		}
+		if delay == 0 {
 			delay = 60 * j.Attempts
 		}
-		if delay > 86400 {
+		if delay > 86400 || !m.now.Add(time.Duration(delay)*time.Second).Before(g.Deadline) {
 			m.block(j, "Wachttijd valt buiten het toegestane venster")
 			break
 		}
 		j.ReadyAt = m.now.Add(time.Duration(delay) * time.Second)
-		m.mark(j, "WAITING_QUOTA", "Limiet gemeld. Geen automatische betaalde uitwijkroute.")
+		message := "Tijdelijke limiet gemeld. Geen automatische betaalde uitwijkroute."
+		if r.Fault == "QUOTA_EXHAUSTED" {
+			message = "Quotum opgebruikt. Wacht op het opgegeven herstelmoment."
+		}
+		m.mark(j, "WAITING_QUOTA", message)
 		g.State = "WAITING_QUOTA"
 		g.Reason = j.Reason
 	case "AUTH_REQUIRED":
 		m.block(j, "Nieuwe native aanmelding vereist")
 	case "NETWORK":
 		m.retry(j, "Verbinding onderbroken", time.Duration(j.Attempts)*5*time.Second)
-	case "COST_UNVERIFIED", "POLICY_BLOCKED":
-		m.block(j, "Kosten of bevoegdheid niet bevestigd")
+	case "COST_UNVERIFIED":
+		m.block(j, "Kosten niet bevestigd. Betaald gebruik is uitgeschakeld.")
+	case "POLICY_BLOCKED":
+		m.block(j, "De uitvoering valt buiten de toegestane bevoegdheden.")
 	case "TEST_FAILED":
 		msg := "Test mislukt"
 		if artifact.SafeText(r.Summary, 300) {
