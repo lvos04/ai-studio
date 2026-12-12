@@ -1,0 +1,1239 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  Activity,
+  Archive,
+  ArrowRight,
+  ArrowUp,
+  Box,
+  Check,
+  ChevronRight,
+  Circle,
+  CircleAlert,
+  CircleCheck,
+  Download,
+  FileArchive,
+  FileCheck2,
+  FileCode,
+  FileText,
+  FolderGit2,
+  GitBranch,
+  Layers3,
+  ListChecks,
+  LoaderCircle,
+  MonitorPlay,
+  Paperclip,
+  Plus,
+  Search,
+  Server,
+  ShieldCheck,
+  Square,
+  Timer,
+  Workflow,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
+import {
+  api,
+  byDate,
+  fmt,
+  href,
+  label,
+  short,
+  type Goal,
+  type Job,
+  type Project,
+  type StudioEvent,
+  type Work,
+} from './model'
+import {
+  Badge,
+  Commit,
+  CopyText,
+  Empty,
+  Glyph,
+  Header,
+  NewProject,
+  Note,
+  Panel,
+  ProjectLink,
+  Submit,
+} from './common'
+type Props = { w: Work }
+const running = (g: Goal) => ['QUEUED', 'RUNNING', 'WAITING_QUOTA', 'WAITING_CHILD'].includes(g.state)
+function StepIcon({ state }: { state: string }) {
+  const Icon =
+    state === 'SUCCEEDED'
+      ? CircleCheck
+      : state === 'FAILED' || state === 'BLOCKED'
+        ? CircleAlert
+        : state === 'RUNNING' || state === 'LEASED'
+          ? LoaderCircle
+          : state === 'VERIFYING'
+            ? Timer
+            : state === 'CANCELED'
+              ? X
+              : Circle
+  return (
+    <Icon
+      size={17}
+      className={'stepIcon ' + state + (state === 'RUNNING' || state === 'LEASED' ? ' spin' : '')}
+    />
+  )
+}
+function More({
+  w,
+  to,
+  text = 'Alles bekijken',
+}: {
+  w: Work
+  to: Parameters<Work['go']>[0]
+  text?: string
+}) {
+  return (
+    <button className="link" onClick={() => w.go(to)}>
+      {text}
+      <ArrowRight size={14} />
+    </button>
+  )
+}
+export function Home({ w }: Props) {
+  const s = w.state.studio
+  const projects = Object.values(s.projects).sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated))
+  const goals = Object.values(s.goals).sort(byDate),
+    active = goals.filter(running)
+  const approval = Object.values(s.approvals).filter((a) => ['PENDING', 'APPROVED'].includes(a.status))
+  const releases = Object.values(s.releases).sort(byDate)
+  const nodes = Object.values(s.nodes).filter((n) => n.state === 'READY')
+  const metrics: [string, number, LucideIcon, Parameters<Work['go']>[0]][] = [
+    ['Projecten', projects.length, FolderGit2, 'projecten'],
+    ['Actieve opdrachten', active.length, Workflow, 'doelen'],
+    ['Te beoordelen', approval.length, ShieldCheck, 'akkoorden'],
+    ['Proefuitgaven', releases.length, Archive, 'uitgaven'],
+  ]
+  const steps: [string, string, boolean, () => void][] = [
+    [
+      'Maak een project',
+      'Kies een nieuw webproject of importeer broncode.',
+      projects.length > 0,
+      () => w.open('nieuw'),
+    ],
+    [
+      'Koppel de drie workerrollen',
+      'Ontwerp, bouw en controle gebruiken elk een eigen identiteit.',
+      ['maker', 'ci', 'audit'].every((v) => nodes.some((n) => n.role === v)),
+      () => w.go('runners'),
+    ],
+    [
+      'Maak een Linux-runner',
+      'Wijs een bouwproces aan je project toe.',
+      Object.values(s.runners).some((r) => ['READY', 'BUSY'].includes(r.state)),
+      () => (projects.length ? w.open('runner', projects[0].id) : w.open('nieuw')),
+    ],
+    [
+      'Start een opdracht',
+      'Kies een recept en volg elke stap tot de proefversie.',
+      goals.length > 0,
+      () => (projects.length ? w.go('project', projects[0].id) : w.open('nieuw')),
+    ],
+  ]
+  return (
+    <>
+      <Header
+        title="Overzicht"
+        sub="Projecten, lopende opdrachten en controles in je werkplaats."
+        action={<NewProject w={w} />}
+      />
+      <div className="metrics">
+        {metrics.map(([name, value, Icon, page]) => (
+          <button key={page} className={'metric ' + page} onClick={() => w.go(page)}>
+            <span>
+              <Icon size={17} />
+              {name}
+            </span>
+            <b>{value}</b>
+            <ChevronRight size={15} />
+          </button>
+        ))}
+      </div>
+      {approval.length > 0 && (
+        <button className="callout" onClick={() => w.go('akkoorden')}>
+          <ShieldCheck size={21} />
+          <span>
+            <b>
+              {approval.length === 1
+                ? 'Een proefversie wacht op je besluit'
+                : approval.length + ' proefversies wachten op je besluit'}
+            </b>
+            <small>Controleer het pakket en de bijbehorende testresultaten.</small>
+          </span>
+          <ArrowRight size={19} />
+        </button>
+      )}
+      <div className="cols">
+        <div className="stack large">
+          {w.owner && (!projects.length || !goals.length) && (
+            <Panel className="welcome">
+              <div className="welcomeHead">
+                <div>
+                  <div className="eyebrow">EERSTE STAPPEN</div>
+                  <h2>Richt je werkplaats in</h2>
+                  <p>Van een leeg project naar een lokaal getest webpakket.</p>
+                </div>
+                <div className="tally">
+                  {steps.filter((v) => v[2]).length} / {steps.length}
+                </div>
+              </div>
+              <div className="steps">
+                {steps.map(([name, desc, done, action], i) => (
+                  <button key={name} onClick={action}>
+                    <span className={'num ' + (done ? 'done' : '')}>
+                      {done ? <Check size={15} /> : i + 1}
+                    </span>
+                    <span>
+                      <b>{name}</b>
+                      <small>{desc}</small>
+                    </span>
+                    <ChevronRight size={16} />
+                  </button>
+                ))}
+              </div>
+            </Panel>
+          )}
+          {projects.length > 0 && (
+            <Panel title="Recent werk" action={<More w={w} to="projecten" />}>
+              <div className="list">
+                {projects.slice(0, 5).map((p) => (
+                  <div key={p.id} className="row">
+                    <ProjectLink p={p} w={w} />
+                    <div className="push">
+                      <Commit sha={p.sha} />
+                      <Badge state={goals.find((g) => g.project === p.id)?.state ?? p.git} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Panel>
+          )}
+          {goals.length > 0 && (
+            <Panel title="Laatste opdrachten" action={<More w={w} to="doelen" />}>
+              {goals.slice(0, 3).map((g) => (
+                <GoalRow key={g.id} g={g} w={w} />
+              ))}
+            </Panel>
+          )}
+          {!w.owner && !projects.length && <Empty title="Geen toegankelijke projecten" />}
+        </div>
+        <div className="stack large">
+          <Panel title="Werkplaats" action={<span className="eyebrow">LOKAAL</span>}>
+            <div className="facts">
+              <div>
+                <span>
+                  <GitBranch size={16} />
+                  Git
+                </span>
+                <b>
+                  {!w.state.forgejo
+                    ? 'Lokale Git'
+                    : w.health?.forgejo === 'BLOCKED'
+                      ? 'Niet bereikbaar'
+                      : 'Forgejo'}
+                </b>
+              </div>
+              {w.owner && (
+                <>
+                  <div>
+                    <span>
+                      <Server size={16} />
+                      Workers online
+                    </span>
+                    <b>{nodes.length}</b>
+                  </div>
+                  <div>
+                    <span>
+                      <Box size={16} />
+                      Vrije runners
+                    </span>
+                    <b>{Object.values(s.runners).filter((r) => r.state === 'READY').length}</b>
+                  </div>
+                </>
+              )}
+              <div>
+                <span>
+                  <ShieldCheck size={16} />
+                  Extra budget
+                </span>
+                <b>€ 0,00</b>
+              </div>
+            </div>
+            {w.owner && (
+              <div className="panelFoot">
+                <More w={w} to="runners" text="Runners beheren" />
+              </div>
+            )}
+          </Panel>
+          <Panel title="Activiteit" action={<More w={w} to="logboek" text="Logboek" />}>
+            <Timeline log={w.events.slice(0, 6)} w={w} />
+          </Panel>
+        </div>
+      </div>
+    </>
+  )
+}
+export function Projects({ w }: Props) {
+  const [q, setQ] = useState('')
+  const projects = Object.values(w.state.studio.projects)
+    .filter((p) => p.name.toLocaleLowerCase().includes(q.toLocaleLowerCase()))
+    .sort(byDate)
+  return (
+    <>
+      <Header
+        title="Projecten"
+        sub="Open een werkruimte of voeg een gecontroleerde bron toe."
+        action={<NewProject w={w} />}
+      />
+      <div className="filter">
+        <Search size={17} />
+        <input
+          aria-label="Project zoeken"
+          value={q}
+          placeholder="Zoek op projectnaam"
+          onChange={(e) => setQ(e.target.value)}
+        />
+      </div>
+      {projects.length ? (
+        <div className="grid">
+          {projects.map((p) => (
+            <Panel key={p.id} className="tile">
+              <ProjectLink p={p} w={w} />
+              <div className="pair">
+                <span>{p.files.length} bestanden</span>
+                <Commit sha={p.sha} />
+              </div>
+              <div className="pair">
+                <Badge state={p.git} />
+                <small>{fmt(p.updated)}</small>
+              </div>
+            </Panel>
+          ))}
+        </div>
+      ) : (
+        <Panel>
+          <Empty
+            title={q ? 'Geen resultaten' : 'Nog geen projecten'}
+            action={!q ? <NewProject w={w} /> : null}
+          >
+            {q
+              ? 'Probeer een andere zoekterm.'
+              : 'Een nieuw webproject heeft nog geen bronbestanden nodig.'}
+          </Empty>
+        </Panel>
+      )}
+    </>
+  )
+}
+function GoalRow({ g, w }: { g: Goal; w: Work }) {
+  const s = w.state.studio,
+    p = s.projects[g.project]
+  const steps = (g.plan ?? []).map((id) => s.jobs[id])
+  return (
+    <button className="goalRow" onClick={() => w.go('project', g.project)}>
+      <span className="goalTop">
+        <span>
+          <small>
+            {p.name} · {fmt(g.created)}
+          </small>
+          <b>{g.prompt}</b>
+        </span>
+        <Badge state={g.state} />
+      </span>
+      {!!steps.length && (
+        <span className="rail">
+          {steps.map((j) => (
+            <i key={j.id} className={j.state} title={j.label + ' · ' + label(j.state)} />
+          ))}
+          <small>
+            {steps.filter((j) => j.state === 'SUCCEEDED').length} / {steps.length}
+          </small>
+        </span>
+      )}
+    </button>
+  )
+}
+export function Goals({ w }: Props) {
+  const [filter, set] = useState('alle')
+  const all = Object.values(w.state.studio.goals).sort(byDate)
+  const list = all.filter(
+    (g) => filter === 'alle' || (filter === 'actief' ? running(g) : g.state === filter),
+  )
+  return (
+    <>
+      <Header
+        title="Opdrachten"
+        sub="Elke opdracht heeft een eigen bronversie, budget en controlepad."
+        action={
+          <button onClick={() => w.go('projecten')}>
+            <FolderGit2 size={16} />
+            Project kiezen
+          </button>
+        }
+      />
+      <Tabs
+        value={filter}
+        set={set}
+        items={{
+          alle: 'Alle',
+          actief: 'Actief',
+          WAITING_APPROVAL: 'Akkoord nodig',
+          BLOCKED: 'Geblokkeerd',
+          FAILED: 'Mislukt',
+          SUCCEEDED: 'Voltooid',
+        }}
+      />
+      <Panel>
+        {list.length ? (
+          list.map((g) => <GoalRow key={g.id} g={g} w={w} />)
+        ) : (
+          <Empty title="Geen opdrachten in deze selectie" icon={Workflow}>
+            Start een opdracht in de werkruimte van een project.
+          </Empty>
+        )}
+      </Panel>
+    </>
+  )
+}
+function Tabs({
+  value,
+  set,
+  items,
+}: {
+  value: string
+  set: (x: string) => void
+  items: Record<string, string>
+}) {
+  return (
+    <div className="tabs">
+      {Object.entries(items).map(([v, name]) => (
+        <button key={v} onClick={() => set(v)} aria-pressed={value === v}>
+          {name}
+        </button>
+      ))}
+    </div>
+  )
+}
+function Timeline({ log, w, full = false }: { log: StudioEvent[]; w: Work; full?: boolean }) {
+  if (!log.length) return <Empty title="Nog geen gebeurtenissen" icon={Activity} />
+  return (
+    <div className={'timeline ' + (full ? 'full' : '')}>
+      {log.map((e) => (
+        <div key={e.sequence} className="event">
+          <i />
+          <div>
+            <p>{e.payload.message}</p>
+            <small>
+              {fmt(e.occurred_at)}
+              {e.project && ' · ' + (w.state.studio.projects[e.project]?.name ?? short(e.project))}
+              {full ? ' · ' + e.type + ' · #' + e.sequence : ''}
+            </small>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+export function Logbook({ w }: Props) {
+  const [p, setP] = useState(''),
+    [q, setQ] = useState('')
+  const log = w.events.filter(
+    (e) =>
+      (!p || e.project === p) &&
+      [e.payload.message, e.type].join(' ').toLowerCase().includes(q.toLowerCase()),
+  )
+  return (
+    <>
+      <Header title="Logboek" sub="De laatste honderd gebeurtenissen, met tijden in Amsterdam." />
+      <div className="toolbar">
+        <div className="filter">
+          <Search size={16} />
+          <input
+            aria-label="Logboek doorzoeken"
+            value={q}
+            placeholder="Zoeken in gebeurtenissen"
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </div>
+        <select aria-label="Projectfilter" value={p} onChange={(e) => setP(e.target.value)}>
+          <option value="">Alle projecten</option>
+          {Object.values(w.state.studio.projects).map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <Panel>
+        <Timeline log={log} w={w} full />
+      </Panel>
+    </>
+  )
+}
+async function extract(file: File) {
+  if (file.size > 4 * 1024 * 1024) throw Error('Kies een bestand van maximaal 4 MiB.')
+  if (file.name.toLowerCase().endsWith('.pdf')) {
+    const pdf = await import('pdfjs-dist')
+    pdf.GlobalWorkerOptions.workerSrc = '/assets/pdf.worker.min.mjs'
+    const task = pdf.getDocument({
+      data: new Uint8Array(await file.arrayBuffer()),
+      useSystemFonts: false,
+      disableFontFace: true,
+      enableXfa: false,
+    })
+    try {
+      const doc = await task.promise
+      if (doc.numPages > 64) throw Error('Kies een document met maximaal 64 pagina’s.')
+      let text = ''
+      for (let p = 1; p <= doc.numPages; p++) {
+        const page = await doc.getPage(p)
+        const content = await page.getTextContent()
+        text +=
+          content.items.map((i) => ('str' in i ? i.str + (i.hasEOL ? '\n' : ' ') : '')).join('') + '\n'
+        page.cleanup()
+        if (text.length > 160000) throw Error('Selecteer een korter fragment.')
+      }
+      return text
+    } finally {
+      await task.destroy()
+    }
+  }
+  return file.text()
+}
+function PlanInput({ onSelect }: { onSelect: (v: string) => void }) {
+  const [text, setText] = useState(''),
+    [pending, setPending] = useState(false),
+    [error, setError] = useState(''),
+    [selected, setSelected] = useState('')
+  const plan = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    const el = plan.current
+    if (!el) return
+    const select = () => setSelected(el.value.slice(el.selectionStart, el.selectionEnd).trim())
+    el.addEventListener('selectionchange', select)
+    if (text.length <= 450) {
+      el.focus()
+      el.select()
+      select()
+    }
+    return () => el.removeEventListener('selectionchange', select)
+  }, [text])
+  return (
+    <>
+      <label className="fileButton">
+        <Paperclip size={15} />
+        {pending ? 'Lezen…' : 'Plan lezen'}
+        <input
+          type="file"
+          accept=".pdf,.md,.txt"
+          disabled={pending}
+          onChange={async (e) => {
+            const file = e.target.files?.[0]
+            if (!file) return
+            setError('')
+            setPending(true)
+            e.target.value = ''
+            try {
+              const source = await extract(file)
+              if (!source.trim()) throw Error('Geen leesbare tekst gevonden.')
+              setText(source)
+            } catch (e) {
+              setError((e as Error).message)
+            } finally {
+              setPending(false)
+            }
+          }}
+        />
+      </label>
+      {error && <div className="error">{error}</div>}
+      {text && (
+        <section className="sourcePlan">
+          <div className="pair">
+            <b>Maak een selectie</b>
+            <button
+              type="button"
+              className="icon"
+              aria-label="Plan sluiten"
+              onClick={() => {
+                setSelected('')
+                setText('')
+              }}
+            >
+              <X size={15} />
+            </button>
+          </div>
+          <p>Het bestand blijft in je browser. Selecteer een eis van maximaal 450 tekens.</p>
+          <textarea
+            ref={plan}
+            readOnly
+            rows={7}
+            aria-label="Brondocument"
+            value={text}
+            onSelect={(e) =>
+              setSelected(text.slice(e.currentTarget.selectionStart, e.currentTarget.selectionEnd).trim())
+            }
+          />
+          <button
+            type="button"
+            disabled={!selected || selected.length > 450}
+            onClick={() => {
+              onSelect(selected)
+              setText('')
+              setSelected('')
+            }}
+          >
+            Eis toevoegen
+          </button>
+        </section>
+      )}
+    </>
+  )
+}
+function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) {
+  const [prompt, setPrompt] = useState(''),
+    [recipe, setRecipe] = useState(p.source === 'nieuw' ? 'taken' : 'bestaand')
+  const [reqs, setReqs] = useState<string[]>([]),
+    [minutes, setMinutes] = useState(60),
+    [limit, setLimit] = useState(16)
+  const target = w.state.targets.find((t) => t.id === p.target)
+  const activeRunner = Object.values(w.state.studio.runners).some(
+    (r) => r.project === p.id && ['READY', 'BUSY', 'VERIFYING'].includes(r.state),
+  )
+  async function send(e: FormEvent) {
+    e.preventDefault()
+    const ok = await w.act(async () => {
+      await api('goals', {
+        project: p.id,
+        commit: p.sha,
+        goal: prompt,
+        recipe,
+        requirements: reqs,
+        minutes,
+        max_requests: limit,
+        budget: 0,
+        provider: 'lokaal',
+      })
+    }, 'Opdracht ingepland')
+    if (ok) {
+      setPrompt('')
+      setReqs([])
+    }
+  }
+  return (
+    <form className="panel compose" onSubmit={send}>
+      <div className="pair">
+        <h2>
+          <Workflow size={19} />
+          Nieuwe opdracht
+        </h2>
+        <span className="muted">Lokaal · € 0</span>
+      </div>
+      {target?.id !== 'web' && <Note kind="warn">{target?.reason}</Note>}
+      <label className="prompt">
+        <span>/doel</span>
+        <textarea
+          required
+          name="prompt"
+          aria-label="Opdracht"
+          maxLength={1000}
+          rows={3}
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+          placeholder={
+            p.source === 'nieuw'
+              ? 'Beschrijf waar je webapp voor is…'
+              : 'Beschrijf wat je wilt controleren…'
+          }
+        />
+      </label>
+      {reqs.map((r, i) => (
+        <div className="requirement" key={i}>
+          <code>E{i + 1}</code>
+          <span>{r}</span>
+          <button
+            type="button"
+            className="icon"
+            onClick={() => setReqs(reqs.filter((_, idx) => idx !== i))}
+            aria-label="Eis verwijderen"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      ))}
+      <div className="composeTools">
+        <select aria-label="Bouwrecept" value={recipe} onChange={(e) => setRecipe(e.target.value)}>
+          {(p.source === 'nieuw' ? ['taken', 'teller', 'pagina'] : ['bestaand']).map((v) => (
+            <option key={v} value={v}>
+              {label(v)}
+            </option>
+          ))}
+        </select>
+        {reqs.length < 12 && <PlanInput onSelect={(r) => setReqs([...reqs, r])} />}
+        <div className="spacer" />
+        <Submit
+          disabled={!prompt.trim() || pending || w.state.studio.stopped || p.git === 'BLOCKED'}
+          busy={w.busy}
+        >
+          Start opdracht
+          <ArrowUp size={16} />
+        </Submit>
+      </div>
+      <p className="fine">
+        {p.source === 'nieuw'
+          ? 'Het gekozen recept bepaalt de functies. De opdracht wordt de beschrijving in de webapp.'
+          : 'De bron blijft ongewijzigd. De bouw neemt alleen statische webbestanden op.'}
+      </p>
+      <details>
+        <summary>
+          <ChevronRight size={14} />
+          Grenzen en eisen
+        </summary>
+        <div className="twocol">
+          <label>
+            Maximale looptijd in minuten
+            <input
+              type="number"
+              value={minutes}
+              onChange={(e) => setMinutes(Number(e.target.value))}
+              min={1}
+              max={720}
+            />
+          </label>
+          <label>
+            Maximale taakpogingen
+            <input
+              type="number"
+              value={limit}
+              onChange={(e) => setLimit(Number(e.target.value))}
+              min={5}
+              max={64}
+            />
+          </label>
+        </div>
+        <small>
+          Controleer inhoudelijke eisen ook zelf in de preview. De lokale tests controleren techniek en
+          herbouw.
+        </small>
+      </details>
+      {target?.id === 'web' && !activeRunner && (
+        <div className="addRunner">
+          <span>De bouw wacht op een projectrunner.</span>
+          <button className="link" type="button" onClick={() => w.open('runner', p.id)}>
+            <Plus size={14} />
+            Runner maken
+          </button>
+        </div>
+      )}
+    </form>
+  )
+}
+
+function JobDetail({ j }: { j: Job }) {
+  return (
+    <details className="job">
+      <summary>
+        <StepIcon state={j.state} />
+        <span>
+          <b>{j.label}</b>
+          <small>
+            {label(j.role)}
+            {j.attempts > 0 ? ' · poging ' + j.attempts : ''}
+          </small>
+        </span>
+        <Badge state={j.state} />
+        <ChevronRight size={16} />
+      </summary>
+      <div className="jobBody">
+        <p>{j.reason || 'Wacht op de vorige stap en beschikbare capaciteit.'}</p>
+        <div className="meta">
+          <Commit sha={j.sha ?? ''} />
+          <span>Taak {short(j.id)}</span>
+          {j.worker && <span>Worker {short(j.worker)}</span>}
+        </div>
+        {j.checks?.map((c) => (
+          <div key={c.name} className="check">
+            <Badge state={c.status} />
+            <span>{c.detail}</span>
+          </div>
+        ))}
+        {j.evidence && (
+          <a href={href(j.evidence)} className="link">
+            <Download size={15} />
+            Controlebewijs
+          </a>
+        )}
+      </div>
+    </details>
+  )
+}
+function Pipeline({ w, g, review }: { w: Work; g: Goal; review?: () => void }) {
+  const s = w.state.studio
+  const jobs = (g.plan ?? []).map((id) => s.jobs[id])
+  const current = jobs.find((j) => j.state !== 'SUCCEEDED')
+  const needsNode =
+    current &&
+    current.state === 'QUEUED' &&
+    !Object.values(s.nodes).some(
+      (n) => n.role === current.role && n.state === 'READY' && (!n.project || n.project === g.project),
+    )
+  return (
+    <Panel className="pipeline">
+      <div className="sectionTop">
+        <div className="pair">
+          <div className="eyebrow">
+            {label(g.recipe)} · {fmt(g.created)}
+          </div>
+          <Badge state={g.state} />
+        </div>
+        <h2>{g.prompt}</h2>
+        <div className="meta">
+          <Commit sha={g.sha} />
+          <span>
+            <ListChecks size={15} />
+            {jobs.filter((j) => j.state === 'SUCCEEDED').length} van {jobs.length} stappen
+          </span>
+          <span>
+            {g.used} / {g.max_requests} pogingen
+          </span>
+        </div>
+      </div>
+      {g.requirements.length > 0 && (
+        <details className="reqs">
+          <summary>
+            <ChevronRight size={15} />
+            Eisen ({g.requirements.length})
+          </summary>
+          {g.requirements.map((r, i) => (
+            <div className="requirement" key={i}>
+              <code>E{i + 1}</code>
+              {r}
+            </div>
+          ))}
+        </details>
+      )}
+      <div className="pipeSteps">
+        {jobs.map((j) => (
+          <JobDetail j={j} key={j.id} />
+        ))}
+        {Object.values(s.jobs)
+          .filter((j) => j.goal === g.id && j.parent)
+          .map((j) => (
+            <JobDetail key={j.id} j={j} />
+          ))}
+      </div>
+      {g.reason && (
+        <div className="panelFoot">
+          <p>{g.reason}</p>
+        </div>
+      )}
+      {w.owner && running(g) && (
+        <div className="panelFoot pair">
+          {needsNode ? (
+            <button className="link" onClick={() => w.go('runners')}>
+              Koppel de rol {label(current.role)} <ArrowRight size={14} />
+            </button>
+          ) : (
+            <span>Tot {fmt(g.deadline)}</span>
+          )}
+          <button
+            className="stop"
+            disabled={w.busy}
+            onClick={() =>
+              void w.act(async () => {
+                await api('goals/' + g.id + '/cancel', {})
+              }, 'Opdracht gestopt')
+            }
+          >
+            <Square size={13} />
+            Opdracht stoppen
+          </button>
+        </div>
+      )}
+      {g.state === 'WAITING_APPROVAL' && (
+        <div className="panelFoot actions">
+          <button onClick={review ?? (() => w.go('project', g.project))}>
+            <MonitorPlay size={16} />
+            Bekijk preview
+          </button>
+          {w.owner && (
+            <button className="primary" onClick={() => w.open('controle', g.approval)}>
+              <ShieldCheck size={16} />
+              Beoordelen
+            </button>
+          )}
+        </div>
+      )}
+    </Panel>
+  )
+}
+function Sources({ p }: { p: Project }) {
+  const [files, setFiles] = useState<Record<string, string>>({}),
+    [name, setName] = useState(p.files.includes('index.html') ? 'index.html' : p.files[0]),
+    [error, setError] = useState('')
+  useEffect(() => {
+    const abort = new AbortController()
+    api<{ files: Record<string, string> }>('projects/' + p.id + '/source', undefined, abort.signal)
+      .then((o) => setFiles(o.files))
+      .catch((e) => {
+        if (!abort.signal.aborted) setError(e.message)
+      })
+    return () => abort.abort()
+  }, [p.id, p.sha])
+  if (error) return <Note kind="warn">{error}</Note>
+  return (
+    <Panel
+      title="Broncode"
+      action={
+        <a className="button" href={'/v1/projects/' + p.id + '/export'}>
+          <Download size={15} />
+          Bron-ZIP
+        </a>
+      }
+    >
+      <div className="source">
+        <div className="tree">
+          {Object.keys(files)
+            .sort()
+            .map((f) => (
+              <button key={f} onClick={() => setName(f)} aria-pressed={name === f}>
+                <FileCode size={15} />
+                {f}
+              </button>
+            ))}
+        </div>
+        <div className="viewer">
+          <div className="pair">
+            <span>{name}</span>
+            <Commit sha={p.sha} />
+          </div>
+          <pre tabIndex={0}>{files[name] ?? 'Bestand laden…'}</pre>
+        </div>
+      </div>
+      <div className="panelFoot">
+        <p>
+          Alleen lezen. Je bron staat op de branch <code>{p.branch}</code>.
+        </p>
+      </div>
+    </Panel>
+  )
+}
+function Preview({ g }: { g: Goal }) {
+  const [mobile, setMobile] = useState(false)
+  return (
+    <Panel
+      title="Preview"
+      action={
+        <button className="ghost" onClick={() => setMobile(!mobile)}>
+          {mobile ? 'Volledige breedte' : 'Mobiele breedte'}
+        </button>
+      }
+    >
+      <div className={'preview ' + (mobile ? 'narrow' : '')}>
+        <iframe
+          title="Voorbeeld van het webpakket"
+          sandbox="allow-scripts"
+          referrerPolicy="no-referrer"
+          src={'/v1/goals/' + g.id + '/preview'}
+        />
+      </div>
+      <div className="panelFoot">
+        <p>
+          {g.recipe === 'bestaand'
+            ? 'Scripts en externe bronnen zijn geblokkeerd voor geïmporteerde pagina’s.'
+            : 'Dit is het getoetste pakket. Bewerkingen in de preview verdwijnen bij herladen.'}
+        </p>
+      </div>
+    </Panel>
+  )
+}
+export function Workspace({ w }: Props) {
+  const [tab, setTab] = useState('werk')
+  const s = w.state.studio,
+    p = s.projects[w.selection]
+  if (!p)
+    return (
+      <Panel>
+        <Empty
+          title="Project niet gevonden"
+          action={<button onClick={() => w.go('projecten')}>Naar projecten</button>}
+        />
+      </Panel>
+    )
+  const goals = Object.values(s.goals)
+    .filter((g) => g.project === p.id)
+    .sort(byDate)
+  const active = goals.some(running)
+  const preview = goals.find((g) => g.plan?.[3] && s.jobs[g.plan[3]]?.state === 'SUCCEEDED' && g.artifact)
+  const can = Object.values(s.runners).filter(
+    (r) => r.project === p.id && ['READY', 'BUSY', 'VERIFYING'].includes(r.state),
+  ).length
+  const plan = () => {
+    setTab('preview')
+    window.scrollTo(0, 0)
+  }
+  return (
+    <>
+      <Header
+        title={p.name}
+        kicker={
+          <button className="link" onClick={() => w.go('projecten')}>
+            Projecten <ChevronRight size={14} />
+            {w.state.targets.find((t) => t.id === p.target)?.name}
+          </button>
+        }
+        sub={
+          <span className="meta">
+            <Badge state={p.git} />
+            <Commit sha={p.sha} />
+            <span>{p.files.length} bestanden</span>
+          </span>
+        }
+        action={
+          <a className="button" href={'/v1/projects/' + p.id + '/report'}>
+            <FileText size={16} />
+            Rapport
+          </a>
+        }
+      />
+      {p.git === 'BLOCKED' && (
+        <div className="alertBox">
+          <Note kind="warn">
+            Forgejo heeft de commit nog niet bevestigd. Controleer de instellingen en de branch.
+            {w.owner && (
+              <button
+                className="link"
+                onClick={() =>
+                  void w.act(async () => {
+                    await api('projects/' + p.id + '/retry', {})
+                  })
+                }
+              >
+                Opnieuw controleren
+              </button>
+            )}
+          </Note>
+        </div>
+      )}
+      <Tabs
+        value={tab}
+        set={setTab}
+        items={{
+          werk: 'Werkruimte',
+          bron: 'Broncode',
+          preview: 'Preview',
+          bewijs: 'Uitgaven',
+          log: 'Activiteit',
+        }}
+      />
+      {tab === 'werk' && (
+        <div className="cols">
+          <div className="stack large">
+            {w.owner && <Composer p={p} w={w} pending={active} />}
+            {goals.map((g) => (
+              <Pipeline key={g.id} g={g} w={w} review={plan} />
+            ))}
+          </div>
+          <div className="stack large">
+            <Panel title="Projectomgeving">
+              <div className="facts">
+                <div>
+                  <span>
+                    <GitBranch size={16} />
+                    Bronbeheer
+                  </span>
+                  <b>{w.state.forgejo ? 'Forgejo' : 'Lokale Git'}</b>
+                </div>
+                <div>
+                  <span>
+                    <Box size={16} />
+                    Bouwrecept
+                  </span>
+                  <b>{p.target === 'web' ? 'Statisch web' : 'Niet actief'}</b>
+                </div>
+                <div>
+                  <span>
+                    <Server size={16} />
+                    Runners
+                  </span>
+                  <b>{can}</b>
+                </div>
+                <div>
+                  <span>
+                    <ShieldCheck size={16} />
+                    Netwerk
+                  </span>
+                  <b>Offline recept</b>
+                </div>
+              </div>
+              <p className="fine inset">
+                De worker haalt taken op via de beheer-API. Het webrecept zelf werkt offline.
+              </p>
+              {w.owner && (
+                <div className="panelFoot">
+                  {can ? (
+                    <More w={w} to="runners" text="Runners beheren" />
+                  ) : (
+                    <button className="link" onClick={() => w.open('runner', p.id)}>
+                      <Plus size={15} />
+                      Runner maken
+                    </button>
+                  )}
+                </div>
+              )}
+            </Panel>
+            <Panel title="Recente activiteit">
+              <Timeline log={w.events.filter((e) => e.project === p.id).slice(0, 5)} w={w} />
+            </Panel>
+          </div>
+        </div>
+      )}
+      {tab === 'bron' && <Sources p={p} />}
+      {tab === 'preview' &&
+        (preview ? (
+          <>
+            <Preview g={preview} />
+            <div className="afterPreview">
+              <Pipeline g={preview} w={w} review={() => setTab('werk')} />
+            </div>
+          </>
+        ) : (
+          <Panel>
+            <Empty title="Geen getoetste preview" icon={MonitorPlay}>
+              Na verificatie verschijnt hier het webpakket.
+            </Empty>
+          </Panel>
+        ))}
+      {tab === 'bewijs' && <ReleaseList w={w} project={p.id} />}
+      {tab === 'log' && (
+        <Panel>
+          <Timeline log={w.events.filter((e) => e.project === p.id)} w={w} full />
+        </Panel>
+      )}
+    </>
+  )
+}
+export function Builds({ w }: Props) {
+  const s = w.state.studio
+  const [project, set] = useState('')
+  const list = Object.values(s.goals)
+    .sort(byDate)
+    .filter((g) => g.plan?.length && (!project || g.project === project))
+  return (
+    <>
+      <Header
+        title="Bouw en test"
+        sub="Bouw, technische verificatie en regelcontrole per opdracht."
+        action={
+          <select aria-label="Filter project" value={project} onChange={(e) => set(e.target.value)}>
+            <option value="">Alle projecten</option>
+            {Object.values(s.projects).map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        }
+      />
+      <div className="stack large">
+        {list.length ? (
+          list.map((g) => (
+            <Panel key={g.id} title={s.projects[g.project].name} action={<Commit sha={g.sha} />}>
+              <div className="jobGroup">
+                {(g.plan ?? []).slice(2).map((j) => (
+                  <JobDetail key={j} j={s.jobs[j]} />
+                ))}
+              </div>
+              <div className="panelFoot pair">
+                <span>{fmt(g.created)}</span>
+                <button className="link" onClick={() => w.go('project', g.project)}>
+                  Open project <ArrowRight size={14} />
+                </button>
+              </div>
+            </Panel>
+          ))
+        ) : (
+          <Panel>
+            <Empty title="Nog geen bouwtaken" icon={Box}>
+              Taken verschijnen zodra je een opdracht plant.
+            </Empty>
+          </Panel>
+        )}
+        <Note>
+          Een regelcontrole verifieert de inhoud van het pakket en de herbouw. Voor gebruik buiten het lab
+          blijft onafhankelijke functionele validatie nodig.
+        </Note>
+      </div>
+    </>
+  )
+}
+function ReleaseList({ w, project }: { w: Work; project?: string }) {
+  const s = w.state.studio
+  const list = Object.values(s.releases)
+    .sort(byDate)
+    .filter((r) => !project || r.project === project)
+  if (!list.length)
+    return (
+      <Panel>
+        <Empty title="Nog geen uitgaven" icon={Archive}>
+          Na de tests en je akkoord verschijnen hier de pakketten met hun bewijs.
+        </Empty>
+      </Panel>
+    )
+  return (
+    <div className="stack large">
+      {list.map((r) => (
+        <Panel key={r.id} className="release">
+          <div className="releaseHead">
+            <Glyph name={s.projects[r.project].name} />
+            <div>
+              <h2>{s.projects[r.project].name}</h2>
+              <div className="meta">
+                <code>{r.version}</code>
+                <span>{fmt(r.created)}</span>
+                <Commit sha={r.sha} />
+              </div>
+            </div>
+            <Badge state="EXPERIMENTAL" />
+          </div>
+          <div className="digest">
+            <span>SHA-256</span>
+            <code>{r.digest}</code>
+            <CopyText text={r.digest} />
+          </div>
+          <div className="actions">
+            <a className="button primary" href={href(r.artifact)}>
+              <FileArchive size={16} />
+              Webpakket
+            </a>
+            <a className="button" href={href(r.sbom)}>
+              <Layers3 size={16} />
+              SBOM
+            </a>
+            <a className="button" href={href(r.evidence)}>
+              <FileCheck2 size={16} />
+              Uitgiftebewijs
+            </a>
+            <button className="link" onClick={() => w.go('project', r.project)}>
+              Open project
+              <ArrowRight size={15} />
+            </button>
+          </div>
+        </Panel>
+      ))}
+    </div>
+  )
+}
+export function Releases({ w }: Props) {
+  return (
+    <>
+      <Header title="Uitgaven" sub="Goedgekeurde proefpakketten met een vaste commit en SHA-256." />
+      <ReleaseList w={w} />
+    </>
+  )
+}

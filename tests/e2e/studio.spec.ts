@@ -1,0 +1,201 @@
+import { test, expect, type Page } from '@playwright/test'
+import { spawn, type ChildProcess } from 'node:child_process'
+import { once } from 'node:events'
+import { join } from 'node:path'
+import { readFileSync, writeFileSync, mkdirSync, existsSync, createWriteStream } from 'node:fs'
+import { createHash, randomBytes } from 'node:crypto'
+const root = process.env.LDS_TEST_ROOT!,
+  keten = process.env.KETEN!,
+  url = process.env.LDS_ORIGIN!
+const dest = join(keten, 'logs', 'beelden')
+const processes: ChildProcess[] = []
+async function shot(page: Page, name: string) {
+  await page.evaluate(async () => {
+    await document.fonts.ready
+    window.scrollTo(0, 0)
+  })
+  await page.screenshot({
+    path: join(dest, name + '.png'),
+    fullPage: !name.includes('mobiel') && name != '08-goedkeuring',
+    animations: 'disabled',
+  })
+}
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first()
+const nav = (page: Page, name: string) =>
+  page.getByRole('navigation').getByRole('link', { name, exact: true }).click()
+async function width(page: Page) {
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+  ).toBeLessThanOrEqual(1)
+}
+test('Lokaal webproject van eerste aanmelding tot proefpakket', async ({ page, context }) => {
+  test.skip(!root || !keten || !url?.startsWith('https://localhost:'))
+  mkdirSync(dest, { recursive: true })
+  const failures: string[] = []
+  await context.route('**/*', (route) => {
+    if (new URL(route.request().url()).origin !== url) {
+      failures.push('uitgaand verzoek geweigerd')
+      return route.abort()
+    }
+    return route.continue()
+  })
+  page.on('pageerror', () => failures.push('fout in webinterface'))
+  page.on('response', (resp) => {
+    if (resp.status() >= 400 && resp.status() !== 401)
+      failures.push('HTTP ' + resp.status() + ' ' + new URL(resp.url()).pathname)
+  })
+  const pass = randomBytes(32).toString('base64url')
+  try {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { name: 'Richt je studio in' })).toBeVisible()
+    await shot(page, '01-aanmelden')
+    await page
+      .getByLabel('Startcode', { exact: false })
+      .first()
+      .fill(readFileSync(join(root, 'studio', 'startcode'), 'utf8').trim())
+    await page.locator('[name=login]').fill('beheer')
+    await page.locator('[name=password]').fill(pass)
+    await button(page, 'Studio activeren').click()
+    await expect(page.getByRole('heading', { name: 'Overzicht', exact: true })).toBeVisible()
+    await shot(page, '02-overzicht')
+    await nav(page, 'Runners')
+    for (const [role, title] of [
+      ['maker', 'Ontwerp 01'],
+      ['ci', 'Bouw 01'],
+      ['audit', 'Controle 01'],
+    ]) {
+      await button(page, 'Worker koppelen').click()
+      const dialog = page.getByRole('dialog')
+      await dialog.locator('[name=name]').fill(title)
+      await dialog.locator('[name=role]').selectOption(role)
+      await dialog.getByRole('button', { name: 'Eenmalige code maken' }).click()
+      const code = await dialog.locator('.digest code').innerText()
+      const work = join(root, role)
+      mkdirSync(work, { mode: 0o700 })
+      writeFileSync(join(work, 'koppelcode'), code, { mode: 0o600 })
+      await dialog.getByRole('button', { name: 'Sluiten', exact: true }).last().click()
+      const proc = spawn(
+        join(keten, 'bin', 'lds-worker'),
+        [
+          '-role',
+          role,
+          '-ca',
+          join(root, 'studio', 'tls.crt'),
+          '-url',
+          url,
+          '-state',
+          join(work, 'identiteit'),
+          '-code-file',
+          join(work, 'koppelcode'),
+        ],
+        {
+          cwd: work,
+          env: { TMPDIR: work, HOME: work, GOMAXPROCS: '1' },
+          stdio: ['ignore', 'ignore', 'pipe'],
+        },
+      )
+      proc.stderr!.pipe(createWriteStream(join(work, 'worker.log'), { mode: 0o600 }))
+      processes.push(proc)
+      await expect(page.locator('.resource').filter({ hasText: title })).toContainText('Beschikbaar')
+      expect(existsSync(join(work, 'koppelcode'))).toBeFalsy()
+    }
+    await nav(page, 'Projecten')
+    await button(page, 'Nieuw project').click()
+    await page.getByLabel('Projectnaam').fill('Mijn takenlijst')
+    await page.getByRole('checkbox').check()
+    await button(page, 'Project maken').click()
+    await expect(page.getByRole('heading', { name: 'Mijn takenlijst' })).toBeVisible()
+    await expect(page.getByText('Gesynchroniseerd', { exact: true })).toBeVisible()
+    await button(page, 'Runner maken').click()
+    await page.getByRole('checkbox').check()
+    await shot(page, '03-runner')
+    await button(page, 'Runner aanmaken').click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await nav(page, 'Runners')
+    await expect(page.locator('.resource').filter({ hasText: 'Linux 1' })).toContainText('Beschikbaar')
+    await shot(page, '04-werkers')
+    await nav(page, 'Projecten')
+    await page
+      .getByRole('button', { name: /Mijn takenlijst/ })
+      .first()
+      .click()
+    await page.getByLabel('Opdracht', { exact: true }).fill('Houd bij wat je deze week wilt doen.')
+    await page
+      .locator('input[type=file]')
+      .setInputFiles({
+        name: 'eis.md',
+        mimeType: 'text/markdown',
+        buffer: Buffer.from('Een taak toevoegen en afronden.'),
+      })
+    await page.getByLabel('Brondocument').selectText()
+    await button(page, 'Eis toevoegen').click()
+    await button(page, 'Start opdracht').click()
+    await expect(button(page, 'Beoordelen')).toBeVisible({ timeout: 40000 })
+    await page.locator('details.job summary').nth(3).click()
+    await shot(page, '05-werkruimte')
+    await button(page, 'Bekijk preview').click()
+    const frame = page.frameLocator('iframe')
+    await frame.getByLabel('Nieuwe taak').fill('Controleer de release')
+    await frame.getByRole('button', { name: 'Voeg toe' }).click()
+    await expect(frame.getByText('Controleer de release', { exact: false })).toBeVisible()
+    await shot(page, '06-preview')
+    await frame.getByRole('button', { name: 'Afronden' }).click()
+    await expect(frame.locator('li')).toHaveCount(0)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await width(page)
+    await shot(page, '07-mobiel')
+    await button(page, 'Beoordelen').click()
+    await page.locator('textarea[name=reason]').fill('Toevoegen en afronden gecontroleerd in de browser.')
+    await page.getByRole('checkbox').check()
+    await width(page)
+    await shot(page, '08-goedkeuring')
+    await button(page, 'Proefversie vrijgeven').click()
+    await expect(page.getByRole('heading', { name: 'Uitgaven', exact: true })).toBeVisible()
+    await expect(page.locator('.release')).toHaveCount(1)
+    await width(page)
+    await shot(page, '09-uitgave-mobiel')
+    const download = page.waitForEvent('download')
+    await page.getByRole('link', { name: 'Webpakket' }).click()
+    const zip = readFileSync((await (await download).path())!)
+    const digest = createHash('sha256').update(zip).digest('hex')
+    expect(await page.locator('.digest code').innerText()).toBe(digest)
+    const proof = await page.getByRole('link', { name: 'Uitgiftebewijs' }).getAttribute('href')
+    const manifest = await (await page.request.get(proof!)).json()
+    expect(manifest.digest).toBe(digest)
+    expect(manifest.jobs).toHaveLength(5)
+    expect(manifest.requirements[0]).toContain('afronden')
+    writeFileSync(join(keten, 'logs', 'proefpakket.zip'), zip)
+    writeFileSync(join(keten, 'logs', 'proefbewijs.json'), JSON.stringify(manifest, null, 2))
+    await page.setViewportSize({ width: 1440, height: 960 })
+    await nav(page, 'Overzicht')
+    await expect(page.locator('.goalRow')).toBeVisible()
+    await shot(page, '10-resultaat')
+    await button(page, 'Afmelden').click()
+    await expect(page.getByRole('heading', { name: 'Welkom terug' })).toBeVisible()
+    await page.locator('[name=login]').fill('beheer')
+    await page.locator('[name=password]').fill(pass)
+    await button(page, 'Aanmelden').click()
+    await expect(page.locator('.goalRow')).toBeVisible()
+    await button(page, 'Noodstop').click()
+    await page.locator('[name=confirm]').fill('Studio')
+    await button(page, 'Alles stoppen').click()
+    await expect(button(page, 'Hervatten')).toBeVisible()
+    await expect.poll(() => processes.every((p) => p.exitCode !== null)).toBeTruthy()
+    expect(failures).toEqual([])
+  } catch (error) {
+    if (page.url().includes('#') && !(await page.getByRole('dialog').count())) await shot(page, 'diagnose')
+    const diagnostics = await page.locator('.error,.toast,.warning').allTextContents()
+    console.log('Diagnose', diagnostics, failures)
+    throw error
+  } finally {
+    await Promise.all(
+      processes.map(async (p) => {
+        if (p.exitCode === null) {
+          const exit = once(p, 'exit')
+          p.kill('SIGTERM')
+          await exit
+        }
+      }),
+    )
+  }
+})

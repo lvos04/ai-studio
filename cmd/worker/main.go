@@ -1,0 +1,237 @@
+// Een worker verbindt uitsluitend uitgaand. Er is geen luisterpoort.
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"slices"
+	"strings"
+	"syscall"
+	"time"
+
+	"studio.local/lds/internal/artifact"
+	"studio.local/lds/internal/contract"
+	"studio.local/lds/internal/worker"
+)
+
+type client struct {
+	http *http.Client
+	base string
+	cred contract.Credential
+	role string
+}
+
+var revoked = errors.New("worker of lease geweigerd")
+
+func (c *client) post(ctx context.Context, path string, v, out any) error {
+	req, e := http.NewRequestWithContext(ctx, "POST", c.base+"/v1/workers/"+path, bytes.NewReader(artifact.JSON(v)))
+	if e != nil {
+		return e
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if c.cred.Token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.cred.Token)
+	}
+	res, e := c.http.Do(req)
+	if e != nil {
+		return errors.New("beheerlaag niet bereikbaar")
+	}
+	defer res.Body.Close()
+	if res.StatusCode == 401 || res.StatusCode == 403 {
+		return revoked
+	}
+	if res.StatusCode != 200 {
+		return fmt.Errorf("werkopdracht HTTP %d", res.StatusCode)
+	}
+	if out == nil {
+		io.Copy(io.Discard, io.LimitReader(res.Body, 65536))
+		return nil
+	}
+	return json.NewDecoder(io.LimitReader(res.Body, 12<<20)).Decode(out)
+}
+
+type saved struct {
+	URL        string              `json:"url"`
+	Role       string              `json:"role"`
+	Credential contract.Credential `json:"credential"`
+}
+
+func (c *client) pair(ctx context.Context, state, code string) error {
+	if b, e := os.ReadFile(state); e == nil {
+		st, e := os.Stat(state)
+		if e != nil || st.Mode().Perm()&0077 != 0 {
+			return errors.New("onveilige workerbestandsrechten")
+		}
+		var prev saved
+		if json.Unmarshal(b, &prev) != nil || prev.URL != c.base || prev.Role != c.role || prev.Credential.Token == "" {
+			return errors.New("identiteit hoort bij een andere verbinding of rol")
+		}
+		c.cred = prev.Credential
+		return nil
+	}
+	st, e := os.Stat(code)
+	if e != nil || !st.Mode().IsRegular() || st.Mode().Perm()&0077 != 0 {
+		return errors.New("kies een afgeschermd bestand met een eenmalige code")
+	}
+	body, e := os.ReadFile(code)
+	if e != nil {
+		return errors.New("koppelcode onleesbaar")
+	}
+	if e = os.MkdirAll(filepath.Dir(state), 0700); e != nil {
+		return e
+	}
+	f, e := os.OpenFile(state, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if e != nil {
+		return e
+	}
+	defer f.Close()
+	pair := contract.Pair{Code: strings.TrimSpace(string(body)), Role: c.role, Schema: contract.Schema, Version: contract.Version}
+	if e = c.post(ctx, "pair", pair, &c.cred); e != nil {
+		os.Remove(state)
+		return e
+	}
+	if _, e = f.Write(artifact.JSON(saved{c.base, c.role, c.cred})); e != nil {
+		return e
+	}
+	if e = f.Sync(); e != nil {
+		return e
+	}
+	return os.Remove(code)
+}
+func (c *client) pulse(ctx context.Context, l *contract.Lease) error {
+	return c.post(ctx, "pulse", contract.Pulse{Schema: contract.Schema, Ready: true, Running: l}, nil)
+}
+func (c *client) execute(ctx context.Context, in contract.Claim) error {
+	if in.Schema != contract.Schema || !in.Until.After(time.Now()) || in.Grant == "" {
+		return revoked
+	}
+	if !slices.Contains(map[string][]string{"maker": {"analyse", "implementatie"}, "ci": {"bouw", "verificatie"}, "audit": {"review", "advies"}}[c.role], in.Kind) {
+		return revoked
+	}
+	job, cancel := context.WithDeadline(ctx, in.Until)
+	defer cancel()
+	if err := c.pulse(job, &in.Lease); err != nil {
+		return err
+	}
+	result := worker.Run(in)
+	if job.Err() != nil {
+		return job.Err()
+	}
+	if err := c.post(job, "result", result, nil); err != nil {
+		return err
+	}
+	slog.Info("Taak verwerkt", "soort", in.Kind, "taak", in.Job, "foutcategorie", result.Fault)
+	return nil
+}
+func (c *client) loop(ctx context.Context) error {
+	delay := 450 * time.Millisecond
+	tick := time.NewTimer(0)
+	defer tick.Stop()
+	var next time.Time
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-tick.C:
+		}
+		var e error
+		if !time.Now().Before(next) {
+			e = c.pulse(ctx, nil)
+			if e == nil {
+				next = time.Now().Add(8 * time.Second)
+			}
+		}
+		if e == nil {
+			var res struct {
+				Claim *contract.Claim `json:"claim"`
+			}
+			e = c.post(ctx, "claim", struct{}{}, &res)
+			if e == nil && res.Claim != nil {
+				e = c.execute(ctx, *res.Claim)
+				if errors.Is(e, revoked) {
+					next = time.Time{}
+					e = nil
+				}
+			}
+		}
+		if ctx.Err() != nil {
+			return nil
+		}
+		if errors.Is(e, revoked) {
+			return e
+		}
+		if e != nil {
+			slog.Warn("Tijdelijke onderbreking. Taaklease blijft begrensd.")
+			delay = min(delay*2, 8*time.Second)
+		} else {
+			delay = 550 * time.Millisecond
+		}
+		tick.Reset(delay)
+	}
+}
+func run() error {
+	base := flag.String("url", "https://localhost:8443", "TLS-adres van de beheerlaag")
+	ca := flag.String("ca", "", "PEM-bestand met gecontroleerd CA- of installatiecertificaat")
+	state := flag.String("state", "", "Afgeschermd bestand voor de workeridentiteit")
+	code := flag.String("code-file", "", "Bestand met eenmalige koppelcode, vervalt na gebruik")
+	role := flag.String("role", "", "maker, ci of audit")
+	flag.Parse()
+	u, e := url.Parse(*base)
+	if e != nil || u.Scheme != "https" || u.Hostname() == "" || u.Path != "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || *state == "" || !slices.Contains([]string{"maker", "ci", "audit"}, *role) {
+		return errors.New("ongeldige workerinstellingen")
+	}
+	cfg := &tls.Config{MinVersion: tls.VersionTLS13}
+	if *ca != "" {
+		b, e := os.ReadFile(*ca)
+		if e != nil {
+			return errors.New("certificaat onleesbaar")
+		}
+		cfg.RootCAs = x509.NewCertPool()
+		if !cfg.RootCAs.AppendCertsFromPEM(b) {
+			return errors.New("onbekend certificaat")
+		}
+	}
+	c := client{http: &http.Client{Transport: &http.Transport{TLSClientConfig: cfg, MaxConnsPerHost: 2}, Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, base: *base, role: *role}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	demo := artifact.Files{"lds.project.json": string(artifact.JSON(artifact.Recipe())), "index.html": "<title>Proef</title><h1>Proef</h1>"}
+	b, err := worker.Build(demo)
+	if err != nil {
+		return err
+	}
+	files, err := artifact.Unpack(b)
+	if err != nil {
+		return err
+	}
+	if _, err = worker.Inspect(files); err != nil {
+		return err
+	}
+	if e = c.pair(ctx, *state, *code); e != nil {
+		return e
+	}
+	slog.Info("Worker gekoppeld", "rol", *role, "versie", contract.Version)
+	return c.loop(ctx)
+}
+func main() {
+	if len(os.Args) == 2 && os.Args[1] == "version" {
+		fmt.Println(contract.Version)
+		return
+	}
+	if err := run(); err != nil {
+		slog.Error("Worker gestopt", "reden", err.Error())
+		os.Exit(1)
+	}
+}

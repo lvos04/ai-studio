@@ -18,11 +18,12 @@ import (
 )
 
 const css = `:root{color-scheme:light;font:17px/1.5 system-ui,sans-serif;color:#142d37;background:#edf3f1}*{box-sizing:border-box}body{display:grid;place-items:center;min-height:100vh;margin:0;padding:24px}main{width:min(100%,680px);background:white;padding:clamp(20px,6vw,58px);border:1px solid #d5e0dc;border-radius:26px;box-shadow:0 12px 64px #2240350c}small{color:#176554;letter-spacing:.15em;font-weight:700}h1{font-size:clamp(2rem,7vw,3.8rem);line-height:1.04;letter-spacing:-.05em;overflow-wrap:anywhere}p{color:#52626b;overflow-wrap:anywhere}button,input{font:inherit;border:1px solid #afc8c0;border-radius:9px;padding:.65rem .95rem}button{background:#146652;border-color:#146652;color:white;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #0783c2;outline-offset:3px}input{min-width:0;flex:1}output{font-size:3rem;font-weight:700}form,li,section{display:flex;gap:.65rem;flex-wrap:wrap;align-items:center}li{justify-content:space-between;margin-top:.7rem;overflow-wrap:anywhere}ul{padding:0}li button{background:white;color:#146652}`
-const todo = `<form id="toevoegen"><input aria-label="Nieuwe taak" id="taak" placeholder="Nieuwe taak" maxlength="120" required><button>Voeg toe</button></form><ul id="lijst" aria-live="polite"></ul><script>
+const todo = `<section aria-label="Taak toevoegen"><input aria-label="Nieuwe taak" id="taak" placeholder="Nieuwe taak" maxlength="120" required><button type="button" id="toevoegen">Voeg toe</button></section><ul id="lijst" aria-live="polite"></ul><script>
 const taak=document.querySelector('#taak'), lijst=document.querySelector('#lijst');
-document.querySelector('#toevoegen').onsubmit=e=>{e.preventDefault();const tekst=taak.value.trim();if(!tekst)return;
+function toevoegen(){const tekst=taak.value.trim();if(!tekst)return;
 const item=document.createElement('li'), wis=document.createElement('button');item.textContent=tekst;
-wis.textContent='Afronden';wis.onclick=()=>item.remove();item.append(wis);lijst.append(item);taak.value='';taak.focus()};
+wis.textContent='Afronden';wis.onclick=()=>item.remove();item.append(wis);lijst.append(item);taak.value='';taak.focus()}
+document.querySelector('#toevoegen').onclick=toevoegen;taak.onkeydown=e=>{if(e.key==='Enter')toevoegen()};
 </script>`
 const counter = `<section><button id="min" aria-label="Verlaag">−</button><output aria-live="polite">0</output><button id="plus" aria-label="Verhoog">+</button><button id="nul">Herstel</button></section>
 <script>const el=document.querySelector('output');document.querySelector('#plus').onclick=()=>el.value=Number(el.value)+1;document.querySelector('#min').onclick=()=>el.value=Number(el.value)-1;document.querySelector('#nul').onclick=()=>el.value=0;</script>`

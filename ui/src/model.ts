@@ -1,0 +1,270 @@
+export type Actor = { id: string; name: string; role: string; project: string }
+export type User = Actor & { csrf: string; mfa: boolean }
+export type Session = { user?: User; bootstrap: boolean; version: string }
+export type Entry = { id: string; project: string; created: string }
+export type Project = {
+  id: string
+  name: string
+  target: string
+  source: string
+  base: string
+  sha: string
+  branch: string
+  git: string
+  digest: string
+  created: string
+  updated: string
+  files: string[]
+}
+export type Goal = Entry & {
+  prompt: string
+  recipe: string
+  requirements: string[]
+  plan: string[] | null
+  state: string
+  reason?: string
+  base: string
+  sha: string
+  deadline: string
+  max_requests: number
+  used: number
+  artifact?: string
+  digest?: string
+  approval?: string
+}
+export type Check = { name: string; status: string; detail: string }
+export type Job = Entry & {
+  goal: string
+  parent?: string
+  depth: number
+  kind: string
+  label: string
+  role: string
+  state: string
+  reason: string
+  depends: string[]
+  attempts: number
+  worker?: string
+  runner?: string
+  fence: number
+  until: string
+  ready_at: string
+  updated: string
+  checks: Check[] | null
+  evidence?: string
+  sha?: string
+}
+export type Node = {
+  id: string
+  name: string
+  role: string
+  project?: string
+  state: string
+  last_seen: string
+  version?: string
+  expires: string
+}
+export type Runner = Entry & {
+  name: string
+  node: string
+  profile: string
+  state: string
+  ephemeral: boolean
+  used: number
+  cpu: number
+  memory: number
+  job?: string
+  reason?: string
+}
+export type Approval = {
+  id: string
+  project: string
+  goal: string
+  operation: string
+  target: string
+  impact: string
+  arguments_hash: string
+  actor: string
+  approved_by?: string
+  status: string
+  reason?: string
+  expires: string
+}
+export type Release = Entry & {
+  goal: string
+  version: string
+  sha: string
+  digest: string
+  artifact: string
+  sbom: string
+  evidence: string
+  approval: string
+}
+export type Target = {
+  id: string
+  name: string
+  profile: string
+  state: string
+  reason: string
+  required: string[]
+}
+export type StudioEvent = {
+  sequence: number
+  project: string
+  aggregate_id: string
+  type: string
+  occurred_at: string
+  actor_ref: string
+  payload: { message: string }
+}
+export type Health = {
+  storage: number
+  events: number
+  pending: number
+  forgejo: string
+  postgres: string
+  lab: boolean
+  version: string
+}
+export type Studio = {
+  projects: Record<string, Project>
+  goals: Record<string, Goal>
+  jobs: Record<string, Job>
+  nodes: Record<string, Node>
+  runners: Record<string, Runner>
+  approvals: Record<string, Approval>
+  releases: Record<string, Release>
+  stopped: boolean
+  pressure: { mode: string; reason: string }
+}
+export type State = {
+  revision: number
+  studio: Studio
+  targets: Target[]
+  forgejo: boolean
+  lab: boolean
+  now: string
+  mfa_available: boolean
+  version: string
+}
+export type Page =
+  | 'start'
+  | 'projecten'
+  | 'doelen'
+  | 'tests'
+  | 'uitgaven'
+  | 'runners'
+  | 'integraties'
+  | 'akkoorden'
+  | 'logboek'
+  | 'instellingen'
+  | 'project'
+export type Dialog = 'nieuw' | 'runner' | 'worker' | 'stop' | 'lezer' | 'mfa' | 'profielen' | 'controle'
+export const byDate = <T extends { created: string }>(a: T, b: T) =>
+  Date.parse(b.created) - Date.parse(a.created)
+export const fmt = (d?: string) =>
+  !d || d.startsWith('0001')
+    ? 'Nog niet'
+    : new Intl.DateTimeFormat('nl-NL', {
+        timeZone: 'Europe/Amsterdam',
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(new Date(d))
+export const short = (s?: string) => s?.slice(0, 8) || '—'
+export const title: Record<string, string> = {
+  QUEUED: 'In wachtrij',
+  LEASED: 'Toegewezen',
+  RUNNING: 'Loopt',
+  SUCCEEDED: 'Voltooid',
+  FAILED: 'Mislukt',
+  BLOCKED: 'Geblokkeerd',
+  CANCELED: 'Gestopt',
+  PENDING: 'In afwachting',
+  APPROVED: 'Akkoord',
+  DENIED: 'Geweigerd',
+  REVOKED: 'Ingetrokken',
+  EXPIRED: 'Verlopen',
+  USED: 'Gebruikt',
+  READY: 'Beschikbaar',
+  BUSY: 'Bezig',
+  OFFLINE: 'Offline',
+  DRAINING: 'Loopt leeg',
+  PAUSED: 'Gepauzeerd',
+  PAIRING: 'Te koppelen',
+  VERIFYING: 'Controle',
+  WAITING_APPROVAL: 'Akkoord nodig',
+  WAITING_QUOTA: 'Wacht op quotum',
+  WAITING_CHILD: 'Wacht op deeltaak',
+  SYNCED: 'Gesynchroniseerd',
+  LOCAL: 'Lokale Git',
+  EXPERIMENTAL: 'Experimenteel',
+  EXTERNAL_REQUIRED: 'Externe test nodig',
+  PASS: 'Bevestigd',
+  FAIL: 'Afgekeurd',
+  SKIP: 'Overgeslagen',
+  maker: 'Ontwerper',
+  audit: 'Controleur',
+  ci: 'Bouw',
+  taken: 'Takenlijst',
+  teller: 'Teller',
+  pagina: 'Informatiepagina',
+  bestaand: 'Eigen bron',
+  owner: 'Beheerder',
+  viewer: 'Lezer',
+  reviewer: 'Beoordelaar',
+}
+export const label = (s: string) => title[s] ?? s
+export function href(id: string) {
+  return '/v1/artifacts/' + id + '/download'
+}
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message)
+  }
+}
+let csrf = ''
+export function setUser(user?: User) {
+  csrf = user?.csrf ?? ''
+}
+export async function api<T = Record<string, string>>(
+  path: string,
+  data?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  const res = await fetch('/v1/' + path, {
+    method: data === undefined ? 'GET' : 'POST',
+    body: data === undefined ? undefined : JSON.stringify(data),
+    headers: {
+      'Content-Type': 'application/json',
+      'X-LDS-CSRF': csrf,
+      'Idempotency-Key': crypto.randomUUID(),
+    },
+    signal,
+    credentials: 'same-origin',
+    cache: 'no-store',
+  })
+  if (!res.ok) {
+    const msg = await res.json().catch(() => ({}))
+    throw new ApiError(msg.error ?? 'De aanvraag kon niet worden verwerkt.', res.status)
+  }
+  return res.json()
+}
+export interface Work {
+  state: State
+  user: User
+  owner: boolean
+  events: StudioEvent[]
+  health: Health | null
+  selection: string
+  page: Page
+  go: (page: Page, id?: string) => void
+  open: (name: Dialog, id?: string) => void
+  act: (fn: () => Promise<void>, success?: string) => Promise<boolean>
+  busy: boolean
+  refresh: () => Promise<void>
+}
