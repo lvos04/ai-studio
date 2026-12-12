@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test } from './contract'
+import { expect, type Page } from '@playwright/test'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
 import { join } from 'node:path'

@@ -24,6 +24,9 @@ if not tag.startswith("lds-") or "/" in tag:
     sys.exit("Gebruik een lokale LDS-testtag")
 upgrade = "--upgrade" in sys.argv
 oud = os.environ.get("LDS_UPGRADE_FROM", tag + "-schema3")
+signaal = "--signaal" in sys.argv
+if signaal and set(sys.argv[1:]) != {"--signaal"}:
+    sys.exit("Gebruik --signaal afzonderlijk")
 if upgrade and (oud != tag + "-schema3" or {"--wizard", "--herstel", "--proef"}.intersection(sys.argv)):
     sys.exit("Gebruik --upgrade afzonderlijk met de bijbehorende testversie")
 label = "lds-proef-" + secrets.token_hex(7)
@@ -32,7 +35,7 @@ containers = []
 volumes = [volume]
 wizard = "--wizard" in sys.argv
 probe = "--proef" in sys.argv or wizard
-drill = "--herstel" in sys.argv or probe
+drill = "--herstel" in sys.argv or probe or signaal
 network = "none"
 domain = "studio.test" if drill else "localhost"
 base = "https://" + domain + ":8443"
@@ -54,6 +57,8 @@ def boot(image, store=volume):
         "create",
         "--pull=never",
         "--network=" + network,
+        "--cgroupns=private",
+        *(["-e", "LDS_HEALTH_FILE=/run/gezondheid"] if signaal else []),
         *(["--network-alias", domain] if drill else []),
         "--read-only",
         "--tmpfs",
@@ -82,7 +87,8 @@ def boot(image, store=volume):
     h = inspect["HostConfig"]
     assert not h["Privileged"] and not h["PidMode"] and h["IpcMode"] != "host"
     assert h["ReadonlyRootfs"] and h["NetworkMode"] == network
-    assert h["Memory"] == 1024**3 and h["PidsLimit"] == 180
+    assert h["Memory"] == 1024**3 and h["PidsLimit"] == 180 and h["NanoCpus"] == 1_500_000_000
+    assert h["CgroupnsMode"] == "private"
     assert all(
         m["Type"] == "volume" and m["Destination"] in ("/data", "/var/lib/postgresql")
         for m in inspect["Mounts"]
@@ -297,9 +303,12 @@ def restore_drill(cid, auth, project, job, csrf):
             capture_output=True,
             timeout=105,
         )
+        for part in result.stderr.splitlines():
+            if part.startswith("Eerste navigatie "):
+                print("Browser",part,flush=True)
         if result.returncode:
-            for part in result.stderr.splitlines()[:12]:
-                if "getBy" in part or "Timeout" in part or "Error:" in part or "registratie.mjs:" in part:
+            for part in result.stderr.splitlines()[:24]:
+                if any(txt in part for txt in ("getBy","Timeout", "Error:", "Expected", "Received", "registratie.mjs:", "net::")):
                     print("Browser", part.strip()[:190])
             raise RuntimeError("De Forgejo-wizard is niet bevestigd")
         runner = json.loads(result.stdout)
@@ -515,6 +524,54 @@ def upgrade_drill(cid, auth, project, job):
     print("Rollback vanuit de kopie bevestigd met oude Git-versie, gestopte taak en ingetrokken sessie", flush=True)
 
 
+def alarmproef(cid, csrf, doel):
+    def meld(status):
+        info = {"schema": "lds.health/v1", "health":status, "measured_at": time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}
+        docker("exec","-i",cid,"bash","-ec",
+               "umask 022; cat >/run/nieuw; chmod 0444 /run/nieuw; mv /run/nieuw /run/gezondheid",
+               body=json.dumps(info))
+
+    def controle(modus, extern):
+        for _ in range(12):
+            m = api(cid, "health")["capacity"]
+            if m["mode"] == modus and m["external"] == extern:
+                return
+            time.sleep(0.7)
+        raise RuntimeError("Verwachte capaciteitsstand bleef uit")
+
+    def taak():
+        return api(cid,"state")["studio"]["goals"][doel]
+
+    controle("STOP","UNKNOWN")
+    koppel(cid,"maker",csrf)
+    meld("alarm")
+    controle("STOP","ALARM")
+    assert taak()["used"] == 0
+    print("Ontbrekend signaal en bevestigd alarm blokkeren een beschikbare worker",flush=True)
+    meld("ok")
+    controle("STOP","OK")
+    duur = time.monotonic()
+    for i in range(10):
+        if i%2==0:
+            meld("ok")
+        assert taak()["used"] == 0
+        time.sleep(5)
+    assert time.monotonic()-duur>=50
+    meld("ok")
+    for _ in range(25):
+        if taak()["used"] > 0:
+            break
+        time.sleep(1)
+    controle("NORMAL","OK")
+    assert taak()["used"] == 1
+    print("Eén en dezelfde taak na de afkoeltijd toegewezen. Geen eerdere toewijzing.",flush=True)
+    meld("alarm")
+    controle("STOP","ALARM")
+    assert taak()["used"] == 1
+    print("Hernieuwd alarm ontvangen. De administratie van de lopende opdracht blijft intact.",flush=True)
+    stop(cid)
+
+
 def afbreken(signum, frame):
     raise SystemExit(128 + signum)
 
@@ -523,6 +580,10 @@ signal.signal(signal.SIGTERM, afbreken)
 try:
     cid = boot(oud if upgrade else tag)
     start(cid)
+    software=docker("exec","-u","studio",cid,"sha256sum","/usr/local/bin/lds-studio")
+    assert len(software.split()[0])==64
+    for gebruiker in ("studio","smid","postgres"):
+        docker("exec","-u",gebruiker,cid,"test","!","-w","/usr/local/bin/lds-studio")
     code = docker("exec", "-u", "studio", cid, "cat", "/data/studio/startcode")
     assert len(code) > 30
     auth = {"login": "eigenaar", "password": secrets.token_urlsafe(27), "code": code}
@@ -551,8 +612,18 @@ try:
     )
     assert refused.returncode == 1
     print("Lezen van het databasebestand door de andere procesidentiteit geweigerd", flush=True)
+    assert software==docker("exec","-u","studio",cid,"sha256sum","/usr/local/bin/lds-studio")
+    print("Drie procesrollen hebben geen schrijfrecht op de Studio-binary. SHA-256 na herstart ongewijzigd.",flush=True)
+    if not upgrade:
+        meting = api(cid, "health")["capacity"]
+        assert meting["valid"] and meting["cpu_milli"]==1500 and meting["memory_limit_mib"]==1024
+        assert meting["disk_free_mib"]>1024 and meting["memory_free_mib"]>0
+        assert meting["external"]==("UNKNOWN" if signaal else "UNCONFIGURED")
+        print("Eigen CPU-grens en geheugenlimiet gemeten. Volumecontrole actief.", flush=True)
     if upgrade:
         upgrade_drill(cid, auth, p, job)
+    elif signaal:
+        alarmproef(cid, csrf, job["id"])
     elif drill:
         restore_drill(cid, auth, p["id"], job["id"], csrf)
     else:

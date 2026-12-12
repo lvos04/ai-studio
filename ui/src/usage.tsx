@@ -1,9 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Download, RefreshCw } from 'lucide-react'
-import { api, fmt, label, type Work } from './model'
+import { api, fmt, label, programName, type Work } from './model'
 import { Note, Panel } from './common'
 
-type Entry = { project: string; role: string; assignments: number; jobs: number; last: string }
+type Entry = {
+  program?: string
+  program_version?: string
+  program_sha256?: string
+  project: string
+  role: string
+  assignments: number
+  jobs: number
+  last: string
+}
 type Usage = {
   source: 'planner'
   confidence: 'observed'
@@ -103,7 +112,7 @@ export function UsagePanel({ w }: { w: Work }) {
             <div className="usage-rows" aria-live="polite">
               {visible.length ? (
                 visible.map((row) => (
-                  <div className="resource" key={row.project + row.role}>
+                  <div className="resource" key={row.project + row.role + (row.program_sha256 || '')}>
                     <div className="pair">
                       <b>
                         {project
@@ -111,12 +120,26 @@ export function UsagePanel({ w }: { w: Work }) {
                             ? 'Rol niet vastgelegd'
                             : label(row.role)
                           : projects[row.project]?.name}
+                        {project && row.program && (
+                          <>
+                            {' '}
+                            · {programName(row.program)} {row.program_version}
+                          </>
+                        )}
                       </b>
                       <span>
                         {row.assignments} {row.assignments === 1 ? 'toewijzing' : 'toewijzingen'}
                       </span>
                     </div>
-                    <small>Laatst gemeten op {fmt(row.last)}</small>
+                    <small>
+                      Laatst gemeten op {fmt(row.last)}
+                      {row.program_sha256 && (
+                        <>
+                          {' '}
+                          · Offline · <code>{row.program_sha256.slice(0, 12)}</code>
+                        </>
+                      )}
+                    </small>
                   </div>
                 ))
               ) : (

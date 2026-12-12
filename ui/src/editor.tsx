@@ -4,6 +4,7 @@ import { api, fmt, short, type Project, type Work } from './model'
 import { Commit, Modal, Note, Panel } from './common'
 
 type Snapshot = { files: Record<string, string>; commit: string }
+type Comparison = { commit: string; current: string; exists: boolean; merged: string; conflicts: number }
 type Draft = {
   base: string
   name: string
@@ -21,6 +22,8 @@ export function Sources({ p, w }: { p: Project; w: Work }) {
     [error, setError] = useState(''),
     [draft, setDraft] = useState<Draft>(),
     [saving, setSaving] = useState(false),
+    [result, setResult] = useState<Comparison>(),
+    [previous, setPrevious] = useState<Draft>(),
     [problem, setProblem] = useState('')
   const commit = history || p.sha
   const versions = [...(p.versions ?? [])].reverse()
@@ -60,6 +63,8 @@ export function Sources({ p, w }: { p: Project; w: Work }) {
     if (!files) return
     const text = newFile ? '' : files[name]
     setProblem('')
+    setPrevious(undefined)
+    setResult(undefined)
     setDraft({
       name: newFile ? '' : name,
       base: p.sha,
@@ -73,9 +78,45 @@ export function Sources({ p, w }: { p: Project; w: Work }) {
     if (!saving && (!changed || window.confirm('Wijzigingen aan dit bestand weggooien?')))
       setDraft(undefined)
   }
+  const unresolved =
+    !!draft && /^(?:<<<<<<< Mijn concept|\|{7} Oorspronkelijk|>>>>>>> Huidige versie)\s*$/m.test(draft.text)
+  async function compare() {
+    if (!draft || saving) return
+    setSaving(true)
+    setProblem('')
+    try {
+      const proposal = await api<Comparison>(base + '/compare', {
+        path: draft.name,
+        content: draft.text,
+        current: p.sha,
+        commit: draft.base,
+        create: draft.create,
+      })
+      setResult(proposal)
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : 'De vergelijking is mislukt.')
+      await w.refresh()
+    } finally {
+      setSaving(false)
+    }
+  }
+  function applyComparison() {
+    if (!draft || !result || result.commit !== p.sha) return
+    setPrevious(draft)
+    setDraft({
+      ...draft,
+      text: result.merged,
+      initial: result.current,
+      base: result.commit,
+      create: !result.exists,
+      fixedPath: true,
+    })
+    setResult(undefined)
+    setProblem('')
+  }
   async function save(e: FormEvent) {
     e.preventDefault()
-    if (!draft || saving) return
+    if (!draft || saving || unresolved || draft.base !== p.sha) return
     setProblem('')
     setSaving(true)
     try {
@@ -101,6 +142,7 @@ export function Sources({ p, w }: { p: Project; w: Work }) {
     .sort()
     .filter((f) => (f + '\n' + files![f]).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
   const stale = draft && draft.base !== p.sha
+  const compared = result && result.commit === p.sha ? result : undefined
   return (
     <Panel
       title="Broncode"
@@ -218,7 +260,11 @@ export function Sources({ p, w }: { p: Project; w: Work }) {
                   required
                   maxLength={180}
                   value={draft.name}
-                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                  disabled={saving}
+                  onChange={(e) => {
+                    setResult(undefined)
+                    setDraft({ ...draft, name: e.target.value })
+                  }}
                   placeholder="bijvoorbeeld docs/inleiding.md"
                 />
               </label>
@@ -230,12 +276,62 @@ export function Sources({ p, w }: { p: Project; w: Work }) {
               autoCapitalize="off"
               autoCorrect="off"
               autoComplete="off"
-              onChange={(e) => setDraft({ ...draft, text: e.target.value })}
+              readOnly={saving}
+              onChange={(e) => {
+                setResult(undefined)
+                setDraft({ ...draft, text: e.target.value })
+              }}
             />
             {stale ? (
+              <>
+                <Note kind="warn">
+                  De bron is intussen gewijzigd. Je tekst staat hier nog. Vergelijk je concept met de
+                  actuele versie voor je verdergaat.
+                </Note>
+                {problem && (
+                  <div className="error" role="alert">
+                    {problem}
+                  </div>
+                )}
+                {compared ? (
+                  <section className="comparison" aria-label="Versievergelijking">
+                    <div className="pair">
+                      <b>
+                        {compared.conflicts
+                          ? compared.conflicts === 1
+                            ? 'Eén conflict'
+                            : compared.conflicts + ' conflicten'
+                          : 'Geen conflicten'}
+                      </b>
+                      <Commit sha={compared.commit} />
+                    </div>
+                    <details>
+                      <summary>Huidige versie bekijken</summary>
+                      <pre tabIndex={0}>
+                        {compared.exists ? compared.current : 'Bestand ontbreekt in de huidige versie.'}
+                      </pre>
+                    </details>
+                    <h3>Voorstel</h3>
+                    <pre tabIndex={0}>{compared.merged}</pre>
+                    <p className="fine">
+                      {compared.conflicts
+                        ? 'Neem de vergelijking over en los de gemarkeerde verschillen in de editor op.'
+                        : 'Controleer of de wijzigingen van beide versies kloppen.'}{' '}
+                      Er is nog niets opgeslagen.
+                    </p>
+                    <button type="button" onClick={applyComparison}>
+                      Voorstel in editor zetten
+                    </button>
+                  </section>
+                ) : (
+                  <button type="button" onClick={compare} disabled={saving || !draft.name || unresolved}>
+                    Versies vergelijken
+                  </button>
+                )}
+              </>
+            ) : unresolved ? (
               <Note kind="warn">
-                De bron is intussen gewijzigd. Je tekst staat hier nog. Kopieer hem en vergelijk de versies
-                voordat je verdergaat.
+                Verwijder de conflictmarkeringen en controleer de samengevoegde tekst voordat je opslaat.
               </Note>
             ) : problem ? (
               <div className="error" role="alert">
@@ -248,12 +344,29 @@ export function Sources({ p, w }: { p: Project; w: Work }) {
               </p>
             )}
             <div className="actions">
+              {previous && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => {
+                    if (!window.confirm('Huidige bewerking vervangen door je eerdere concept?')) return
+                    setDraft(previous)
+                    setPrevious(undefined)
+                    setProblem('')
+                    setResult(undefined)
+                  }}
+                >
+                  Concept terughalen
+                </button>
+              )}
               <button type="button" onClick={close} disabled={saving}>
                 Annuleren
               </button>
               <button
                 className="primary"
-                disabled={!writable || stale || saving || (!history && !changed && !draft.create)}
+                disabled={
+                  !writable || stale || saving || unresolved || (!history && !changed && !draft.create)
+                }
                 type="submit"
               >
                 <Save size={16} />

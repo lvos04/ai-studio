@@ -38,7 +38,20 @@ export type WebImage = {
   sbom_sha256: string
   template: string
 }
+export type Program = {
+  id: string
+  version: string
+  sha256: string
+  engine_sha256: string
+  data_sha256: string
+}
+export const programName = (id: string) =>
+  id === 'openai' ? 'OpenAI' : id === 'opencode' ? 'OpenCode' : id
 export type Goal = Entry & {
+  duo?: { designer: string; editor: string }
+  design?: { title: string; intro: string; accent: string }
+  editing?: { observation: string; accepted: boolean; draft_sha256: string }
+  extra?: string[]
   build_image?: boolean
   image?: WebImage
   author: string
@@ -76,6 +89,7 @@ export type Goal = Entry & {
 }
 export type Check = { name: string; status: string; detail: string }
 export type Job = Entry & {
+  program?: Program
   last_fault?: string
   goal: string
   parent?: string
@@ -98,6 +112,7 @@ export type Job = Entry & {
   sha?: string
 }
 export type Node = {
+  program?: Program
   native?: string
   id: string
   name: string
@@ -189,6 +204,7 @@ export type StudioEvent = {
   payload: { message: string }
 }
 export type Health = {
+  capacity?: import('./capacity').CapacitySample | null
   schema: number
   storage: number
   events: number
@@ -231,6 +247,7 @@ export type RuntimeReport = {
   snapshot?: { agents: number; issues: number; more: boolean; lab: boolean }
 }
 export type State = {
+  local_programs?: Record<string, Program> | null
   examples?: { id: string; platform: string; file: string; size: number; sha256: string }[] | null
   image_available: boolean
   providers: { id: string; name: string; help: string }[]

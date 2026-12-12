@@ -1,26 +1,14 @@
-import { test, expect, type Page, type Locator } from '@playwright/test'
+import { session, engine } from './scenario'
+import { test, observe } from './contract'
+import { expect, type Page, type Locator } from '@playwright/test'
 import { createHmac, randomBytes, createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { execFileSync } from 'node:child_process'
+import { spawn, type ChildProcess, execFileSync } from 'node:child_process'
 const keten = process.env.KETEN!,
   lab = process.env.LDS_TEST_ROOT!,
   origin = process.env.LDS_ORIGIN!
-const output = join(
-  keten,
-  'logs',
-  process.env.LDS_TEST_INCIDENT === '1'
-    ? 'incident'
-    : process.env.LDS_TEST_APP === '1'
-      ? 'webimage'
-      : process.env.LDS_TEST_CLI === '1'
-        ? 'cli-browser'
-        : process.env.LDS_TEST_IMPORT === '1'
-          ? 'import'
-          : process.env.LDS_TEST_SIGN === '1'
-            ? 'ondertekening'
-            : 'functies',
-)
+const output = join(keten, 'logs', session)
 if (!origin?.startsWith('https://localhost:') || process.env.LDS_LAB !== '1' || !lab)
   throw Error('Alleen een lokale wegwerpproef is toegestaan')
 mkdirSync(output, { recursive: true })
@@ -65,6 +53,7 @@ async function shot(p: Page, id: string) {
   await p.evaluate((y) => window.scrollTo(0, y), scrollY)
 }
 async function boundary(p: Page) {
+  observe(p.context())
   const errors: string[] = []
   p.on('pageerror', () => errors.push('Fout in de webinterface'))
   await p.context().route('**/*', (r) => {
@@ -1903,6 +1892,424 @@ test('Projectgesprek met bron, afbeelding, overdracht en paginering', async ({ p
   )
   safe()
 })
+
+if (process.env.LDS_TEST_OFFLINE === '1') {
+  test('Twee lokale programma’s en een aparte functieproef', async ({ page: p, browser }) => {
+    test.setTimeout(1_250_000)
+    const safe = await boundary(p)
+    await login(p)
+    const naam = 'Parkrondes'
+    await makeProject(p, naam)
+    const pid = p.url().split('/').pop()!
+    await makeRunner(p, 'Parkbouw')
+    const workers: ChildProcess[] = []
+    const ctx = await browser.newContext({ baseURL: origin, ignoreHTTPSErrors: true, locale: 'nl-NL' })
+    const reviewer = await ctx.newPage(),
+      safe2 = await boundary(reviewer)
+    const programma = async (id: string, role: string, label: string) => {
+      await btn(p, 'Worker koppelen').click()
+      const box = dialog(p)
+      await expect(box.locator('[name=program]')).toHaveCount(0)
+      await box.getByLabel('Naam van de worker').fill(label)
+      await box.locator('[name=role]').selectOption(role)
+      await box.locator('[name=program]').selectOption(id)
+      const scope = box.locator('[name=project]')
+      expect(await scope.evaluate((s: HTMLSelectElement) => s.required)).toBe(true)
+      await scope.selectOption(pid)
+      await btn(box, 'Eenmalige code maken').click()
+      await expect(box.locator('.command')).toContainText('ontwerper.py werk --programma ' + id)
+      const dir = join(lab, label)
+      mkdirSync(dir, { mode: 0o700 })
+      const code = join(dir, 'koppelcode')
+      writeFileSync(code, await box.locator('.digest code').innerText(), { mode: 0o600, flag: 'wx' })
+      await btn(box, 'Sluiten').click()
+      const child = spawn(
+        'python3',
+        [
+          'scripts/ontwerper.py',
+          'werk',
+          '--programma',
+          id,
+          '--rol',
+          role,
+          '--url',
+          origin,
+          '--ca',
+          join(lab, 'studio', 'tls.crt'),
+          '--identiteit',
+          join(dir, 'identiteit'),
+          '--code',
+          code,
+        ],
+        {
+          stdio: ['ignore', 'ignore', 'inherit'],
+          env: {
+            PATH: process.env.PATH,
+            HOME: dir,
+            TMPDIR: dir,
+            PYTHONDONTWRITEBYTECODE: '1',
+            LDS_EXEC_OPENAI: process.env.LDS_EXEC_OPENAI,
+            LDS_EXEC_OPENCODE: process.env.LDS_EXEC_OPENCODE,
+            LDS_ENGINE_DIR: process.env.LDS_ENGINE_DIR,
+            LDS_MATERIAAL: process.env.LDS_MATERIAAL,
+          },
+        },
+      )
+      workers.push(child)
+      await expect(resource(p, label)).toContainText('Beschikbaar', { timeout: 35000 })
+      await expect(resource(p, label)).toContainText('offline')
+      expect(child.exitCode).toBeNull()
+    }
+    const local: any[] = []
+    const eis = 'De teller verhoogt per klik met één.'
+    const taak = 'Maak een blauwe teller voor rondjes hardlopen in het park. De app heet Parkrondes.'
+    try {
+      await check(
+        'F79',
+        'Twee werkers met eigen programma, rol en project koppelen via de browser',
+        async () => {
+          await programma('opencode', 'maker', 'Tekstvoorstel')
+          await openProject(p, naam)
+          await p.getByText('Grenzen en eisen').click()
+          await expect(p.getByLabel('Tekst en kleur').locator('option')).toHaveCount(1)
+          await nav(p, 'Runners')
+          await programma('openai', 'audit', 'Eindredactie')
+          await shot(p, '79-gekoppeld')
+          await nav(p, 'Instellingen')
+          await btn(p, 'Lezer toevoegen').click()
+          const box = dialog(p),
+            pass = randomBytes(26).toString('hex')
+          await box.locator('[name=project]').selectOption(pid)
+          await box.locator('[name=role]').selectOption('reviewer')
+          await box.locator('[name=login]').fill('parklezer')
+          await box.locator('[name=password]').fill(pass)
+          await btn(box, 'Beoordelaar aanmaken').click()
+          await expect(resource(p, 'parklezer')).toContainText('Beoordelaar')
+          await login(reviewer, 'parklezer', pass)
+          await openProject(reviewer, naam)
+        },
+      )
+      const job = p.locator('.pipeline').first()
+      await check(
+        'F80',
+        'Lokale programma’s starten met nul betaalruimte en dezelfde opdracht laten tegenlezen',
+        async () => {
+          await openProject(p, naam)
+          await p.getByText('Grenzen en eisen').click()
+          await p.getByLabel('Maximale taakpogingen').fill('5')
+          await p.getByLabel('Tekst en kleur').selectOption('opencode')
+          await expect(p.getByLabel('Afzonderlijke functieproef verplicht')).toBeChecked()
+          await expect(p.getByLabel('Afzonderlijke functieproef verplicht')).toBeDisabled()
+          await expect(p.getByLabel('Extra bronadvies aanvragen')).toBeDisabled()
+          await expect(p.getByLabel('Maximale taakpogingen')).toHaveValue('7')
+          await p
+            .locator('input[accept*=".md"]')
+            .setInputFiles({ name: 'eis.md', mimeType: 'text/markdown', buffer: Buffer.from(eis) })
+          await btn(p, 'Eis toevoegen').click()
+          await start(p, 'teller', taak)
+          await expect(job).toContainText('Tekst en kleur ontwerpen')
+          await expect(job).toContainText('Ontwerp tegenlezen')
+          const status = job.locator('.sectionTop .badge').first()
+          await expect(job.locator('.localResult h3')).toBeVisible({ timeout: 560000 })
+          await shot(p, '80-voorstel')
+          await expect(status).toHaveText(/Functieproef nodig|Mislukt|Geblokkeerd/, { timeout: 590000 })
+          await expect(status).toHaveText('Functieproef nodig')
+          await expect(job).toContainText('7 van 7 stappen')
+          await expect(job).toContainText('7 / 7 pogingen')
+          await expect(btn(p, 'Beoordelen')).toHaveCount(0)
+          for (const [idx, dienst] of ['opencode', 'openai'].entries()) {
+            const item = job.locator('.job').nth(idx)
+            await item.locator('summary').click()
+            const begin = p.waitForEvent('download')
+            await item.getByRole('link', { name: 'Controlebewijs' }).click()
+            const bewijs = readFileSync((await (await begin).path())!)
+            const meet = JSON.parse(bewijs.toString())
+            expect(meet.billing).toBe('offline')
+            expect(meet.network).toBe('loopback')
+            expect(meet.project).toBe(pid)
+            expect(meet.result.program.id).toBe(dienst)
+            expect(meet.result.duration_ms).toBeGreaterThan(0)
+            expect(meet.checks[0].status).toBe('PASS')
+            const sha = createHash('sha256').update(bewijs).digest('hex')
+            local.push({ meet, sha })
+            writeFileSync(join(output, 'meting-' + idx + '.json'), bewijs)
+            await item.locator('summary').click()
+          }
+          expect(local[0].meet.worker).not.toBe(local[1].meet.worker)
+          expect(local[0].meet.commit).toBe(local[1].meet.commit)
+          expect(local[0].meet.result.program.sha256).not.toBe(local[1].meet.result.program.sha256)
+          expect(local[1].meet.result.editing.accepted).toBe(true)
+          expect(local[1].meet.result.editing.observation).toBe('Titel past · Inleiding past · Kleur past')
+          expect(local[0].meet.result.design.title.toLowerCase()).toContain('parkrondes')
+          expect(local[0].meet.result.design.accent).toBe('blauw')
+          await shot(p, '80-tegengelezen')
+        },
+      )
+      await check(
+        'F81',
+        'Titel, kleur en tekst van het echte ontwerp in de preview toetsen en de teller bedienen',
+        async () => {
+          await btn(reviewer, 'Bekijk preview').click()
+          const frame = reviewer.frameLocator('iframe'),
+            design = local[0].meet.result.design
+          await expect(frame.locator('h1')).toHaveText(design.title)
+          await expect(frame.locator('main p')).toHaveText(design.intro)
+          const button = frame.getByRole('button', { name: 'Verhoog' })
+          const kleur = {
+            blauw: 'rgb(29, 81, 160)',
+            groen: 'rgb(20, 102, 82)',
+            paars: 'rgb(99, 58, 147)',
+          } as const
+          await expect(button).toHaveCSS('background-color', kleur[design.accent as keyof typeof kleur])
+          await expect(frame.locator('output')).toHaveText('0')
+          await button.click()
+          await expect(frame.locator('output')).toHaveText('1')
+          await shot(reviewer, '81-preview')
+          await btn(reviewer, 'Toets E1').click()
+          const box = dialog(reviewer)
+          await box
+            .getByLabel('Uitgevoerde proef')
+            .fill('Bekijk het gekozen ontwerp en verhoog de teller één keer.')
+          await box
+            .getByLabel('Waarneming')
+            .fill('De tekst en kleur komen overeen met het voorstel. Van nul naar één na de klik.')
+          await box.locator('[name=verdict]').selectOption('ACCEPTED')
+          await btn(box, 'Oordeel vastleggen').click()
+          await expect(box).toHaveCount(0)
+          await expect(job.locator('.sectionTop .badge').first()).toHaveText('Akkoord nodig')
+        },
+      )
+      await check(
+        'F82',
+        'Uitgiftebewijs koppelen aan beide onveranderde resultaten en de functionele controle',
+        async () => {
+          await btn(p, 'Beoordelen').click()
+          const box = dialog(p)
+          await box.locator('[name=reason]').fill('Tekstcontrole en onafhankelijke functieproef bekeken.')
+          for (const c of await box.getByRole('checkbox').all()) await c.check()
+          await btn(box, 'Proefversie vrijgeven').click()
+          await head(p, 'Uitgaven')
+          const bytes = await download(p, 'Uitgiftebewijs')
+          const dossier = JSON.parse(bytes.toString())
+          expect(dossier.traceability[0].functional).toBe('ACCEPTED')
+          expect(dossier.traceability[0].text).toBe(eis)
+          expect(dossier.design).toEqual(local[0].meet.result.design)
+          expect(dossier.editing).toEqual(local[1].meet.result.editing)
+          expect(dossier.local_programs).toHaveLength(2)
+          for (const [i, d] of dossier.local_programs.entries()) {
+            expect(d.hash).toBe(local[i].sha)
+            expect(d.worker).toBe(local[i].meet.worker)
+            expect(d.program).toEqual(local[i].meet.result.program)
+            expect(d.commit).toBe(local[i].meet.commit)
+          }
+          writeFileSync(join(output, 'uitgiftebewijs.json'), bytes)
+          await shot(p, '82-uitgave')
+        },
+      )
+      await check(
+        'F83',
+        'Toewijzingen per offlineprogramma vergelijken met de uitvoerbewijzen',
+        async () => {
+          await nav(p, 'Integraties')
+          const section = p.locator('.usagePanel')
+          await section.getByLabel('Gebruik per project').selectOption(pid)
+          await expect(section.locator('.facts b')).toHaveText(['7', '7', '0', /0,00/])
+          await expect(section.locator('.usage-rows .resource')).toHaveCount(5)
+          const cijfers = JSON.parse((await download(p, 'Alle metingen')).toString())
+          for (const row of local) {
+            const prog = row.meet.result.program
+            const toewijzing = cijfers.entries.filter((r: any) => r.program === prog.id)
+            expect(toewijzing).toHaveLength(1)
+            expect(toewijzing[0]).toMatchObject({
+              project: pid,
+              program_version: prog.version,
+              program_sha256: prog.sha256,
+              jobs: 1,
+              assignments: 1,
+            })
+            await expect(section).toContainText(prog.sha256.slice(0, 12))
+          }
+          expect(cijfers.cost_cents).toBe(0)
+          expect(cijfers.allowed_paid_cents).toBe(0)
+          await p.setViewportSize({ width: 390, height: 844 })
+          await noOverflow(p)
+          await section.screenshot({ path: join(output, '83-programmas.png') })
+        },
+      )
+      safe2()
+      safe()
+    } finally {
+      await Promise.all(
+        workers.map(
+          (child) =>
+            new Promise<void>((resolve) => {
+              if (child.exitCode !== null || child.signalCode !== null) {
+                resolve()
+                return
+              }
+              child.once('close', () => resolve())
+              child.kill('SIGTERM')
+            }),
+        ),
+      )
+      await ctx.close()
+    }
+  })
+}
+
+test('Versies combineren na gelijktijdige bewerking', async ({ page: p, context }) => {
+  const safe = await boundary(p)
+  await login(p)
+  const name = 'Redactiebord'
+  const tekst = 'Welkom\nDeel je ideeën\nProgramma\nPraktisch\nTot ziens\n'
+  await makeProject(
+    p,
+    name,
+    'web',
+    zip({ 'index.html': '<title>Agenda</title><h1>Agenda</h1>', 'programma.txt': tekst }),
+  )
+  const pid = p.url().split('/').pop()!
+  const b = await context.newPage()
+  const file = async (q: Page) => {
+    await btn(q, 'Broncode').click()
+    await btn(q, 'programma.txt').click()
+    await expect(q.locator('.viewer pre')).toHaveText(tekst)
+  }
+  const input = (q: Page) => dialog(q).getByLabel('Bestandsinhoud')
+  const edit = async (q: Page, body: string) => {
+    await btn(q, 'Bewerken').click()
+    await input(q).fill(body)
+  }
+  const save = async (q: Page) => {
+    await btn(dialog(q), 'Versie opslaan').click()
+    await expect(dialog(q)).toHaveCount(0)
+    await expect(q.getByText('Gesynchroniseerd', { exact: true }).first()).toBeVisible()
+    await expect(btn(q, 'Bewerken')).toBeVisible()
+  }
+  try {
+    await b.goto(p.url())
+    await head(b, name)
+    await file(p)
+    await file(b)
+    const eerste = tekst.replace('Welkom', 'Goedemiddag')
+    const tweede = tekst.replace('Tot ziens', 'Bedankt voor je komst')
+    const samen = eerste.replace('Tot ziens', 'Bedankt voor je komst')
+    await check(
+      'F84',
+      'Niet-overlappende regels uit twee tabbladen combineren zonder tussentijds op te slaan',
+      async () => {
+        await edit(p, eerste)
+        await edit(b, tweede)
+        await save(p)
+        await btn(b, 'Versies vergelijken').click()
+        await expect(b.locator('.comparison')).toContainText('Geen conflicten')
+        await b.getByText('Huidige versie bekijken').click()
+        await expect(b.locator('.comparison details pre')).toHaveText(eerste)
+        await expect(b.locator('.comparison > pre')).toHaveText(samen)
+        await btn(b, 'Voorstel in editor zetten').click()
+        await expect(input(b)).toHaveValue(samen)
+        await expect(p.locator('.viewer pre')).toHaveText(eerste)
+        b.once('dialog', (d) => d.accept())
+        await btn(b, 'Concept terughalen').click()
+        await expect(input(b)).toHaveValue(tweede)
+        await btn(b, 'Versies vergelijken').click()
+        await btn(b, 'Voorstel in editor zetten').click()
+        await save(b)
+        await expect(p.locator('.viewer pre')).toHaveText(samen)
+        await expect(b.locator('.viewer pre')).toHaveText(samen)
+      },
+    )
+    await check(
+      'F85',
+      'Twee wijzigingen aan dezelfde regel markeren, oplossen en met nieuwe Git-versie bewaren',
+      async () => {
+        await edit(p, samen.replace('Goedemiddag', 'Dag beste gast'))
+        await edit(b, samen.replace('Goedemiddag', 'Beste bezoeker'))
+        await save(p)
+        await btn(b, 'Versies vergelijken').click()
+        await expect(b.locator('.comparison')).toContainText('Eén conflict')
+        await b.locator('.comparison').screenshot({ path: join(output, '85-vergelijking.png') })
+        await btn(b, 'Voorstel in editor zetten').click()
+        const conflict = await input(b).inputValue()
+        for (const voorwaarde of [
+          '<<<<<<< Mijn concept',
+          'Beste bezoeker',
+          '||||||| Oorspronkelijk',
+          'Goedemiddag',
+          'Dag beste gast',
+          '>>>>>>> Huidige versie',
+        ])
+          expect(conflict).toContain(voorwaarde)
+        await expect(btn(b, 'Versie opslaan')).toBeDisabled()
+        await expect(dialog(b)).toContainText('Verwijder de conflictmarkeringen')
+        await input(b).fill(samen.replace('Goedemiddag', 'Goedemiddag beste bezoeker'))
+        await save(b)
+        await expect(p.locator('.viewer pre')).toContainText('Goedemiddag beste bezoeker')
+        const data = await (await b.request.get('/v1/projects/' + pid + '/source')).json()
+        expect(data.files['programma.txt']).toBe(samen.replace('Goedemiddag', 'Goedemiddag beste bezoeker'))
+        const report = JSON.parse((await download(b, 'Rapport')).toString())
+        expect(report.studio.projects[pid].versions.length).toBe(5)
+        expect(JSON.stringify(report)).not.toContain('<<<<<<<')
+      },
+    )
+  } finally {
+    await b.close()
+  }
+  safe()
+})
+
+if (process.env.LDS_TEST_BROWSER)
+  test('Browsercontrole op tablet en smal scherm', async ({ page: p, browser }) => {
+    const safe = await boundary(p)
+    const id = { chromium: 'F86', firefox: 'F87', webkit: 'F88' }[engine]
+    await check(
+      id,
+      'Gebruikersroute van project en preview tot goedkeuring en download in ' + engine,
+      async () => {
+        expect(browser.browserType().name()).toBe(engine)
+        console.log('Browser', engine, 'versie', browser.version())
+        await login(p)
+        const project = 'Buurtagenda'
+        await makeProject(p, project)
+        await makeRunner(p, 'Buurtbouw')
+        await openProject(p, project)
+        await p.setViewportSize({ width: 820, height: 1180 })
+        await noOverflow(p)
+        await start(p, 'taken', 'Welke klussen wil je deze week doen?')
+        await expect(btn(p, 'Beoordelen')).toBeVisible({ timeout: 50000 })
+        await btn(p, 'Bekijk preview').click()
+        const frame = p.frameLocator('iframe'),
+          field = frame.getByLabel('Nieuwe taak')
+        await field.fill('Wandeling organiseren')
+        await field.press('Enter')
+        await frame.getByRole('button', { name: 'Afronden' }).click()
+        await expect(frame.locator('li')).toHaveCount(0)
+        await field.fill('Stoelen klaarzetten')
+        await frame.getByRole('button', { name: 'Voeg toe' }).click()
+        await expect(frame.locator('li')).toContainText('Stoelen klaarzetten')
+        await noOverflow(p)
+        await shot(p, id + '-tablet')
+        await p.setViewportSize({ width: 360, height: 800 })
+        await noOverflow(p)
+        await btn(p, 'Beoordelen').click()
+        const box = dialog(p)
+        await box.locator('[name=reason]').fill('Toevoegen en afronden met toetsenbord en knop uitgevoerd.')
+        for (const c of await box.getByRole('checkbox').all()) await c.check()
+        await btn(box, 'Proefversie vrijgeven').click()
+        await head(p, 'Uitgaven')
+        await noOverflow(p)
+        const bytes = await download(p, 'Webpakket')
+        const proof = JSON.parse((await download(p, 'Uitgiftebewijs')).toString())
+        expect(createHash('sha256').update(bytes).digest('hex')).toBe(proof.digest)
+        await expect(p.getByText('Tag en alle drie bestanden teruggelezen')).toBeVisible()
+        await shot(p, id + '-uitgave')
+        await btn(p, 'Menu openen').click()
+        await btn(p, 'Afmelden').click()
+        await head(p, 'Welkom terug')
+        safe()
+      },
+    )
+  })
 
 test('Afgewezen code, tweede factor en noodstop', async ({ page: p }) => {
   const safe = await boundary(p)

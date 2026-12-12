@@ -44,6 +44,7 @@ import {
   href,
   label,
   short,
+  programName,
   type Goal,
   type Job,
   type Project,
@@ -615,7 +616,24 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
     [limit, setLimit] = useState(16),
     [advice, setAdvice] = useState(false),
     [buildImage, setBuildImage] = useState(false),
-    [manual, setManual] = useState(false)
+    [manual, setManual] = useState(false),
+    [designer, setDesigner] = useState('')
+  const profiles = Object.values(w.state.local_programs || {})
+  const members = Object.values(w.state.studio.nodes).filter(
+    (n) => n.project === p.id && n.state === 'READY' && n.program,
+  )
+  const pairs = profiles.flatMap((a) =>
+    profiles
+      .filter(
+        (b) =>
+          a.id !== b.id &&
+          members.some((n) => n.role === 'maker' && n.program?.id === a.id) &&
+          members.some((n) => n.role === 'audit' && n.program?.id === b.id),
+      )
+      .map((b) => ({ designer: a.id, editor: b.id })),
+  )
+  const duo = pairs.find((d) => d.designer === designer)
+  const localAvailable = !!profiles.length && p.target === 'web' && p.source === 'nieuw'
   const target = w.state.targets.find((t) => t.id === p.target)
   const activeRunner = Object.values(w.state.studio.runners).some(
     (r) => r.project === p.id && ['READY', 'BUSY', 'VERIFYING'].includes(r.state),
@@ -629,7 +647,8 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
         goal: prompt,
         recipe,
         requirements: reqs,
-        require_review: manual,
+        require_review: manual || !!duo,
+        duo,
         build_image: buildImage,
         advice,
         minutes,
@@ -696,7 +715,11 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
         <div className="spacer" />
         <Submit
           disabled={
-            !prompt.trim() || pending || w.state.studio.stopped || ['BLOCKED', 'DIVERGED'].includes(p.git)
+            !prompt.trim() ||
+            (!!designer && !duo) ||
+            pending ||
+            w.state.studio.stopped ||
+            ['BLOCKED', 'DIVERGED'].includes(p.git)
           }
           busy={w.busy}
         >
@@ -706,7 +729,9 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
       </div>
       <p className="fine">
         {p.source === 'nieuw'
-          ? 'Het gekozen recept bepaalt de functies. De opdracht wordt de beschrijving in de webapp.'
+          ? duo
+            ? 'Het recept bepaalt de functies. De lokale programma’s verzorgen de tekst en accentkleur.'
+            : 'Het gekozen recept bepaalt de functies. De opdracht wordt de beschrijving in de webapp.'
           : 'De bron blijft ongewijzigd. De bouw neemt alleen statische webbestanden op.'}
       </p>
       <details>
@@ -731,14 +756,56 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
               type="number"
               value={limit}
               onChange={(e) => setLimit(Number(e.target.value))}
-              min={advice ? 7 : 5}
+              min={advice || designer ? 7 : 5}
               max={64}
             />
           </label>
         </div>
+        {localAvailable && (
+          <>
+            <label>
+              Tekst en kleur
+              <select
+                aria-label="Tekst en kleur"
+                value={designer}
+                onChange={(e) => {
+                  setDesigner(e.target.value)
+                  if (e.target.value) {
+                    setAdvice(false)
+                    setLimit(Math.max(7, limit))
+                  }
+                }}
+              >
+                <option value="">Standaardrecept</option>
+                {designer && !duo && (
+                  <option value={designer} disabled>
+                    Worker niet beschikbaar
+                  </option>
+                )}
+                {pairs.map((pr) => (
+                  <option key={pr.designer} value={pr.designer}>
+                    {programName(pr.designer)} ontwerpt · {programName(pr.editor)} leest tegen
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="fine">
+              {!pairs.length || (designer && !duo)
+                ? 'Koppel voor lokale redactie twee verschillende programma’s aan dit project met de rollen Ontwerper en Controleur.'
+                : duo
+                  ? 'Beide programma’s verwerken de opdracht en eisen offline. Alleen de tegenlezer ontvangt het ontwerp. Een projectbeoordelaar toetst de functies.'
+                  : 'Kies optioneel twee offlineprogramma’s voor een ontwerp en een controle.'}
+            </p>
+          </>
+        )}
         {target?.id === 'web' && (
           <label className="tick">
-            <input type="checkbox" checked={advice} onChange={(e) => setAdvice(e.target.checked)} />
+            <input
+              type="checkbox"
+              disabled={!!designer}
+              checked={advice}
+              onChange={(e) => setAdvice(e.target.checked)}
+            />
             <span>Extra bronadvies aanvragen</span>
           </label>
         )}
@@ -761,10 +828,15 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
           </p>
         )}
         <label className="tick">
-          <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} />
+          <input
+            type="checkbox"
+            disabled={!!designer}
+            checked={!!designer || manual}
+            onChange={(e) => setManual(e.target.checked)}
+          />
           <span>Afzonderlijke functieproef verplicht</span>
         </label>
-        {manual && (
+        {(manual || designer) && (
           <p className="fine">
             Voeg in Instellingen een projectbeoordelaar toe. Deze toetst elke eis vóór de uitgifte.
           </p>
@@ -797,6 +869,7 @@ function JobDetail({ j }: { j: Job }) {
           <small>
             {j.parent && 'Deeltaak · '}
             {label(j.role)}
+            {j.program && ' · ' + programName(j.program.id) + ' ' + j.program.version + ' offline'}
             {j.attempts > 0 ? ' · poging ' + j.attempts : ''}
           </small>
         </span>
@@ -839,12 +912,12 @@ function JobDetail({ j }: { j: Job }) {
 }
 function Pipeline({ w, g, review }: { w: Work; g: Goal; review?: () => void }) {
   const s = w.state.studio
-  const jobs = (g.plan ?? []).map((id) => s.jobs[id])
+  const jobs = [...(g.extra ?? []), ...(g.plan ?? [])].map((id) => s.jobs[id])
   function withAdvice(j: Job): Job[] {
     return [
       j,
       ...Object.values(s.jobs)
-        .filter((c) => c.parent === j.id && c.goal === g.id && c.depth === j.depth + 1)
+        .filter((c) => !c.program && c.parent === j.id && c.goal === g.id && c.depth === j.depth + 1)
         .flatMap(withAdvice),
     ]
   }
@@ -857,7 +930,11 @@ function Pipeline({ w, g, review }: { w: Work; g: Goal; review?: () => void }) {
     current &&
     current.state === 'QUEUED' &&
     !Object.values(s.nodes).some(
-      (n) => n.role === current.role && n.state === 'READY' && (!n.project || n.project === g.project),
+      (n) =>
+        n.role === current.role &&
+        n.program?.id === current.program?.id &&
+        n.state === 'READY' &&
+        (!n.project || n.project === g.project),
     )
   return (
     <Panel className="pipeline">
@@ -881,6 +958,18 @@ function Pipeline({ w, g, review }: { w: Work; g: Goal; review?: () => void }) {
         </div>
       </div>
       {g.build_image && <div className="imageInfo">Inclusief Linux-image · amd64</div>}
+      {g.design && (
+        <div className="localResult">
+          <small>Ontwerp · {g.design.accent}</small>
+          <h3>{g.design.title}</h3>
+          <p>{g.design.intro}</p>
+          {g.editing && (
+            <p>
+              <b>{g.editing.accepted ? 'Tegengelezen' : 'Afgewezen'}</b> · {g.editing.observation}
+            </p>
+          )}
+        </div>
+      )}
       <Requirements w={w} g={g} />
       <div className="pipeSteps">
         {jobs

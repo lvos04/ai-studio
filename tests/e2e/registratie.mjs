@@ -63,7 +63,18 @@ try {
     locale: 'nl-NL',
   })
   await page.route('**/*', (r) => (new URL(r.request().url()).origin === origin ? r.continue() : r.abort()))
-  await page.goto(origin)
+  // Voer alleen de eerste leesactie opnieuw uit bij een afgebroken TLS-doorvoer.
+  for (let i = 1; i <= 3; i++) {
+    try {
+      const reply = await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 8500 })
+      if (reply?.status() !== 200) throw Error('Onverwachte HTTP-status')
+      break
+    } catch (error) {
+      const type = String(error).match(/net::[A-Z_]+|Timeout/)?.[0]
+      process.stderr.write('Eerste navigatie ' + i + ' ' + (type || 'geen antwoord') + '\n')
+      if (i === 3 || !type) throw error
+    }
+  }
   await page.locator('[name=login]').fill(login)
   await page.locator('[name=password]').fill(password)
   await page.getByRole('button', { name: 'Aanmelden', exact: true }).click()
@@ -93,6 +104,18 @@ try {
   await expect(runner).toContainText(/Proef #\d+/)
   await expect(runner).toContainText(/Beschikbaar|Bezig/, { timeout: 16000 })
   await save('12-forgejo-resultaat')
+  await page.getByRole('link', { name: 'Instellingen', exact: true }).click()
+  const capacity = page.locator('.capacityPanel')
+  await expect(capacity).toContainText('Extern gezondheidssignaal · Niet gekoppeld')
+  await expect(capacity).toContainText('1,5 vCPU')
+  await expect(capacity).toContainText('1.024 MiB')
+  await expect(capacity).toContainText('Taken toegestaan')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await capacity.scrollIntoViewIfNeeded()
+  if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth))
+    throw Error('Beheercontainer valt buiten scherm')
+  await capacity.screenshot({ path: join(process.env.KETEN, 'logs', 'beelden', '13-capaciteit.png') })
+  await page.setViewportSize({ width: 1380, height: 940 })
   await page.getByRole('button', { name: 'Afmelden' }).click()
   await expect(page.getByRole('heading', { name: 'Welkom terug' })).toBeVisible()
   process.stdout.write(JSON.stringify({ id }))

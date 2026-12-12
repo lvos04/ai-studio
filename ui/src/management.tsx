@@ -1,4 +1,5 @@
 import { UsagePanel } from './usage'
+import { CapacityPanel } from './capacity'
 import { RuntimeChecks } from './runtimes'
 import { StageDecision } from './staging'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -19,7 +20,7 @@ import {
   Unplug,
   UserRoundPlus,
 } from 'lucide-react'
-import { api, fmt, label, type Actor, type Dialog, type Runner, type Work } from './model'
+import { api, fmt, label, programName, type Actor, type Dialog, type Runner, type Work } from './model'
 import { Badge, Commit, CopyText, Empty, Header, Modal, Note, Panel, Submit } from './common'
 type Props = { w: Work }
 type FormProps = Props & { close: () => void; error: string; id: string }
@@ -197,13 +198,21 @@ function New({ w, close, error }: FormProps) {
   )
 }
 function Invite({ w, close, error, id }: FormProps) {
-  const [result, setResult] = useState<{ code: string; expires: string; role: string } | null>(null)
+  const [result, setResult] = useState<{
+    code: string
+    expires: string
+    role: string
+    program: string
+  } | null>(null)
+  const [role, setRole] = useState('ci'),
+    [program, setProgram] = useState('')
+  const profiles = Object.values(w.state.local_programs || {})
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const data = Object.fromEntries(new FormData(e.currentTarget))
     await w.act(async () => {
       const r = await api<{ code: string; expires: string }>('workers/invite', data)
-      setResult({ ...r, role: String(data.role) })
+      setResult({ ...r, role, program })
     })
   }
   return (
@@ -227,8 +236,17 @@ function Invite({ w, close, error, id }: FormProps) {
             <p>Vervang het adres en controleer het certificaat eerst via een onafhankelijk kanaal.</p>
           </div>
           <pre className="command">
-            lds-worker -role {result.role} -url {location.origin} -ca tls.crt -state identiteit -code-file
-            koppelcode
+            {result.program ? (
+              <>
+                python3 scripts/ontwerper.py werk --programma {result.program} --rol {result.role} --url{' '}
+                {location.origin} --ca tls.crt --identiteit identiteit --code koppelcode
+              </>
+            ) : (
+              <>
+                lds-worker -role {result.role} -url {location.origin} -ca tls.crt -state identiteit
+                -code-file koppelcode
+              </>
+            )}
           </pre>
           <button className="primary" onClick={close}>
             Sluiten
@@ -242,21 +260,53 @@ function Invite({ w, close, error, id }: FormProps) {
           </label>
           <label>
             Rol
-            <select name="role">
+            <select
+              name="role"
+              value={role}
+              onChange={(e) => {
+                setRole(e.target.value)
+                setProgram('')
+              }}
+            >
               <option value="ci">Bouw en verificatie</option>
               <option value="maker">Ontwerp en implementatie</option>
               <option value="audit">Regelcontrole</option>
             </select>
           </label>
+          {role !== 'ci' && profiles.length > 0 && (
+            <label>
+              Programma
+              <select name="program" value={program} onChange={(e) => setProgram(e.target.value)}>
+                <option value="">Standaardworker</option>
+                {profiles.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {programName(item.id)} · {item.version} · offline
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label>
             Toegang
-            <select name="project" defaultValue={id}>
-              <option value="">Alle eigen projecten</option>
-              <Options w={w} />
+            <select key={program} required={!!program} name="project" defaultValue={id}>
+              <option value="">{program ? 'Kies één webproject' : 'Alle eigen projecten'}</option>
+              {program ? (
+                Object.values(w.state.studio.projects)
+                  .filter((p) => p.target === 'web' && p.source === 'nieuw')
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))
+              ) : (
+                <Options w={w} />
+              )}
             </select>
           </label>
           <Note>
-            Maak de koppeling op een voorbereide worker. De studio krijgt geen toegang tot hostbeheer.
+            {program
+              ? 'Deze worker krijgt per taak alleen de opdracht, eisen en eventueel een tekstvoorstel. Bereid het gekozen offlineprogramma voor volgens de providerhandleiding.'
+              : 'Maak de koppeling op een voorbereide worker. De studio krijgt geen toegang tot hostbeheer.'}
           </Note>
           <ErrorText error={error} />
           <Submit busy={w.busy}>Eenmalige code maken</Submit>
@@ -832,7 +882,10 @@ export function Runners({ w }: Props) {
                   <Badge state={n.state} />
                 </div>
                 <small>
-                  {label(n.role)} · {n.project ? s.projects[n.project]?.name : 'Eigen projecten'}
+                  {label(n.role)}
+                  {n.program &&
+                    ' · ' + programName(n.program.id) + ' ' + n.program.version + ' offline'} ·{' '}
+                  {n.project ? s.projects[n.project]?.name : 'Eigen projecten'}
                 </small>
                 <small>
                   Heartbeat {fmt(n.last_seen)}
@@ -924,7 +977,9 @@ export function Integrations({ w }: Props) {
     ],
     [
       'Lokale recepten',
-      Object.values(w.state.studio.nodes).some((n) => n.role === 'maker' && n.state === 'READY')
+      Object.values(w.state.studio.nodes).some(
+        (n) => !n.program && n.role === 'maker' && n.state === 'READY',
+      )
         ? 'READY'
         : 'OFFLINE',
       'Takenlijst, teller en informatiepagina. Geen externe modelaanroep.',
@@ -968,6 +1023,39 @@ export function Integrations({ w }: Props) {
           </Panel>
         ))}
       </div>
+      {w.owner && Object.values(w.state.local_programs || {}).length > 0 && (
+        <div className="gapTop">
+          <Panel title="Lokale tekstprogramma’s">
+            {Object.values(w.state.local_programs || {}).map((program) => {
+              const nodes = Object.values(w.state.studio.nodes).filter(
+                (n) => n.program?.sha256 === program.sha256 && n.state === 'READY',
+              )
+              return (
+                <div key={program.id} className="resource">
+                  <div className="pair">
+                    <b>
+                      {programName(program.id)} {program.version}
+                    </b>
+                    <Badge state={nodes.length ? 'READY' : 'OFFLINE'} />
+                  </div>
+                  <small>
+                    Toegestaan programma · <code>{program.sha256.slice(0, 12)}</code>
+                  </small>
+                  {nodes.map((n) => (
+                    <small key={n.id}>
+                      {label(n.role)} · {w.state.studio.projects[n.project || '']?.name} · {n.name}
+                    </small>
+                  ))}
+                </div>
+              )
+            })}
+            <p className="usage-help">
+              Elke worker krijgt één rol in één webproject. De programma’s gebruiken een lokale rekendienst
+              zonder extern account en kunnen dezelfde bron gebruiken.
+            </p>
+          </Panel>
+        </div>
+      )}
       {w.owner && <UsagePanel w={w} />}
       {w.owner && <RuntimeChecks w={w} />}
       <div className="gapTop">
@@ -1147,6 +1235,7 @@ export function Preferences({ w }: Props) {
               )}
             </div>
           </Panel>
+          {h?.capacity && <CapacityPanel sample={h.capacity} />}
           <Note>
             Back-ups en herstel gebeuren buiten de websessie. Gebruik het herstelprotocol van de installatie
             en controleer de hashes vóór hervatting.

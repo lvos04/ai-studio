@@ -2778,3 +2778,65 @@ dialog:has(.sourceEdit) {
     font-size: 12px;
   }
 }
+
+.compose details .twocol + label:not(.tick) {
+  margin-top: 14px;
+}
+.compose details label:not(.tick) + .fine {
+  margin-top: 6px;
+}
+.localResult {
+  margin: 0 20px 16px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+.localResult small {
+  color: var(--green);
+  font-weight: 650;
+}
+.localResult h3 {
+  margin: 4px 0;
+}
+.localResult p + p {
+  padding-top: 10px;
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.comparison {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  padding: 14px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.comparison pre {
+  padding: 10px 12px;
+  font:
+    13px/1.6 Mono,
+    monospace;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 240px;
+  overflow: auto;
+  background: var(--white);
+  border-left: 3px solid var(--green);
+}
+.comparison summary {
+  cursor: pointer;
+  color: var(--green);
+}
+.sourceEdit:has(.comparison) textarea {
+  height: 155px;
+}
+.sourceEdit strong {
+  overflow-wrap: anywhere;
+}
+.sourceEdit .actions {
+  flex-wrap: wrap;
+}
