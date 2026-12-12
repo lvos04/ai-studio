@@ -19,6 +19,7 @@ import (
 	"studio.local/lds/internal/attest"
 	"studio.local/lds/internal/broker"
 	"studio.local/lds/internal/contract"
+	"studio.local/lds/internal/runtimecheck"
 )
 
 type bucket struct {
@@ -347,7 +348,7 @@ func slicesIdempotent(path string) bool {
 		return true
 	}
 	switch path {
-	case "projects/import", "goals", "builds", "runners/provision", "reviews", "issues", "releases", "deployments/request", "deployments":
+	case "runtime-checks", "projects/import", "goals", "builds", "runners/provision", "reviews", "issues", "releases", "deployments/request", "deployments":
 		return true
 	}
 	return false
@@ -406,6 +407,12 @@ func (a *API) command(m *change, path string, b []byte, u session) (Result, erro
 			return nil, err
 		}
 		return m.Deploy(v)
+	case "runtime-checks":
+		var v runtimecheck.Report
+		if err := strict(b, &v); err != nil {
+			return nil, err
+		}
+		return m.rememberCheck(v)
 	case "capacity":
 		var v contract.Capacity
 		if e := strict(b, &v); e != nil {
@@ -443,6 +450,15 @@ func (a *API) command(m *change, path string, b []byte, u session) (Result, erro
 		return nil, missing
 	}
 	switch p[0] + "/" + p[2] {
+	case "runtime-checks/remove":
+		var v struct {
+			Confirm string `json:"confirm"`
+			Digest  string `json:"digest"`
+		}
+		if err := strict(b, &v); err != nil {
+			return nil, err
+		}
+		return m.removeCheck(p[1], v.Confirm, v.Digest)
 	case "releases/signature":
 		var v attest.Document
 		if err := strict(b, &v); err != nil {

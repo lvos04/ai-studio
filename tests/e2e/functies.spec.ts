@@ -9,11 +9,13 @@ const keten = process.env.KETEN!,
 const output = join(
   keten,
   'logs',
-  process.env.LDS_TEST_IMPORT === '1'
-    ? 'import'
-    : process.env.LDS_TEST_SIGN === '1'
-      ? 'ondertekening'
-      : 'functies',
+  process.env.LDS_TEST_CLI === '1'
+    ? 'cli-browser'
+    : process.env.LDS_TEST_IMPORT === '1'
+      ? 'import'
+      : process.env.LDS_TEST_SIGN === '1'
+        ? 'ondertekening'
+        : 'functies',
 )
 if (!origin?.startsWith('https://localhost:') || process.env.LDS_LAB !== '1' || !lab)
   throw Error('Alleen een lokale wegwerpproef is toegestaan')
@@ -1357,6 +1359,127 @@ test('Afgeschermde delegatie met een echte deeltaak', async ({ page: p }) => {
   )
   safe()
 })
+
+if (process.env.LDS_TEST_CLI === '1')
+  test('Programmacontroles uit geïsoleerde processen', async ({ page: p, context }) => {
+    const safe = await boundary(p)
+    await login(p)
+    await nav(p, 'Integraties')
+    const panel = p.locator('.runtime')
+    const select = panel.getByLabel('Dienst voor controle')
+    const field = panel.getByLabel('CLI-rapport')
+    const stored = panel.getByRole('region', { name: 'Opgeslagen diagnose' })
+    const loadReport = (id: string) => readFileSync(join(keten, 'logs', 'cli', id + '.json'))
+    const load = async (b: Buffer) =>
+      field.setInputFiles({ name: 'controle.json', mimeType: 'application/json', buffer: b })
+    const multi = loadReport('multica')
+    await check(
+      'F55',
+      'Acht programma’s doornemen, controleopdracht kopiëren en ongepaste invoer afwijzen',
+      async () => {
+        const ids = await select
+          .locator('option')
+          .evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value))
+        expect(ids.length).toBe(8)
+        for (const id of ids) {
+          await select.selectOption(id)
+          await expect(panel).toContainText('Aanmelding onbekend')
+          await expect(panel).toContainText('Extra budget € 0')
+          await expect(panel.locator('.badge')).toContainText('Geblokkeerd')
+        }
+        await select.selectOption('multica')
+        await panel.locator('summary').click()
+        await context.grantPermissions(['clipboard-write', 'clipboard-read'], { origin })
+        await btn(panel, 'Kopieer controleopdracht').click()
+        expect(await p.evaluate(() => navigator.clipboard.readText())).toContain(
+          'lds-koppeling -dienst multica',
+        )
+        for (const b of [
+          Buffer.from('x'),
+          Buffer.alloc(4097),
+          loadReport('opencode'),
+          Buffer.from(JSON.stringify({ ...JSON.parse(multi.toString()), extra: 'buiten het contract' })),
+        ]) {
+          await load(b)
+          await expect(panel.getByRole('alert')).toContainText('juiste CLI-rapport')
+          await expect(btn(panel, 'Diagnose opslaan')).toHaveCount(0)
+        }
+        await load(multi)
+        await btn(panel, 'Selectie wissen').click()
+        await expect(btn(panel, 'Diagnose opslaan')).toHaveCount(0)
+      },
+    )
+    await check(
+      'F56',
+      'De officiële Multica-CLI levert alleen de gemeten aantallen aan de beheerder',
+      async () => {
+        await load(multi)
+        await expect(panel).toContainText('Lokale simulator')
+        await btn(panel, 'Diagnose opslaan').click()
+        await expect(stored).toContainText('2 agentvermeldingen')
+        await expect(stored).toContainText('1 melding')
+        await p.reload()
+        await expect(stored).toContainText('Versie 0.15.0')
+        await expect(stored).toContainText('linux/amd64')
+        await btn(stored, 'Kopieer programmacontrole').click()
+        expect(await p.evaluate(() => navigator.clipboard.readText())).toEqual(
+          JSON.parse(multi.toString()).digest,
+        )
+        await shot(p, '56-controle')
+      },
+    )
+    await check(
+      'F57',
+      'Een gedateerde of dubbele diagnose geeft geen nieuw recht en overschrijft niets',
+      async () => {
+        await panel.locator('summary').click()
+        for (const [b, status] of [
+          [
+            Buffer.from(
+              JSON.stringify({ ...JSON.parse(multi.toString()), observed: '2020-01-01T00:00:00Z' }),
+            ),
+            400,
+          ],
+          [multi, 409],
+        ] as const) {
+          await load(b)
+          const result = p.waitForResponse((r) => r.url().endsWith('/runtime-checks'))
+          await btn(panel, 'Diagnose opslaan').click()
+          expect((await result).status()).toBe(status)
+          await expect(stored).toContainText('2 agentvermeldingen')
+        }
+        await confirm(p, btn(panel, 'Verwijder meting'), 'anders')
+        await expect(stored).toBeVisible()
+        await confirm(p, btn(panel, 'Verwijder meting'), 'Multica')
+        await expect(stored).toHaveCount(0)
+      },
+    )
+    await check(
+      'F58',
+      'Elke lokaal gemeten programmaversie en SHA-256 teruglezen zonder uitvoerrechten',
+      async () => {
+        await p.setViewportSize({ width: 390, height: 844 })
+        const providers = ['antigravity', 'openai', 'anthropic', 'copilot', 'opencode']
+        if (process.env.LDS_TEST_KIRO === '1') providers.push('kiro')
+        for (const id of providers) {
+          const b = loadReport(id)
+          const r = JSON.parse(b.toString())
+          await select.selectOption(id)
+          await panel.locator('summary').click()
+          await load(b)
+          await btn(panel, 'Diagnose opslaan').click()
+          await expect(stored).toContainText('Versie ' + r.version)
+          await expect(stored).toContainText(r.digest)
+          await expect(panel).toContainText('Resterend tegoed onbekend')
+          await noOverflow(p)
+        }
+        await btn(p.locator('.toast'), 'Melding sluiten').click()
+        await expect(p.locator('.toast')).toHaveCount(0)
+        await shot(p, '58-versies-mobiel')
+      },
+    )
+    safe()
+  })
 
 test('Afgewezen code, tweede factor en noodstop', async ({ page: p }) => {
   const safe = await boundary(p)

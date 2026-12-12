@@ -1,3 +1,4 @@
+import { RuntimeChecks } from './runtimes'
 import { StageDecision } from './staging'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
@@ -937,6 +938,7 @@ export function Integrations({ w }: Props) {
           </Panel>
         ))}
       </div>
+      {w.owner && <RuntimeChecks w={w} />}
       <div className="gapTop">
         <Panel title="Taakgereedschap">
           <details className="catalog">

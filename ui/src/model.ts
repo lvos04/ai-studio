@@ -206,7 +206,19 @@ export type Studio = {
   stopped: boolean
   pressure: { mode: string; reason: string }
 }
+export type RuntimeReport = {
+  schema: string
+  provider: string
+  version: string
+  platform: string
+  digest: string
+  observed: string
+  hints: string[]
+  snapshot?: { agents: number; issues: number; more: boolean; lab: boolean }
+}
 export type State = {
+  providers: { id: string; name: string; help: string }[]
+  runtime_checks: Record<string, { report: RuntimeReport; received: string }> | null
   tools: { name: string; description: string; inputSchema: { required: string[] } }[]
   imports?: { id: string; name: string; kind: string; disabled: boolean }[] | null
   revision: number

@@ -2445,3 +2445,71 @@ dialog:has(.sourceEdit) {
     gap: 5px;
   }
 }
+
+.runtimeBody,
+.runtimeForm,
+.runtime .reading,
+.runtime .stored {
+  display: grid;
+  min-width: 0;
+  gap: 13px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.runtimeBody,
+.catalog {
+  padding: 20px 22px;
+}
+.runtimeBody > label {
+  max-width: 380px;
+}
+.runtime .reading {
+  gap: 9px;
+}
+.runtime p,
+.runtime .reading > span,
+.runtime .readCounts,
+.catalog p {
+  font-size: 13px;
+}
+.runtime .readCounts,
+.runtime .checkInput {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.runtime .readCounts > span {
+  display: inline-flex;
+  padding: 4px 10px;
+  background: var(--soft);
+  border-radius: 7px;
+}
+.runtime .stored {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+}
+.runtime .stored .pair {
+  flex-wrap: wrap;
+}
+.runtime .checkInput input {
+  width: auto;
+  max-width: 100%;
+  font-size: 13px;
+}
+.runtime details > summary,
+.catalog > summary {
+  font-weight: 600;
+  color: var(--green);
+}
+.runtime details[open] > summary,
+.catalog[open] > summary {
+  margin-bottom: 13px;
+}
+.catalog .resource {
+  padding: 14px 0;
+}
+.catalog .resource small {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}

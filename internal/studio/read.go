@@ -11,6 +11,7 @@ import (
 	"studio.local/lds/internal/artifact"
 	"studio.local/lds/internal/broker"
 	"studio.local/lds/internal/contract"
+	"studio.local/lds/internal/runtimecheck"
 	"studio.local/lds/internal/worker"
 )
 
@@ -72,10 +73,12 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 	}
 	if path == "state" {
 		var sources []Result
+		var checks map[string]runtimecheck.Record
 		if u.Owner() {
+			checks = s.RuntimeChecks
 			sources = a.sourceOptions(s)
 		}
-		writeJSON(w, 200, Result{"tools": broker.Catalog(), "imports": sources, "revision": revision, "studio": s.View(u.Actor), "targets": contract.Targets, "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
+		writeJSON(w, 200, Result{"providers": runtimecheck.Catalog, "runtime_checks": checks, "tools": broker.Catalog(), "imports": sources, "revision": revision, "studio": s.View(u.Actor), "targets": contract.Targets, "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
 		return nil
 	}
 	parts := strings.Split(path, "/")

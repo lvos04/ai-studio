@@ -8,6 +8,7 @@ import (
 
 	"studio.local/lds/internal/artifact"
 	"studio.local/lds/internal/contract"
+	"studio.local/lds/internal/runtimecheck"
 )
 
 type Fault struct {
@@ -204,6 +205,7 @@ type Public struct {
 }
 type State struct {
 	Public
+	RuntimeChecks   map[string]runtimecheck.Record
 	DisabledImports map[string]bool
 	Grants          map[string]string
 	Keys            map[string]string
@@ -212,7 +214,7 @@ type State struct {
 }
 
 func fresh() *State {
-	return &State{DisabledImports: map[string]bool{}, Public: Public{Tickets: map[string]*Ticket{}, Deployments: map[string]*Deployment{}, Projects: map[string]*Project{}, Goals: map[string]*Goal{}, Jobs: map[string]*Job{}, Nodes: map[string]*Node{}, Runners: map[string]*Runner{}, Approvals: map[string]*Approval{}, Releases: map[string]*Release{}, Pressure: Pressure{Mode: "NORMAL"}}, Grants: map[string]string{}, Keys: map[string]string{}, Nonces: map[string]string{}, OperationKeys: map[string]string{}}
+	return &State{RuntimeChecks: map[string]runtimecheck.Record{}, DisabledImports: map[string]bool{}, Public: Public{Tickets: map[string]*Ticket{}, Deployments: map[string]*Deployment{}, Projects: map[string]*Project{}, Goals: map[string]*Goal{}, Jobs: map[string]*Job{}, Nodes: map[string]*Node{}, Runners: map[string]*Runner{}, Approvals: map[string]*Approval{}, Releases: map[string]*Release{}, Pressure: Pressure{Mode: "NORMAL"}}, Grants: map[string]string{}, Keys: map[string]string{}, Nonces: map[string]string{}, OperationKeys: map[string]string{}}
 }
 func (s *State) View(a Actor) Public {
 	if a.Owner() {
