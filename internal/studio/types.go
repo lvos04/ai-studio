@@ -50,23 +50,26 @@ type Project struct {
 	Files    []string        `json:"files"`
 }
 type Goal struct {
-	ID           string    `json:"id"`
-	Project      string    `json:"project"`
-	Prompt       string    `json:"prompt"`
-	Recipe       string    `json:"recipe"`
-	Requirements []string  `json:"requirements"`
-	Plan         []string  `json:"plan"`
-	State        string    `json:"state"`
-	Reason       string    `json:"reason,omitempty"`
-	Base         string    `json:"base"`
-	SHA          string    `json:"sha"`
-	Created      time.Time `json:"created"`
-	Deadline     time.Time `json:"deadline"`
-	MaxRequests  int       `json:"max_requests"`
-	Used         int       `json:"used"`
-	Artifact     string    `json:"artifact,omitempty"`
-	Digest       string    `json:"digest,omitempty"`
-	Approval     string    `json:"approval,omitempty"`
+	RequireReview bool               `json:"require_review"`
+	Author        string             `json:"author"`
+	Reviews       map[string]Finding `json:"reviews,omitempty"`
+	ID            string             `json:"id"`
+	Project       string             `json:"project"`
+	Prompt        string             `json:"prompt"`
+	Recipe        string             `json:"recipe"`
+	Requirements  []string           `json:"requirements"`
+	Plan          []string           `json:"plan"`
+	State         string             `json:"state"`
+	Reason        string             `json:"reason,omitempty"`
+	Base          string             `json:"base"`
+	SHA           string             `json:"sha"`
+	Created       time.Time          `json:"created"`
+	Deadline      time.Time          `json:"deadline"`
+	MaxRequests   int                `json:"max_requests"`
+	Used          int                `json:"used"`
+	Artifact      string             `json:"artifact,omitempty"`
+	Digest        string             `json:"digest,omitempty"`
+	Approval      string             `json:"approval,omitempty"`
 }
 type Job struct {
 	ID          string           `json:"id"`

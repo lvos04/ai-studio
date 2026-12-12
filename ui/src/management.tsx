@@ -357,6 +357,12 @@ function Review({ w, id, error, close }: FormProps) {
           <code>{g.digest}</code>
         </div>
         <div className="checkList">
+          {g.require_review && (
+            <div className="pair">
+              <span>Functieproeven ({Object.keys(g.reviews ?? {}).length})</span>
+              <Badge state="ACCEPTED" />
+            </div>
+          )}
           {g.plan?.map((job) => (
             <div key={job} className="pair">
               <span>{s.jobs[job].label}</span>
@@ -438,6 +444,7 @@ function Stop({ w, error, close }: FormProps) {
   )
 }
 function Reader({ w, error, close }: FormProps) {
+  const [role, setRole] = useState('viewer')
   return (
     <Modal
       title="Projectlezer toevoegen"
@@ -450,7 +457,7 @@ function Reader({ w, error, close }: FormProps) {
           e.preventDefault()
           const body = Object.fromEntries(new FormData(e.currentTarget))
           void w.act(async () => {
-            await api('accounts', { ...body, role: 'viewer' })
+            await api('accounts', { ...body, role })
             close()
           }, 'Projecttoegang toegevoegd')
         }}
@@ -462,6 +469,18 @@ function Reader({ w, error, close }: FormProps) {
           </select>
         </label>
         <label>
+          Projectrol
+          <select name="role" value={role} onChange={(e) => setRole(e.target.value)}>
+            <option value="viewer">Lezer</option>
+            <option value="reviewer">Beoordelaar</option>
+          </select>
+        </label>
+        {role === 'reviewer' && (
+          <small>
+            Kan een functieproef vastleggen en uitgifte blokkeren. Alleen de beheerder kan vrijgeven.
+          </small>
+        )}
+        <label>
           Gebruikersnaam
           <input required name="login" autoComplete="off" maxLength={40} />
         </label>
@@ -470,7 +489,7 @@ function Reader({ w, error, close }: FormProps) {
           <input name="password" type="password" minLength={14} required autoComplete="new-password" />
         </label>
         <ErrorText error={error} />
-        <Submit busy={w.busy}>Lezer aanmaken</Submit>
+        <Submit busy={w.busy}>{role === 'viewer' ? 'Lezer aanmaken' : 'Beoordelaar aanmaken'}</Submit>
       </form>
     </Modal>
   )

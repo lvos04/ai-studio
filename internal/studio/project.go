@@ -108,15 +108,16 @@ func (m *change) RetrySync(id string) (Result, error) {
 }
 
 type GoalRequest struct {
-	Project      string   `json:"project"`
-	Prompt       string   `json:"goal"`
-	Recipe       string   `json:"recipe"`
-	Budget       int      `json:"budget"`
-	MaxRequests  int      `json:"max_requests"`
-	Minutes      int      `json:"minutes"`
-	Provider     string   `json:"provider"`
-	Base         string   `json:"commit"`
-	Requirements []string `json:"requirements"`
+	RequireReview bool     `json:"require_review"`
+	Project       string   `json:"project"`
+	Prompt        string   `json:"goal"`
+	Recipe        string   `json:"recipe"`
+	Budget        int      `json:"budget"`
+	MaxRequests   int      `json:"max_requests"`
+	Minutes       int      `json:"minutes"`
+	Provider      string   `json:"provider"`
+	Base          string   `json:"commit"`
+	Requirements  []string `json:"requirements"`
 }
 type phase struct {
 	kind, label, role string
@@ -184,10 +185,15 @@ func (m *change) Goal(in GoalRequest) (Result, error) {
 	if p.Source != "nieuw" && in.Recipe != "bestaand" {
 		return nil, invalid("Gebruik voor import een ongewijzigde bron")
 	}
-	if len(m.Goals) > 500 {
+	for _, other := range m.Goals {
+		if other.Project == p.ID && (other.State == "WAITING_REVIEW" || other.State == "WAITING_APPROVAL") {
+			return nil, conflict("Rond de beoordeling eerst af of stop de vorige opdracht")
+		}
+	}
+	if len(m.Goals) >= 500 {
 		return nil, conflict("Limiet van deze werkplaats bereikt")
 	}
-	g := &Goal{ID: artifact.ID(), Project: p.ID, Prompt: in.Prompt, Recipe: in.Recipe, Requirements: in.Requirements, Base: p.SHA, SHA: p.SHA, State: "QUEUED", Created: m.now, Deadline: m.now.Add(time.Duration(in.Minutes) * time.Minute), MaxRequests: in.MaxRequests}
+	g := &Goal{RequireReview: in.RequireReview, Author: m.actor, ID: artifact.ID(), Project: p.ID, Prompt: in.Prompt, Recipe: in.Recipe, Requirements: in.Requirements, Base: p.SHA, SHA: p.SHA, State: "QUEUED", Created: m.now, Deadline: m.now.Add(time.Duration(in.Minutes) * time.Minute), MaxRequests: in.MaxRequests}
 	m.Goals[g.ID] = g
 	target, _ := contract.LookupTarget(p.Target)
 	if p.Target != "web" {
@@ -308,6 +314,12 @@ func (m *change) approveRequest(g *Goal) {
 	if g.Approval != "" {
 		return
 	}
+	if !g.reviewed() {
+		g.State = "WAITING_REVIEW"
+		g.Reason = "Een projectbeoordelaar moet de functionele eisen afzonderlijk toetsen."
+		m.emit(g.Project, g.ID, "review.requested", g.Reason)
+		return
+	}
 	ap := &Approval{ID: artifact.ID(), Project: g.Project, Goal: g.ID, Operation: "release.candidate", Target: g.SHA, Impact: "Testpakket vrijgeven in de werkplaats en de gekoppelde privé-repository. Geen installatie.", Actor: "planner", Status: "PENDING", Expires: m.now.Add(30 * time.Minute)}
 	m.Nonces[ap.ID] = artifact.Random()
 	ap.Hash = m.approvalHash(ap, g)
@@ -318,7 +330,7 @@ func (m *change) approveRequest(g *Goal) {
 	m.emit(g.Project, ap.ID, "approval.created", ap.Impact)
 }
 func (m *change) approvalHash(ap *Approval, g *Goal) string {
-	return scopeHash(ap.Operation, ap.Project, g.ID, ap.Target, g.SHA, g.Artifact, g.Digest, g.Recipe, ap.Expires.UTC().Format(time.RFC3339Nano), m.Nonces[ap.ID])
+	return scopeHash(ap.Operation, ap.Project, g.ID, ap.Target, g.SHA, g.Artifact, g.Digest, g.Recipe, artifact.Hash(artifact.JSON(m.Trace(g))), ap.Expires.UTC().Format(time.RFC3339Nano), m.Nonces[ap.ID])
 }
 
 type Decision struct {
@@ -354,7 +366,7 @@ func (m *change) Decision(id string, in Decision) (Result, error) {
 	return Result{"id": id, "status": ap.Status}, nil
 }
 func (m *change) approvable(ap *Approval, g *Goal, hash string) bool {
-	return !m.Stopped && g != nil && g.State == "WAITING_APPROVAL" && ap.Operation == "release.candidate" && g.Approval == ap.ID && m.Nonces[ap.ID] != "" && ap.Hash == hash && ap.Hash == m.approvalHash(ap, g) && ap.Expires.After(m.now) && m.Projects[g.Project].SHA == g.SHA && ap.Target == g.SHA
+	return !m.Stopped && g != nil && g.reviewed() && g.State == "WAITING_APPROVAL" && ap.Operation == "release.candidate" && g.Approval == ap.ID && m.Nonces[ap.ID] != "" && ap.Hash == hash && ap.Hash == m.approvalHash(ap, g) && ap.Expires.After(m.now) && m.Projects[g.Project].SHA == g.SHA && ap.Target == g.SHA
 }
 
 type PublishRequest struct {
@@ -413,7 +425,17 @@ func (m *change) Publish(in PublishRequest) (Result, error) {
 	}
 	r := &Release{ID: artifact.ID(), Project: p.ID, Goal: g.ID, Version: fmt.Sprintf("0.1.0-lab.%d", seq), SHA: g.SHA, Digest: g.Digest, Artifact: g.Artifact, Created: m.now, Approval: ap.ID}
 	r.SBOM = m.put(p.ID, r.ID, r.SHA, "sbom.json", f.SBOM(p.Name, g.SHA))
-	evidence := Result{"schema": "lds.release/v1", "status": "EXPERIMENTAL", "project": p.ID, "goal": g.ID, "requirements": g.Requirements, "commit": g.SHA, "digest": r.Digest, "created": m.now, "version": r.Version, "approval": ap.ID, "approved_by": ap.ApprovedBy, "sbom": r.SBOM, "recipe": artifact.Recipe(), "jobs": proof, "checksums": f.Checksums(), "niet_gecontroleerd": []string{"native platformen", "productie", "afzonderlijke menselijke functieproef"}}
+	unknown := []string{"native platformen", "productie"}
+	if !g.RequireReview {
+		unknown = append(unknown, "afzonderlijke menselijke functieproef")
+	}
+	for _, v := range g.Reviews {
+		raw, err := m.blob(p.ID, v.Evidence)
+		if err != nil || len(raw) == 0 {
+			return nil, conflict("Functioneel bewijs ontbreekt")
+		}
+	}
+	evidence := Result{"traceability": m.Trace(g), "schema": "lds.release/v1", "status": "EXPERIMENTAL", "project": p.ID, "goal": g.ID, "requirements": g.Requirements, "commit": g.SHA, "digest": r.Digest, "created": m.now, "version": r.Version, "approval": ap.ID, "approved_by": ap.ApprovedBy, "sbom": r.SBOM, "recipe": artifact.Recipe(), "jobs": proof, "checksums": f.Checksums(), "niet_gecontroleerd": unknown}
 	r.Evidence = m.put(p.ID, r.ID, r.SHA, "release.json", artifact.JSON(evidence))
 	r.ForgeStatus = "LOCAL"
 	m.Releases[r.ID] = r

@@ -1,3 +1,4 @@
+import { Requirements } from './requirements'
 import { Sources } from './editor'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
@@ -59,7 +60,8 @@ import {
   Submit,
 } from './common'
 type Props = { w: Work }
-const running = (g: Goal) => ['QUEUED', 'RUNNING', 'WAITING_QUOTA', 'WAITING_CHILD'].includes(g.state)
+const running = (g: Goal) =>
+  ['QUEUED', 'RUNNING', 'WAITING_QUOTA', 'WAITING_CHILD', 'WAITING_REVIEW'].includes(g.state)
 function StepIcon({ state }: { state: string }) {
   const Icon =
     state === 'SUCCEEDED'
@@ -384,6 +386,7 @@ export function Goals({ w }: Props) {
           alle: 'Alle',
           actief: 'Actief',
           WAITING_APPROVAL: 'Akkoord nodig',
+          WAITING_REVIEW: 'Functieproef',
           BLOCKED: 'Geblokkeerd',
           FAILED: 'Mislukt',
           SUCCEEDED: 'Voltooid',
@@ -600,7 +603,8 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
     [recipe, setRecipe] = useState(p.source === 'nieuw' ? 'taken' : 'bestaand')
   const [reqs, setReqs] = useState<string[]>([]),
     [minutes, setMinutes] = useState(60),
-    [limit, setLimit] = useState(16)
+    [limit, setLimit] = useState(16),
+    [manual, setManual] = useState(false)
   const target = w.state.targets.find((t) => t.id === p.target)
   const activeRunner = Object.values(w.state.studio.runners).some(
     (r) => r.project === p.id && ['READY', 'BUSY', 'VERIFYING'].includes(r.state),
@@ -614,6 +618,7 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
         goal: prompt,
         recipe,
         requirements: reqs,
+        require_review: manual,
         minutes,
         max_requests: limit,
         budget: 0,
@@ -716,6 +721,15 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
             />
           </label>
         </div>
+        <label className="tick">
+          <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} />
+          <span>Afzonderlijke functieproef verplicht</span>
+        </label>
+        {manual && (
+          <p className="fine">
+            Voeg in Instellingen een projectbeoordelaar toe. Deze toetst elke eis vóór de uitgifte.
+          </p>
+        )}
         <small>
           Controleer inhoudelijke eisen ook zelf in de preview. De lokale tests controleren techniek en
           herbouw.
@@ -803,20 +817,7 @@ function Pipeline({ w, g, review }: { w: Work; g: Goal; review?: () => void }) {
           </span>
         </div>
       </div>
-      {g.requirements.length > 0 && (
-        <details className="reqs">
-          <summary>
-            <ChevronRight size={15} />
-            Eisen ({g.requirements.length})
-          </summary>
-          {g.requirements.map((r, i) => (
-            <div className="requirement" key={i}>
-              <code>E{i + 1}</code>
-              {r}
-            </div>
-          ))}
-        </details>
-      )}
+      <Requirements w={w} g={g} />
       <div className="pipeSteps">
         {jobs.map((j) => (
           <JobDetail j={j} key={j.id} />
@@ -855,13 +856,13 @@ function Pipeline({ w, g, review }: { w: Work; g: Goal; review?: () => void }) {
           </button>
         </div>
       )}
-      {g.state === 'WAITING_APPROVAL' && (
+      {['WAITING_APPROVAL', 'WAITING_REVIEW'].includes(g.state) && (
         <div className="panelFoot actions">
           <button onClick={review ?? (() => w.go('project', g.project))}>
             <MonitorPlay size={16} />
             Bekijk preview
           </button>
-          {w.owner && (
+          {w.owner && g.approval && (
             <button className="primary" onClick={() => w.open('controle', g.approval)}>
               <ShieldCheck size={16} />
               Beoordelen
@@ -917,7 +918,7 @@ export function Workspace({ w }: Props) {
   const goals = Object.values(s.goals)
     .filter((g) => g.project === p.id)
     .sort(byDate)
-  const active = goals.some(running)
+  const active = goals.some((g) => running(g) || g.state === 'WAITING_APPROVAL')
   const preview = goals.find((g) => g.plan?.[3] && s.jobs[g.plan[3]]?.state === 'SUCCEEDED' && g.artifact)
   const can = Object.values(s.runners).filter(
     (r) => r.project === p.id && ['READY', 'BUSY', 'VERIFYING'].includes(r.state),

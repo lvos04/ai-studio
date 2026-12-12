@@ -148,6 +148,14 @@ func (m *change) reconcile() bool {
 			}
 		}
 	}
+	for _, g := range m.Goals {
+		if g.State == "WAITING_REVIEW" && !g.Deadline.After(m.now) {
+			g.State = "BLOCKED"
+			g.Reason = "Termijn voor de functionele beoordeling verstreken"
+			m.emit(g.Project, g.ID, "review.expired", g.Reason)
+			changed = true
+		}
+	}
 	for _, ap := range m.Approvals {
 		if (ap.Status == "PENDING" || ap.Status == "APPROVED") && !ap.Expires.After(m.now) {
 			ap.Status = "EXPIRED"

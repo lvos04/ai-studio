@@ -761,6 +761,130 @@ test('Broneditor, gelijktijdige wijzigingen en echte herbeoordeling', async ({ p
   safe()
 })
 
+test('Afzonderlijk oordeel per eis, bindend voor de getoetste commit', async ({ page: p, browser }) => {
+  const safe = await boundary(p)
+  await login(p)
+  const project = 'Toets per eis'
+  await makeProject(p, project)
+  const pid = p.url().split('/').pop()!
+  await makeRunner(p, 'Functiecontrole')
+  const password = randomBytes(26).toString('hex')
+  const ctx = await browser.newContext({ baseURL: origin, ignoreHTTPSErrors: true, locale: 'nl-NL' })
+  try {
+    const reviewer = await ctx.newPage(),
+      safe2 = await boundary(reviewer)
+    await check('F32', 'Beoordelaar aanmaken en per project toegang controleren', async () => {
+      await nav(p, 'Instellingen')
+      await btn(p, 'Lezer toevoegen').click()
+      const box = dialog(p)
+      await box.locator('[name=project]').selectOption(pid)
+      await box.locator('[name=role]').selectOption('reviewer')
+      await box.locator('[name=login]').fill('controleatelier')
+      await box.locator('[name=password]').fill(password)
+      await btn(box, 'Beoordelaar aanmaken').click()
+      await expect(resource(p, 'controleatelier')).toContainText('Beoordelaar')
+      await login(reviewer, 'controleatelier', password)
+      await openProject(reviewer, project)
+      await expect(btn(reviewer, 'Start opdracht')).toHaveCount(0)
+      await expect(btn(reviewer, 'Runner maken')).toHaveCount(0)
+    })
+    const statement = 'Eén klik op Verhoog telt één op.'
+    async function begin(step: string) {
+      await openProject(p, project)
+      await p.getByText('Grenzen en eisen').click()
+      await p.getByLabel('Afzonderlijke functieproef verplicht').check()
+      await p
+        .locator('input[accept*=".md"]')
+        .setInputFiles({ name: 'eis.md', mimeType: 'text/markdown', buffer: Buffer.from(statement) })
+      await btn(p, 'Eis toevoegen').click()
+      await start(p, 'teller', step)
+      await expect(p.locator('.pipeline .sectionTop .badge').first()).toHaveText('Functieproef nodig', {
+        timeout: 44000,
+      })
+      await expect(btn(p, 'Toets E1')).toHaveCount(0)
+      await expect(btn(p, 'Beoordelen')).toHaveCount(0)
+      await expect(btn(reviewer, 'Toets E1')).toBeVisible()
+      await btn(reviewer, 'Bekijk preview').click()
+      const frame = reviewer.frameLocator('iframe')
+      await expect(frame.locator('output')).toHaveText('0')
+      await frame.getByRole('button', { name: 'Verhoog' }).click()
+      await expect(frame.locator('output')).toHaveText('1')
+      await expect(btn(reviewer, 'Beoordelen')).toHaveCount(0)
+      await btn(reviewer, 'Toets E1').click()
+      await dialog(reviewer)
+        .getByLabel('Uitgevoerde proef')
+        .fill('Verhoog vanuit nul en lees het resultaat af.')
+    }
+    async function confirmReview(verdict: string, text: string) {
+      const box = dialog(reviewer)
+      await box.getByLabel('Waarneming').fill(text)
+      await box.locator('[name=verdict]').selectOption(verdict)
+      await btn(box, 'Oordeel vastleggen').click()
+      await expect(box).toHaveCount(0)
+      await expect(btn(reviewer, 'Toets E1')).toHaveCount(0)
+    }
+    await check('F33', 'Een functionele afwijzing houdt de uitgifte tegen', async () => {
+      await begin('Eerste uitvoering')
+      await confirmReview('REJECTED', 'Waarde één gezien. Afwijzing voor de blokkadeproef.')
+      await expect(p.locator('.pipeline .sectionTop .badge').first()).toHaveText('Geblokkeerd')
+      await expect(p.locator('.pipeline').first()).toContainText('E1 afgewezen')
+      await expect(btn(p, 'Beoordelen')).toHaveCount(0)
+      await openProject(reviewer, project)
+    })
+    await check(
+      'F34',
+      'Preview testen als beoordelaar en bevinding met eigen bewijs vastleggen',
+      async () => {
+        await begin('Tweede uitvoering')
+        await confirmReview('ACCEPTED', 'De getoonde waarde veranderde van nul naar één.')
+        await expect(p.locator('.pipeline .sectionTop .badge').first()).toHaveText('Akkoord nodig')
+        await p.locator('.pipeline .reqs summary').first().click()
+        await expect(p.locator('.pipeline .eisResult').first()).toContainText('nul naar één')
+        const evidence = JSON.parse((await download(p, 'Beoordelingsbewijs E1')).toString())
+        expect(evidence.expected).toBe(statement)
+        expect(evidence.test.verdict).toBe('ACCEPTED')
+        await shot(p, '34-functieproef')
+      },
+    )
+    await check(
+      'F35',
+      'Eis koppelen aan technische en functionele test, beoordelaar, commit en pakket',
+      async () => {
+        await btn(p, 'Beoordelen').click()
+        const box = dialog(p)
+        await expect(box).toContainText('Functieproeven (1)')
+        await box.locator('[name=reason]').fill('Proef en uitkomst bij de bron bekeken.')
+        for (const c of await box.getByRole('checkbox').all()) await c.check()
+        await btn(box, 'Proefversie vrijgeven').click()
+        await head(p, 'Uitgaven')
+        const manifest = JSON.parse((await download(p, 'Uitgiftebewijs')).toString())
+        const row = manifest.traceability[0]
+        expect(row.id).toBe('E1')
+        expect(row.text).toBe(statement)
+        expect(row.functional).toBe('ACCEPTED')
+        expect(row.technical).toHaveLength(2)
+        expect(
+          row.technical.every(
+            (job: any) =>
+              job.commit === manifest.commit && job.checks.every((t: any) => t.status === 'PASS'),
+          ),
+        ).toBe(true)
+        expect(row.review.reviewer).not.toBe(manifest.approved_by)
+        expect(row.review.commit).toBe(manifest.commit)
+        expect(row.review.digest).toBe(manifest.digest)
+        const trace = await reviewer.request.get('/v1/goals/' + manifest.goal + '/requirements')
+        expect((await trace.json()).rows).toEqual(manifest.traceability)
+        await nav(p, 'Runners')
+        await confirm(p, btn(resource(p, 'Functiecontrole'), 'Intrekken'), 'Functiecontrole')
+      },
+    )
+    safe2()
+  } finally {
+    await ctx.close()
+  }
+  safe()
+})
+
 test('Afgewezen code, tweede factor en noodstop', async ({ page: p }) => {
   const safe = await boundary(p)
   await login(p)

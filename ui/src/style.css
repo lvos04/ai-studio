@@ -2311,3 +2311,45 @@ dialog:has(.sourceEdit) {
     padding: 8px 11px;
   }
 }
+
+.eis {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.eisResult {
+  border-left: 2px solid #cfe5da;
+  padding-left: 12px;
+  display: grid;
+  gap: 5px;
+}
+.eis .link {
+  margin: 0;
+  justify-self: flex-start;
+  text-align: left;
+}
+.eisResult p {
+  font-size: 13px;
+  margin: 0;
+  color: var(--ink);
+}
+.eisResult b {
+  font-weight: 550;
+  margin-right: 5px;
+}
+.reqs .trace {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+  gap: 10px;
+  padding: 8px 0;
+}
+.reqs .trace a {
+  font-size: 12px;
+}
+.compose details .tick {
+  padding: 10px 0;
+}

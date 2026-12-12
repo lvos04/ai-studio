@@ -300,7 +300,7 @@ func (a *API) post(w http.ResponseWriter, r *http.Request, path, peer string, b 
 		res, e := a.scopedChange(ctx, u.ID, once{}, u.current, func(m *change) (Result, error) { return m.factorActivate(u, v.Challenge, v.OTP) })
 		return res, 200, e
 	}
-	if !u.Owner() {
+	if !u.Owner() && !(path == "reviews" && u.Role == "reviewer") {
 		return nil, 0, denied
 	}
 	op := once{}
@@ -326,7 +326,7 @@ func slicesIdempotent(path string) bool {
 		return true
 	}
 	switch path {
-	case "projects/import", "goals", "builds", "runners/provision", "releases", "deployments":
+	case "projects/import", "goals", "builds", "runners/provision", "reviews", "releases", "deployments":
 		return true
 	}
 	return false
@@ -361,6 +361,12 @@ func (a *API) command(m *change, path string, b []byte, u session) (Result, erro
 			return nil, e
 		}
 		return m.Provision(v)
+	case "reviews":
+		var v ReviewRequest
+		if err := strict(b, &v); err != nil {
+			return nil, err
+		}
+		return m.Review(u.Actor, v)
 	case "releases":
 		var v PublishRequest
 		if e := strict(b, &v); e != nil {

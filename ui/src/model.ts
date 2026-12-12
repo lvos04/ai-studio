@@ -26,6 +26,24 @@ export type Project = {
   files: string[]
 }
 export type Goal = Entry & {
+  author: string
+  require_review: boolean
+  reviews?: Record<
+    string,
+    {
+      id: string
+      requirement: string
+      reviewer: string
+      created: string
+      commit: string
+      digest: string
+      procedure: string
+      observation: string
+      verdict: string
+      evidence: string
+      goal: string
+    }
+  >
   prompt: string
   recipe: string
   requirements: string[]
@@ -212,6 +230,9 @@ export const title: Record<string, string> = {
   PAIRING: 'Te koppelen',
   VERIFYING: 'Controle',
   REGISTERING: 'Registratie',
+  WAITING_REVIEW: 'Functieproef nodig',
+  ACCEPTED: 'Aanvaard',
+  REJECTED: 'Afgewezen',
   WAITING_APPROVAL: 'Akkoord nodig',
   WAITING_QUOTA: 'Wacht op quotum',
   WAITING_CHILD: 'Wacht op deeltaak',

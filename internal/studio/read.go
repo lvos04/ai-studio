@@ -98,7 +98,11 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 			if e != nil {
 				return e
 			}
-			b := artifact.JSON(Result{"schema": "lds.report/v1", "status": "EXPERIMENTAL", "revision": revision, "studio": scoped, "recent_events": events, "generated": a.Now()})
+			matrix := map[string][]Result{}
+			for _, g := range scoped.Goals {
+				matrix[g.ID] = s.Trace(g)
+			}
+			b := artifact.JSON(Result{"traceability": matrix, "schema": "lds.report/v1", "status": "EXPERIMENTAL", "revision": revision, "studio": scoped, "recent_events": events, "generated": a.Now()})
 			download(w, "projectrapport.json", "application/json", b)
 			return nil
 		}
@@ -137,6 +141,13 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 			typ = "application/zip"
 		}
 		download(w, "lds-"+id[:8]+"-"+kind, typ, b)
+		return nil
+	case "goals/requirements":
+		g := s.Goals[id]
+		if g == nil || !u.Can(g.Project) {
+			return missing
+		}
+		writeJSON(w, 200, Result{"goal": id, "commit": g.SHA, "rows": s.Trace(g)})
 		return nil
 	case "goals/preview":
 		g := s.Goals[id]

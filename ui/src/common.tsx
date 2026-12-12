@@ -14,14 +14,15 @@ import {
 } from 'lucide-react'
 import { label, short, type Project, type Work } from './model'
 export function Badge({ state }: { state: string }) {
-  const tone = ['PASS', 'SYNCED', 'READY', 'SUCCEEDED', 'USED', 'APPROVED'].includes(state)
+  const tone = ['PASS', 'SYNCED', 'READY', 'SUCCEEDED', 'USED', 'APPROVED', 'ACCEPTED'].includes(state)
     ? 'green'
-    : ['FAILED', 'FAIL', 'DENIED'].includes(state)
+    : ['FAILED', 'FAIL', 'DENIED', 'REJECTED'].includes(state)
       ? 'red'
       : [
             'BLOCKED',
             'WAITING_QUOTA',
             'WAITING_APPROVAL',
+            'WAITING_REVIEW',
             'DRAINING',
             'EXPERIMENTAL',
             'EXTERNAL_REQUIRED',
