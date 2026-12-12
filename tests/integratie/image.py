@@ -5,6 +5,7 @@ import json
 import hashlib
 import os
 import secrets
+import signal
 import subprocess as sp
 import sys
 import time
@@ -21,6 +22,10 @@ def docker(*args, body=None, check=True):
 tag = os.environ["LDS_IMAGE"]
 if not tag.startswith("lds-") or "/" in tag:
     sys.exit("Gebruik een lokale LDS-testtag")
+upgrade = "--upgrade" in sys.argv
+oud = os.environ.get("LDS_UPGRADE_FROM", tag + "-schema3")
+if upgrade and (oud != tag + "-schema3" or {"--wizard", "--herstel", "--proef"}.intersection(sys.argv)):
+    sys.exit("Gebruik --upgrade afzonderlijk met de bijbehorende testversie")
 label = "lds-proef-" + secrets.token_hex(7)
 volume = docker("volume", "create", "--label", "lds.eigenaar=" + label, label)
 containers = []
@@ -171,7 +176,7 @@ def api(cid, route, payload=None, csrf=None):
 
 
 def stop(cid):
-    docker("stop", "--time", "42", cid)
+    docker("stop", "--timeout", "42", cid)
     exitcode = docker("inspect", "-f", "{{.State.ExitCode}}", cid)
     print("Afsluiting via SIGTERM, exitcode", exitcode, flush=True)
     assert exitcode == "0"
@@ -385,7 +390,7 @@ def restore_drill(cid, auth, project, job, csrf):
     else:
         raise RuntimeError("Geen bevestigde melding")
     for wid in containers[1:]:
-        docker("stop", "--time", "8", wid)
+        docker("stop", "--timeout", "8", wid)
     stop(cid)
     key = (secrets.token_urlsafe(32) + "\n").encode()
     encrypted = kluis("bewaar", volume, key)
@@ -439,8 +444,84 @@ def restore_drill(cid, auth, project, job, csrf):
     stop(restored)
 
 
+def schema(cid):
+    versie = docker("exec", "-u", "postgres", cid, "psql", "-XAt", "-d", "studio", "-c",
+                    "SELECT count(*) FROM migrations")
+    return int(versie)
+
+
+def upgrade_drill(cid, auth, project, job):
+    # Bewaar versie, configuratie en actieve opdrachten op een stilgezet volume.
+    van = schema(cid)
+    assert van == 3
+    oude_id = docker("image", "inspect", oud, "-f", "{{.Id}}")
+    nieuwe_id = docker("image", "inspect", tag, "-f", "{{.Id}}")
+    assert oude_id != nieuwe_id
+    ref = project["commit"]
+    pid, gid = project["id"], job["id"]
+    stop(cid)
+    key = (secrets.token_urlsafe(32) + "\n").encode()
+    encrypted = kluis("bewaar", volume, key)
+    assert encrypted.startswith(b"LDS-COLD-v1\n") and auth["password"].encode() not in encrypted
+    print("Onafhankelijke versleutelde kopie van schema", van, "gemaakt", flush=True)
+    newer = boot(tag)
+    start(newer)
+    naar = schema(newer)
+    assert naar > van and api(newer, "health")["schema"] == naar
+    assert api(newer, "usage")["assignments"] == 0
+    assert api(newer, "projects/" + pid + "/repository")["tip"] == ref
+    view = api(newer, "state")["studio"]
+    assert view["goals"][gid]["state"] == "QUEUED" and view["projects"][pid]["sha"] == ref
+    csrf = api(newer, "session")["user"]["csrf"]
+    extra = api(newer, "projects/import", {"name": "Na de migratie", "target": "web", "confirm": True}, csrf)
+    for _ in range(35):
+        if api(newer, "state")["studio"]["projects"][extra["id"]]["git"] == "SYNCED":
+            break
+        time.sleep(0.5)
+    else:
+        raise RuntimeError("Geen nieuwe schrijfactie na de migratie")
+    stop(newer)
+    start(newer)
+    assert schema(newer) == naar
+    assert api(newer, "projects/" + extra["id"] + "/repository")["tip"] == extra["commit"]
+    stop(newer)
+    print("Migratie", van, "naar", naar, "en tweede start behouden sessie, project, taak en nieuwe schrijfactie", flush=True)
+    # Controleer dat de oude versie de gemigreerde inhoud nooit opent voor gebruikers.
+    refused = boot(oud)
+    docker("start", refused)
+    for _ in range(75):
+        if docker("inspect", "-f", "{{.State.Running}}", refused) == "false":
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError("Oude versie aanvaardde een nieuwer schema")
+    rc = docker("inspect", "-f", "{{.State.ExitCode}}", refused)
+    raw = sp.run(["docker", "logs", "--tail", "60", refused], capture_output=True, text=True)
+    assert rc != "0" and "migratie niet mogelijk" in (raw.stdout + raw.stderr).lower()
+    print("Oude versie weigert het nieuwere schema met exitcode", rc, flush=True)
+    # Geen in-place teruggang. Een aparte lege bestemming voor de koude kopie.
+    store = extra_volume()
+    kluis("herstel", store, key + encrypted)
+    back = boot(oud, store)
+    start(back)
+    assert schema(back) == van and "user" not in api(back, "session")
+    api(back, "login", {"login": auth["login"], "password": auth["password"]})
+    oldview = api(back, "state")["studio"]
+    assert oldview["stopped"] and extra["id"] not in oldview["projects"]
+    assert oldview["goals"][gid]["state"] == "CANCELED"
+    assert api(back, "projects/" + pid + "/repository")["tip"] == ref
+    assert api(back, "projects/" + pid + "/source")["commit"] == ref
+    stop(back)
+    print("Rollback vanuit de kopie bevestigd met oude Git-versie, gestopte taak en ingetrokken sessie", flush=True)
+
+
+def afbreken(signum, frame):
+    raise SystemExit(128 + signum)
+
+
+signal.signal(signal.SIGTERM, afbreken)
 try:
-    cid = boot(tag)
+    cid = boot(oud if upgrade else tag)
     start(cid)
     code = docker("exec", "-u", "studio", cid, "cat", "/data/studio/startcode")
     assert len(code) > 30
@@ -470,7 +551,9 @@ try:
     )
     assert refused.returncode == 1
     print("Lezen van het databasebestand door de andere procesidentiteit geweigerd", flush=True)
-    if drill:
+    if upgrade:
+        upgrade_drill(cid, auth, p, job)
+    elif drill:
         restore_drill(cid, auth, p["id"], job["id"], csrf)
     else:
         stop(cid)
@@ -490,7 +573,8 @@ try:
     assert worker == "0.1.0"
     print("Afzonderlijk workerimage antwoordt met versie", worker)
 finally:
-    for c in containers:
+    eigen = docker("ps", "-aq", "--no-trunc", "--filter", "label=lds.eigenaar=" + label)
+    for c in set(containers + eigen.splitlines()):
         if docker("inspect", "-f", '{{index .Config.Labels "lds.eigenaar"}}', c, check=False) == label:
             docker("rm", "-f", "-v", c)
     for v in volumes:
