@@ -20,8 +20,11 @@ def docker(*args, body=None, check=True):
 
 
 tag = os.environ["LDS_IMAGE"]
-if not tag.startswith("lds-") or "/" in tag:
+if not tag.startswith("lds-") or "/" in tag or not __debug__:
     sys.exit("Gebruik een lokale LDS-testtag")
+formulier = "--formulier" in sys.argv
+if formulier and set(sys.argv[1:]) != {"--formulier"}:
+    sys.exit("Gebruik --formulier afzonderlijk")
 upgrade = "--upgrade" in sys.argv
 oud = os.environ.get("LDS_UPGRADE_FROM", tag + "-schema3")
 signaal = "--signaal" in sys.argv
@@ -37,7 +40,7 @@ wizard = "--wizard" in sys.argv
 probe = "--proef" in sys.argv or wizard
 drill = "--herstel" in sys.argv or probe or signaal
 network = "none"
-domain = "studio.test" if drill else "localhost"
+domain = "studio.invalid" if formulier else "studio.test" if drill else "localhost"
 base = "https://" + domain + ":8443"
 if drill:
     network = docker(
@@ -53,13 +56,16 @@ if drill:
 
 
 def boot(image, store=volume):
-    cid = docker(
-        "create",
-        "--pull=never",
-        "--network=" + network,
-        "--cgroupns=private",
-        *(["-e", "LDS_HEALTH_FILE=/run/gezondheid"] if signaal else []),
-        *(["--network-alias", domain] if drill else []),
+    # Vervang uitsluitend het opslagpad, de externe registerverwijzing en de gepubliceerde
+    # netwerkpoort. Gebruik de werkelijke standaardrechten van Docker in de formulierproef.
+    begin = [
+        "--cpus=2",
+        "--memory=4096m",
+        "--group-add=568",
+        "--restart=unless-stopped",
+        "--env=TZ=Europe/Amsterdam",
+        "--env=NVIDIA_VISIBLE_DEVICES=void",
+    ] if formulier else [
         "--read-only",
         "--tmpfs",
         "/run:rw,nosuid,nodev,noexec,size=16m",
@@ -74,6 +80,15 @@ def boot(image, store=volume):
         "--cpus=1.5",
         "--memory=1g",
         "--pids-limit=180",
+    ]
+    cid = docker(
+        "create",
+        "--pull=never",
+        "--network=" + network,
+        "--cgroupns=private",
+        *(["-e", "LDS_HEALTH_FILE=/run/gezondheid"] if signaal else []),
+        *(["--network-alias", domain] if drill else []),
+        *begin,
         "--label",
         "lds.eigenaar=" + label,
         "-v",
@@ -86,15 +101,53 @@ def boot(image, store=volume):
     inspect = json.loads(docker("inspect", cid))[0]
     h = inspect["HostConfig"]
     assert not h["Privileged"] and not h["PidMode"] and h["IpcMode"] != "host"
-    assert h["ReadonlyRootfs"] and h["NetworkMode"] == network
-    assert h["Memory"] == 1024**3 and h["PidsLimit"] == 180 and h["NanoCpus"] == 1_500_000_000
+    assert h["NetworkMode"] == network and not h["Devices"] and not h["PortBindings"]
+    if formulier:
+        assert not h["ReadonlyRootfs"] and not h["CapAdd"] and not h["CapDrop"]
+        assert h["Memory"] == 4096 * 1024**2 and h["NanoCpus"] == 2_000_000_000
+        assert h["RestartPolicy"]["Name"] == "unless-stopped" and h["GroupAdd"] == ["568"]
+    else:
+        assert h["ReadonlyRootfs"]
+        assert h["Memory"] == 1024**3 and h["PidsLimit"] == 180 and h["NanoCpus"] == 1_500_000_000
     assert h["CgroupnsMode"] == "private"
     assert all(
         m["Type"] == "volume" and m["Destination"] in ("/data", "/var/lib/postgresql")
         for m in inspect["Mounts"]
     )
-    print("Zonder hostmappen, hostnetwerk of hostapparaten. Rootbestandssysteem alleen-lezen.", flush=True)
+    if formulier:
+        print("Formulierprofiel met standaardrechten en eigen gegevensvolume, zonder netwerkpublicatie.", flush=True)
+    else:
+        print("Zonder hostmappen, hostnetwerk of hostapparaten. Rootbestandssysteem alleen-lezen.", flush=True)
     return cid
+
+
+def controleer_processen(cid):
+    velden = docker(
+        "exec", cid, "awk",
+        'FNR==1 {proc=$2} /^Uid:/ {uid=$2} /^CapBnd:/ {set=$2} /^CapEff:/ {eff=$2} '
+        '/^NoNewPrivs:/ {print proc, uid, set, eff, $2}',
+        "/proc/1/status",
+    )
+    assert velden == "tini 0 00000000000000eb 00000000000000eb 1", "Init heeft een afwijkend rechtenprofiel"
+    rollen = {"lds-studio": "16321", "forgejo": "16322", "postgres": "999"}
+    regels = docker(
+        "exec", cid, "bash", "-ec",
+        """for f in /proc/[0-9]*/status; do
+          awk 'FNR==1 {proc=$2} /^Uid:/ {uid=$2} /^CapBnd:/ {set=$2} /^CapEff:/ {eff=$2}
+             /^NoNewPrivs:/ {print proc, uid, set, eff, $2}' "$f" 2>/dev/null || true
+        done""",
+    )
+    gezien = set()
+    for regel in regels.splitlines():
+        gegevens = regel.split()
+        if gegevens[0] not in rollen:
+            continue
+        proc, uid, begrenzing, actief, nnp = gegevens
+        assert uid == rollen[proc] and int(begrenzing, 16) == 235
+        assert int(actief, 16) == 0 and nnp == "1"
+        gezien.add(proc)
+    assert gezien == set(rollen), "Onvolledige procescontrole"
+    print("Init heeft zes bevoegdheden. Alle drie de diensten draaien zonder effectieve capabilities met NoNewPrivs.", flush=True)
 
 
 def start(cid):
@@ -139,6 +192,8 @@ def start(cid):
             )
             == "ok"
         ):
+            if docker("inspect", "-f", "{{.Config.Image}}", cid) == tag:
+                controleer_processen(cid)
             print("De drie gezondheidsproeven antwoorden", flush=True)
             return
         time.sleep(1)
@@ -170,6 +225,8 @@ def api(cid, route, payload=None, csrf=None):
         "-H",
         "Idempotency-Key: " + secrets.token_hex(10),
     ]
+    if formulier:
+        cmd.extend(["--connect-to", domain + ":8443:localhost:8443"])
     if csrf:
         cmd.extend(["-H", "X-LDS-CSRF: " + csrf])
     if payload is not None:
@@ -578,6 +635,16 @@ def afbreken(signum, frame):
 
 signal.signal(signal.SIGTERM, afbreken)
 try:
+    if formulier:
+        for extra in [["--cap-drop=ALL"], ["--user=16321:16321"]]:
+            geval = sp.run([
+                "docker", "run", "--rm", "--label", "lds.eigenaar=" + label, "--pull=never",
+                "--network=none", "--read-only", "--memory=96m", "--pids-limit=20", *extra,
+                "-e", "LDS_ORIGIN=" + base, tag,
+            ], capture_output=True, timeout=20)
+            assert geval.returncode == 78
+            assert b"initrechten" in geval.stderr or b"standaardstart" in geval.stderr
+            print("Onvolledig initprofiel geweigerd met exitcode", geval.returncode)
     cid = boot(oud if upgrade else tag)
     start(cid)
     software=docker("exec","-u","studio",cid,"sha256sum","/usr/local/bin/lds-studio")
@@ -616,7 +683,8 @@ try:
     print("Drie procesrollen hebben geen schrijfrecht op de Studio-binary. SHA-256 na herstart ongewijzigd.",flush=True)
     if not upgrade:
         meting = api(cid, "health")["capacity"]
-        assert meting["valid"] and meting["cpu_milli"]==1500 and meting["memory_limit_mib"]==1024
+        assert meting["valid"] and meting["cpu_milli"] == (2000 if formulier else 1500)
+        assert meting["memory_limit_mib"] == (4096 if formulier else 1024)
         assert meting["disk_free_mib"]>1024 and meting["memory_free_mib"]>0
         assert meting["external"]==("UNKNOWN" if signaal else "UNCONFIGURED")
         print("Eigen CPU-grens en geheugenlimiet gemeten. Volumecontrole actief.", flush=True)

@@ -24,7 +24,7 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=readonly -p 2 -tags acties -
 printf '%s  %s\n' '7f3cce915b922e6567272bf706d35c3b9cec6b69ed4d27340ace5cf52abdeefe' "$KETEN/bin/forgejo-runner" | sha256sum -c
 cp "$KETEN/bin/forgejo-runner" "$ctx/forgejo-runner"
 cp "$KETEN/bin/forgejo" "$ctx/forgejo"
-cp packaging/truenas/{Dockerfile,Worker.Dockerfile,Proef.Dockerfile,controle.sh,starten.sh} "$ctx/"
+cp packaging/truenas/{Dockerfile,Worker.Dockerfile,Proef.Dockerfile,beperk.sh,controle.sh,starten.sh} "$ctx/"
 docker build --build-arg REVISION="$sha" -t "$LDS_IMAGE" "$ctx"
 docker build --build-arg REVISION="$sha" -t "$LDS_IMAGE-worker" -f "$ctx/Worker.Dockerfile" "$ctx"
 docker build --build-arg REVISION="$sha" -t "$LDS_IMAGE-proef" -f "$ctx/Proef.Dockerfile" "$ctx"
