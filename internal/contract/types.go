@@ -1,0 +1,100 @@
+// Package contract bevat de versiegebonden berichten voor de uitgaande workerverbinding.
+package contract
+
+import (
+	"studio.local/lds/internal/artifact"
+	"time"
+)
+
+const Version = "0.1.0"
+const Schema = "lds.worker/v1"
+
+type Target struct {
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	Profile  string   `json:"profile"`
+	State    string   `json:"state"`
+	Reason   string   `json:"reason"`
+	Required []string `json:"required"`
+}
+
+var Targets = []Target{
+	{"web", "Webapp", "linux-docker-amd64", "EXPERIMENTAL", "Statische HTML, CSS en JavaScript. Alleen het vastgelegde webrecept.", []string{"html", "koppelingen", "herbouw", "review"}},
+	{"windows", "Windows", "windows-x64", "BLOCKED", "Koppel een gelicentieerde, interactieve Windows-test-VM.", []string{"installatie", "start", "ui", "upgrade", "verwijderen"}},
+	{"truenas", "TrueNAS-app", "truenas-lab", "BLOCKED", "Een afzonderlijk testlab met virtuele opslag ontbreekt.", []string{"wizard", "upgrade", "herstel", "verwijderen"}},
+	{"os", "House TV OS", "linux-os", "EXTERNAL_REQUIRED", "Volledige besturingssysteemtest en aparte beeld- en geluidsmetingen vereist.", []string{"uefi", "rollback", "cec", "hdr", "av1", "stand-by"}},
+	{"android", "Android", "android", "BLOCKED", "SDK, ondertekend pakket en emulatorbewijs ontbreken.", []string{"apk", "emulator"}},
+	{"macos", "iOS en macOS", "external-macos", "EXTERNAL_REQUIRED", "Externe Apple-hardware met Xcode en ondertekening vereist.", []string{"xcode", "simulator", "apparaat"}},
+	{"linux", "Linux en API", "linux-heavy", "BLOCKED", "Uitvoerbare projectcode vereist een geïsoleerde bouw-VM.", []string{"unit", "integratie", "pakket"}},
+	{"node", "Node-project", "linux-docker-amd64", "BLOCKED", "Afhankelijkheden en bouwscripts zijn nog niet goedgekeurd.", []string{"lockfile", "test", "build"}},
+	{"render", "Renderwerk", "render", "EXTERNAL_REQUIRED", "Aparte renderworker met quotum vereist.", []string{"render", "beeldcontrole"}},
+	{"firmware", "Firmware", "testbridge", "EXTERNAL_REQUIRED", "Fysieke validatie met toestemming vereist.", []string{"hardware", "herstel"}},
+	{"bron", "Bronarchief", "geen", "BLOCKED", "Kies een getoetst manifest voor deze bron.", []string{"manifest"}},
+}
+
+func LookupTarget(id string) (Target, bool) {
+	for _, t := range Targets {
+		if t.ID == id {
+			return t, true
+		}
+	}
+	return Target{}, false
+}
+
+type Check struct {
+	Name   string `json:"name"`
+	Status string `json:"status"`
+	Detail string `json:"detail"`
+}
+type Pair struct {
+	Code    string `json:"code"`
+	Role    string `json:"role"`
+	Schema  string `json:"schema"`
+	Version string `json:"version"`
+}
+type Credential struct {
+	ID    string `json:"id"`
+	Token string `json:"token"`
+}
+type Claim struct {
+	Schema   string         `json:"schema"`
+	Project  string         `json:"project"`
+	Name     string         `json:"name"`
+	Goal     string         `json:"goal"`
+	Task     string         `json:"task"`
+	Kind     string         `json:"kind"`
+	Recipe   string         `json:"recipe"`
+	Prompt   string         `json:"prompt"`
+	SHA      string         `json:"commit"`
+	Files    artifact.Files `json:"files"`
+	Artifact []byte         `json:"artifact,omitempty"`
+	Digest   string         `json:"digest,omitempty"`
+	Lease
+}
+type Lease struct {
+	Job   string    `json:"job_id"`
+	Fence int64     `json:"fence"`
+	Grant string    `json:"grant"`
+	Until time.Time `json:"until"`
+}
+type Result struct {
+	Lease
+	Files      artifact.Files `json:"files,omitempty"`
+	Artifact   []byte         `json:"artifact,omitempty"`
+	Digest     string         `json:"digest,omitempty"`
+	Checks     []Check        `json:"checks,omitempty"`
+	Summary    string         `json:"summary"`
+	Fault      string         `json:"fault,omitempty"`
+	RetryAfter int            `json:"retry_after,omitempty"`
+}
+type Pulse struct {
+	Schema  string `json:"schema"`
+	Ready   bool   `json:"ready"`
+	Running *Lease `json:"running,omitempty"`
+}
+type Capacity struct {
+	CPU         int    `json:"cpu"`
+	FreeMB      int    `json:"free_mb"`
+	AvailableMB int    `json:"disk_mb"`
+	Health      string `json:"health"`
+}
