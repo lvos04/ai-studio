@@ -142,6 +142,7 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		result, status, err := a.post(w, r, path, peer, input)
 		if err != nil {
+			a.recordDenial(r, path, peer, err)
 			fail(w, err)
 			return
 		}
@@ -172,6 +173,7 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := a.get(w, r, path, u); err != nil {
+		a.recordDenial(r, path, peer, err)
 		fail(w, err)
 	}
 }
@@ -227,7 +229,13 @@ func (a *API) post(w http.ResponseWriter, r *http.Request, path, peer string, b 
 			}
 		}
 		principal := "werkaanvraag-" + scopeHash("worker", key)
-		out, e := a.change(ctx, principal, op, func(m *change) (Result, error) {
+		out, e := a.scopedChange(ctx, principal, op, func(m *change) error {
+			if path != "jobs/delegate" {
+				return nil
+			}
+			_, err := m.node(key)
+			return err
+		}, func(m *change) (Result, error) {
 			switch path {
 			case "workers/pair":
 				var v contract.Pair
@@ -268,7 +276,7 @@ func (a *API) post(w http.ResponseWriter, r *http.Request, path, peer string, b 
 		return nil, 0, e
 	}
 	if path == "logout" {
-		_, e := a.change(ctx, u.ID, once{}, func(m *change) (Result, error) {
+		_, e := a.scopedChange(ctx, u.ID, once{}, u.current, func(m *change) (Result, error) {
 			_, e := m.tx.Exec(ctx, "DELETE FROM sessions WHERE digest=$1", u.Digest)
 			m.emit("", u.ID, "session.closed", "Afgemeld")
 			return nil, e
@@ -288,7 +296,7 @@ func (a *API) post(w http.ResponseWriter, r *http.Request, path, peer string, b 
 		if e := strict(b, &v); e != nil {
 			return nil, 0, e
 		}
-		res, e := a.change(ctx, u.ID, once{}, func(m *change) (Result, error) { return m.factorActivate(u, v.Challenge, v.OTP) })
+		res, e := a.scopedChange(ctx, u.ID, once{}, u.current, func(m *change) (Result, error) { return m.factorActivate(u, v.Challenge, v.OTP) })
 		return res, 200, e
 	}
 	if !u.Owner() {
@@ -301,7 +309,7 @@ func (a *API) post(w http.ResponseWriter, r *http.Request, path, peer string, b 
 			return nil, 0, invalid("Herhaalsleutel vereist")
 		}
 	}
-	out, e := a.change(ctx, u.ID, op, func(m *change) (Result, error) { return a.command(m, path, b, u) })
+	out, e := a.scopedChange(ctx, u.ID, op, u.current, func(m *change) (Result, error) { return a.command(m, path, b, u) })
 	status := 200
 	if path == "projects/import" || path == "goals" || path == "runners/provision" || path == "builds" {
 		status = 202
@@ -405,6 +413,9 @@ func (a *API) command(m *change, path string, b []byte, u session) (Result, erro
 		m.enqueue(r.Project, r.ID, r.Version, r.SHA, "release.sync")
 		return Result{"id": r.ID, "state": r.ForgeStatus}, nil
 	case "projects/retry":
+		if err := strict(b, &struct{}{}); err != nil {
+			return nil, err
+		}
 		return m.RetrySync(p[1])
 	case "workers/revoke":
 		n := m.Nodes[p[1]]
@@ -418,6 +429,17 @@ func (a *API) command(m *change, path string, b []byte, u session) (Result, erro
 		m.revoke(n)
 		return Result{"id": n.ID}, nil
 	case "accounts/revoke":
+		var v struct{ Confirm string }
+		if err := strict(b, &v); err != nil {
+			return nil, err
+		}
+		// De bevestiging uit de gebruikersinterface moet bij het bedoelde account horen.
+		if v.Confirm != "" {
+			var name string
+			if err := m.tx.QueryRow(m.ctx, "SELECT login FROM accounts WHERE id=$1", p[1]).Scan(&name); err != nil || name != v.Confirm {
+				return nil, denied
+			}
+		}
 		return m.removeReader(p[1])
 	case "runners/action":
 		var v struct{ Action, Confirm string }
@@ -426,6 +448,9 @@ func (a *API) command(m *change, path string, b []byte, u session) (Result, erro
 		}
 		return m.RunnerAction(p[1], v.Action, v.Confirm)
 	case "goals/cancel", "jobs/cancel":
+		if err := strict(b, &struct{}{}); err != nil {
+			return nil, err
+		}
 		id := p[1]
 		if p[0] == "jobs" {
 			j := m.Jobs[id]

@@ -77,7 +77,15 @@ func (s *Service) Migrate(ctx context.Context) error {
 	if e = tx.QueryRow(ctx, `SELECT count(*) FROM migrations`).Scan(&count); e != nil {
 		return e
 	}
-	if count > len(entries) {
+	var unknown int
+	names := make([]string, len(entries))
+	for i, entry := range entries {
+		names[i] = entry.Name()
+	}
+	if e = tx.QueryRow(ctx, "SELECT count(*) FROM migrations WHERE NOT(name=ANY($1))", names).Scan(&unknown); e != nil {
+		return e
+	}
+	if unknown != 0 || count > len(entries) {
 		return errors.New("nieuwere databaseversie aangetroffen")
 	}
 	for _, entry := range entries {
@@ -135,6 +143,12 @@ func (s *Service) read(ctx context.Context) (*State, int64, error) {
 	return state, v, json.Unmarshal(b, state)
 }
 func (s *Service) change(ctx context.Context, actor string, op once, apply func(*change) (Result, error)) (Result, error) {
+	return s.scopedChange(ctx, actor, op, nil, apply)
+}
+
+// Ook bij herhaling wordt de actuele bevoegdheid onder dezelfde vergrendeling
+// gecontroleerd. Intrekken en teruglezen van een oud antwoord kunnen niet kruisen.
+func (s *Service) scopedChange(ctx context.Context, actor string, op once, authorize func(*change) error, apply func(*change) (Result, error)) (Result, error) {
 	tx, e := s.DB.Begin(ctx)
 	if e != nil {
 		return nil, e
@@ -143,6 +157,15 @@ func (s *Service) change(ctx context.Context, actor string, op once, apply func(
 	var b []byte
 	if e = tx.QueryRow(ctx, "SELECT body FROM lds_state WHERE id=1 FOR UPDATE").Scan(&b); e != nil {
 		return nil, e
+	}
+	m := &change{State: fresh(), tx: tx, ctx: ctx, actor: actor, correlation: artifact.ID(), now: s.Now(), service: s}
+	if e = json.Unmarshal(b, m.State); e != nil {
+		return nil, e
+	}
+	if authorize != nil {
+		if e = authorize(m); e != nil {
+			return nil, e
+		}
 	}
 	if op.Key != "" {
 		if len(op.Key) < 8 || len(op.Key) > 100 || artifact.Sensitive(op.Key) {
@@ -160,10 +183,6 @@ func (s *Service) change(ctx context.Context, actor string, op once, apply func(
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return nil, err
 		}
-	}
-	m := &change{State: fresh(), tx: tx, ctx: ctx, actor: actor, correlation: artifact.ID(), now: s.Now(), service: s}
-	if e = json.Unmarshal(b, m.State); e != nil {
-		return nil, e
 	}
 	result, e := apply(m)
 	if errors.Is(e, unchanged) {
