@@ -49,6 +49,14 @@ test('Lokaal webproject van eerste aanmelding tot proefpakket', async ({ page, c
     await page.goto('/')
     await expect(page.getByRole('heading', { name: 'Richt je studio in' })).toBeVisible()
     await shot(page, '01-aanmelden')
+    const original = readFileSync(join(dest, '01-aanmelden.png'))
+    expect(original).toMatchSnapshot('aanmelden.png', { maxDiffPixels: 0, threshold: 0 })
+    const activate = button(page, 'Studio activeren')
+    await activate.evaluate((el) => (el.style.opacity = '0'))
+    const changed = await page.screenshot({ fullPage: true, animations: 'disabled' })
+    expect(changed.equals(original)).toBeFalsy()
+    await activate.evaluate((el) => el.style.removeProperty('opacity'))
+    await expect(activate).toBeVisible()
     await page
       .getByLabel('Startcode', { exact: false })
       .first()
@@ -120,13 +128,22 @@ test('Lokaal webproject van eerste aanmelding tot proefpakket', async ({ page, c
       .first()
       .click()
     await page.getByLabel('Opdracht', { exact: true }).fill('Houd bij wat je deze week wilt doen.')
-    await page
-      .locator('input[type=file]')
-      .setInputFiles({
-        name: 'eis.md',
-        mimeType: 'text/markdown',
-        buffer: Buffer.from('Een taak toevoegen en afronden.'),
-      })
+    if (process.env.LDS_PLAN_PATH) {
+      const input = page.locator('input[type=file]')
+      await input.setInputFiles(process.env.LDS_PLAN_PATH)
+      const doc = page.getByLabel('Brondocument')
+      await expect(doc).toBeVisible()
+      const value = (await doc.inputValue()).replaceAll(/\s/g, '')
+      expect(value.includes('Openstaandevalidatiepunten')).toBeTruthy()
+      await expect(button(page, 'Eis toevoegen')).toBeDisabled()
+      await button(page, 'Plan sluiten').click()
+      console.log('Laatste hoofdstuk uit PDF lokaal gelezen en zonder selectie gesloten')
+    }
+    await page.locator('input[type=file]').setInputFiles({
+      name: 'eis.md',
+      mimeType: 'text/markdown',
+      buffer: Buffer.from('Een taak toevoegen en afronden.'),
+    })
     await page.getByLabel('Brondocument').selectText()
     await button(page, 'Eis toevoegen').click()
     await button(page, 'Start opdracht').click()
@@ -152,6 +169,7 @@ test('Lokaal webproject van eerste aanmelding tot proefpakket', async ({ page, c
     await button(page, 'Proefversie vrijgeven').click()
     await expect(page.getByRole('heading', { name: 'Uitgaven', exact: true })).toBeVisible()
     await expect(page.locator('.release')).toHaveCount(1)
+    await expect(page.getByText('Tag en alle drie bestanden teruggelezen')).toBeVisible()
     await width(page)
     await shot(page, '09-uitgave-mobiel')
     const download = page.waitForEvent('download')

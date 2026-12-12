@@ -201,6 +201,11 @@ func TestVolledigeKeten(t *testing.T) {
 	l.refuse(func(m *change) (Result, error) { m.Goals[g.ID].Digest = artifact.ID(); return publish(m) })
 	r := l.do(publish)
 	l.refuse(publish)
+	l.pump()
+	ext := l.read().Releases[r["id"].(string)]
+	if ext.ForgeStatus != "SYNCED" || ext.ForgeID < 1 {
+		t.Fatal("uitgifte ontbreekt in Forgejo", ext.ForgeStatus)
+	}
 	if len(l.read().Releases) != 1 || r["digest"] != g.Digest {
 		t.Fatal("onjuiste uitgave")
 	}
@@ -345,4 +350,35 @@ func TestCapaciteit(t *testing.T) {
 	meter(91, 124, "STOP")
 	meter(40, 127, "STOP")
 	meter(40, 187, "NORMAL")
+}
+
+func TestInvoerVanAndereMakerGeweigerd(t *testing.T) {
+	l := startLab(t, false)
+	l.setup()
+	l.step("maker")
+	taak := l.claim("maker")
+	veranderd := worker.Run(taak)
+	veranderd.Files["index.html"] += "<p>Onverwachte wijziging</p>"
+	l.refuse(func(m *change) (Result, error) { return m.Finish(l.keys["maker"], veranderd) })
+	if l.read().Projects[l.project].SHA != taak.SHA {
+		t.Fatal("ongeautoriseerde wijziging bewaard")
+	}
+	l.finish("maker", taak)
+}
+
+func TestBesluitVerloopt(t *testing.T) {
+	l := startLab(t, false)
+	l.throughReview()
+	s := l.read()
+	ap := s.Approvals[s.Goals[l.goal].Approval]
+	l.do(func(m *change) (Result, error) {
+		return m.Decision(ap.ID, Decision{Approve: true, Hash: ap.Hash, Reason: "Lokale proef"})
+	})
+	l.now = ap.Expires
+	l.refuse(func(m *change) (Result, error) { return m.Publish(PublishRequest{Approval: ap.ID, Hash: ap.Hash}) })
+	l.do(func(m *change) (Result, error) { m.reconcile(); return nil, nil })
+	s = l.read()
+	if s.Approvals[ap.ID].Status != "EXPIRED" || s.Goals[l.goal].State != "BLOCKED" || len(s.Nonces) != 0 || len(s.Releases) != 0 {
+		t.Fatal("toestemming overleeft vervaltijd")
+	}
 }

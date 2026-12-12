@@ -49,6 +49,22 @@ func TestLokaleForgejo(t *testing.T) {
 	if tip, e := c.Tip(ctx, id, "main"); e != nil || tip != base {
 		t.Fatal("main verloren")
 	}
+	archive, err := f.Pack()
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := Distribution{Project: id, Version: "0.1.0-lab.1", SHA: sha, Digest: artifact.Hash(archive), Archive: archive, SBOM: f.SBOM("Controle", sha), Evidence: artifact.JSON(map[string]string{"commit": sha})}
+	rid, err := c.Publish(ctx, d)
+	if err != nil {
+		t.Fatal("uitgifte", err)
+	}
+	if again, err := c.Publish(ctx, d); err != nil || again != rid {
+		t.Fatal("uitgifte herhalen", err)
+	}
+	d.SHA = base
+	if _, err := c.Publish(ctx, d); err == nil {
+		t.Fatal("uitgifte bij andere commit aanvaard")
+	}
 	runnerID := artifact.ID()
 	r, e := c.Register(ctx, id, runnerID, true)
 	if e != nil {

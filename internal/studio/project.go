@@ -218,12 +218,9 @@ func (m *change) implement(j *Job, g *Goal, in contract.Result) error {
 	if e != nil {
 		return e
 	}
-	// Het lokaal toegestane recept mag alleen zijn eigen indexpagina veranderen.
-	expected := maps.Clone(f)
-	if g.Recipe != "bestaand" {
-		expected["index.html"] = in.Files["index.html"]
-	}
-	if !maps.Equal(expected, in.Files) || in.Files["index.html"] == "" || in.Files.CheckManifest() != nil {
+	// Ook een gecompromitteerde maker mag de voorgeschreven uitvoer niet vervangen.
+	expected, err := worker.Generate(contract.Claim{Name: p.Name, Prompt: g.Prompt, Recipe: g.Recipe, Files: f})
+	if err != nil || !maps.Equal(expected, in.Files) || in.Files["index.html"] == "" || in.Files.CheckManifest() != nil {
 		return denied
 	}
 	ref := fmt.Sprintf("lds/%s/%s/%d", g.ID, j.ID, j.Attempts)
@@ -301,7 +298,7 @@ func (m *change) approveRequest(g *Goal) {
 	if g.Approval != "" {
 		return
 	}
-	ap := &Approval{ID: artifact.ID(), Project: g.Project, Goal: g.ID, Operation: "release.candidate", Target: g.SHA, Impact: "Testpakket vrijgeven in deze werkplaats. Geen installatie.", Actor: "planner", Status: "PENDING", Expires: m.now.Add(30 * time.Minute)}
+	ap := &Approval{ID: artifact.ID(), Project: g.Project, Goal: g.ID, Operation: "release.candidate", Target: g.SHA, Impact: "Testpakket vrijgeven in de werkplaats en de gekoppelde privé-repository. Geen installatie.", Actor: "planner", Status: "PENDING", Expires: m.now.Add(30 * time.Minute)}
 	m.Nonces[ap.ID] = artifact.Random()
 	ap.Hash = m.approvalHash(ap, g)
 	m.Approvals[ap.ID] = ap
@@ -406,9 +403,14 @@ func (m *change) Publish(in PublishRequest) (Result, error) {
 	}
 	r := &Release{ID: artifact.ID(), Project: p.ID, Goal: g.ID, Version: fmt.Sprintf("0.1.0-lab.%d", seq), SHA: g.SHA, Digest: g.Digest, Artifact: g.Artifact, Created: m.now, Approval: ap.ID}
 	r.SBOM = m.put(p.ID, r.ID, r.SHA, "sbom.json", f.SBOM(p.Name, g.SHA))
-	evidence := Result{"schema": "lds.release/v1", "status": "EXPERIMENTAL", "project": p.ID, "goal": g.ID, "requirements": g.Requirements, "commit": g.SHA, "digest": r.Digest, "created": m.now, "version": r.Version, "approval": ap.ID, "approved_by": ap.ApprovedBy, "sbom": r.SBOM, "recipe": artifact.Recipe(), "jobs": proof, "checksums": f.Checksums(), "not_checked": []string{"native platforms", "production", "independent human functional verification"}}
+	evidence := Result{"schema": "lds.release/v1", "status": "EXPERIMENTAL", "project": p.ID, "goal": g.ID, "requirements": g.Requirements, "commit": g.SHA, "digest": r.Digest, "created": m.now, "version": r.Version, "approval": ap.ID, "approved_by": ap.ApprovedBy, "sbom": r.SBOM, "recipe": artifact.Recipe(), "jobs": proof, "checksums": f.Checksums(), "niet_gecontroleerd": []string{"native platformen", "productie", "afzonderlijke menselijke functieproef"}}
 	r.Evidence = m.put(p.ID, r.ID, r.SHA, "release.json", artifact.JSON(evidence))
+	r.ForgeStatus = "LOCAL"
 	m.Releases[r.ID] = r
+	if m.service.Forge != nil {
+		r.ForgeStatus = "PENDING"
+		m.enqueue(p.ID, r.ID, r.Version, r.SHA, "release.sync")
+	}
 	ap.Status = "USED"
 	delete(m.Nonces, ap.ID)
 	g.State = "SUCCEEDED"

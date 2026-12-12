@@ -4,6 +4,8 @@ const keten = process.env.KETEN!
 export default defineConfig({
   testDir: '.',
   testMatch: 'studio.spec.ts',
+  snapshotPathTemplate: '{testDir}/referentie/{arg}{ext}',
+  updateSnapshots: 'none',
   workers: 1,
   fullyParallel: false,
   timeout: 140000,

@@ -1201,6 +1201,23 @@ function ReleaseList({ w, project }: { w: Work; project?: string }) {
             </div>
             <Badge state="EXPERIMENTAL" />
           </div>
+          {r.forge_status && r.forge_status !== 'LOCAL' && (
+            <div className="meta">
+              <span>Forgejo</span>
+              <Badge state={r.forge_status} />
+              {r.forge_id && <span>Tag en alle drie bestanden teruggelezen</span>}
+              {r.forge_status === 'BLOCKED' && w.owner && (
+                <button
+                  className="link"
+                  onClick={() =>
+                    w.act(() => api(`releases/${r.id}/retry`, {}), 'Kopie opnieuw aangevraagd')
+                  }
+                >
+                  Kopie opnieuw controleren
+                </button>
+              )}
+            </div>
+          )}
           <div className="digest">
             <span>SHA-256</span>
             <code>{r.digest}</code>

@@ -58,19 +58,22 @@ func New(base, user, file string) (*Client, error) {
 	if e != nil || len(bytes.TrimSpace(token)) < 16 {
 		return nil, errors.New("Forgejo-sleutel niet beschikbaar")
 	}
-	return &Client{u.String(), user, strings.TrimSpace(string(token)), &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
+	return &Client{u.String(), user, strings.TrimSpace(string(token)), &http.Client{Transport: &http.Transport{MaxConnsPerHost: 5}, Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
 func (c *Client) api(ctx context.Context, method, path string, body, out any) error {
 	var r io.Reader
 	if body != nil {
 		r = bytes.NewReader(artifact.JSON(body))
 	}
+	return c.exchange(ctx, method, path, "application/json", r, out)
+}
+func (c *Client) exchange(ctx context.Context, method, path, typ string, r io.Reader, out any) error {
 	req, e := http.NewRequestWithContext(ctx, method, c.Base+"/api/v1/"+path, r)
 	if e != nil {
 		return errors.New("ongeldige Forgejo-aanvraag")
 	}
 	req.Header.Set("Authorization", "token "+c.token)
-	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Content-Type", typ)
 	res, e := c.http.Do(req)
 	if e != nil {
 		return errors.New("Forgejo is niet bereikbaar")

@@ -379,6 +379,20 @@ func (a *API) command(m *change, path string, b []byte, u session) (Result, erro
 		return nil, missing
 	}
 	switch p[0] + "/" + p[2] {
+	case "releases/retry":
+		if err := strict(b, &struct{}{}); err != nil {
+			return nil, err
+		}
+		r := m.Releases[p[1]]
+		if r == nil {
+			return nil, missing
+		}
+		if r.ForgeStatus != "BLOCKED" || m.Stopped || m.service.Forge == nil {
+			return nil, denied
+		}
+		r.ForgeStatus = "PENDING"
+		m.enqueue(r.Project, r.ID, r.Version, r.SHA, "release.sync")
+		return Result{"id": r.ID, "state": r.ForgeStatus}, nil
 	case "projects/retry":
 		return m.RetrySync(p[1])
 	case "workers/revoke":

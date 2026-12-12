@@ -91,6 +91,8 @@ export type Approval = {
   expires: string
 }
 export type Release = Entry & {
+  forge_status: string
+  forge_id?: number
   goal: string
   version: string
   sha: string

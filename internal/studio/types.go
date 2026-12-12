@@ -140,17 +140,19 @@ type Approval struct {
 	Expires    time.Time `json:"expires"`
 }
 type Release struct {
-	ID       string    `json:"id"`
-	Project  string    `json:"project"`
-	Goal     string    `json:"goal"`
-	Version  string    `json:"version"`
-	SHA      string    `json:"sha"`
-	Digest   string    `json:"digest"`
-	Artifact string    `json:"artifact"`
-	SBOM     string    `json:"sbom"`
-	Evidence string    `json:"evidence"`
-	Approval string    `json:"approval"`
-	Created  time.Time `json:"created"`
+	ForgeStatus string    `json:"forge_status"`
+	ForgeID     int64     `json:"forge_id,omitempty"`
+	ID          string    `json:"id"`
+	Project     string    `json:"project"`
+	Goal        string    `json:"goal"`
+	Version     string    `json:"version"`
+	SHA         string    `json:"sha"`
+	Digest      string    `json:"digest"`
+	Artifact    string    `json:"artifact"`
+	SBOM        string    `json:"sbom"`
+	Evidence    string    `json:"evidence"`
+	Approval    string    `json:"approval"`
+	Created     time.Time `json:"created"`
 }
 type Pressure struct {
 	Mode      string            `json:"mode"`

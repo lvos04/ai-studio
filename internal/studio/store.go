@@ -292,7 +292,10 @@ func (s *Service) Pump(ctx context.Context) (bool, error) {
 		return false, e
 	}
 	var failure error
+	var external int64
 	switch op {
+	case "release.sync":
+		external, failure = s.publishCopy(ctx, pid, job, sha, target)
 	case "git.sync":
 		failure = s.Forge.Sync(ctx, s.Git, pid, target, sha)
 	default:
@@ -303,6 +306,31 @@ func (s *Service) Pump(ctx context.Context) (bool, error) {
 		p := m.Projects[pid]
 		if p == nil {
 			return nil, missing
+		}
+		if op == "release.sync" {
+			r := m.Releases[job]
+			if r == nil || r.Project != pid || r.SHA != sha || r.Version != target {
+				return nil, missing
+			}
+			if failure != nil {
+				msg := "Forgejo-kopie niet bevestigd. Controleer versie en toegang tot de opslag."
+				if errors.Is(failure, gitstore.ErrConflict) {
+					msg = "Bestaande tag of bijlage wijkt af. Controleer de privé-repository."
+				}
+				if attempt < 4 && !errors.Is(failure, gitstore.ErrConflict) {
+					_, err := m.tx.Exec(ctx, "UPDATE outbox SET attempts=attempts+1,available_at=now()+make_interval(secs=>$2),last_error=$3 WHERE event_id=$1", id, 1<<attempt, msg)
+					m.emit(pid, job, "release.retry", msg)
+					return nil, err
+				}
+				r.ForgeStatus = "BLOCKED"
+				m.emit(pid, job, "release.blocked", msg)
+			} else {
+				r.ForgeID = external
+				r.ForgeStatus = "SYNCED"
+				m.emit(pid, job, "release.confirmed", "Tag, webpakket, stuklijst en bewijs in Forgejo gecontroleerd")
+			}
+			_, err := m.tx.Exec(ctx, "UPDATE outbox SET done_at=now(),attempts=attempts+1 WHERE event_id=$1", id)
+			return nil, err
 		}
 		j := m.Jobs[job]
 		if failure != nil {
@@ -422,4 +450,31 @@ func (s *Service) Recovery(ctx context.Context) error {
 		return e
 	}
 	return os.Remove(marker)
+}
+
+func (s *Service) publishCopy(ctx context.Context, project, id, sha, target string) (int64, error) {
+	state, _, e := s.read(ctx)
+	if e != nil {
+		return 0, e
+	}
+	r := state.Releases[id]
+	if state.Stopped || r == nil || r.Project != project || r.SHA != sha || r.Version != target || r.ForgeStatus != "PENDING" {
+		return 0, denied
+	}
+	d := forge.Distribution{Project: project, Version: target, SHA: sha, Digest: r.Digest}
+	for _, obj := range []struct {
+		id, kind string
+		dest     *[]byte
+	}{
+		{r.Artifact, "web.zip", &d.Archive}, {r.SBOM, "sbom.json", &d.SBOM}, {r.Evidence, "release.json", &d.Evidence},
+	} {
+		var digest string
+		if err := s.DB.QueryRow(ctx, "SELECT content,digest FROM objects WHERE id=$1 AND project=$2 AND sha=$3 AND kind=$4", obj.id, project, sha, obj.kind).Scan(obj.dest, &digest); err != nil {
+			return 0, err
+		}
+		if digest != artifact.Hash(*obj.dest) {
+			return 0, gitstore.ErrConflict
+		}
+	}
+	return s.Forge.Publish(ctx, d)
 }
