@@ -153,19 +153,21 @@ type Approval struct {
 	Expires    time.Time  `json:"expires"`
 }
 type Release struct {
-	ForgeStatus string    `json:"forge_status"`
-	ForgeID     int64     `json:"forge_id,omitempty"`
-	ID          string    `json:"id"`
-	Project     string    `json:"project"`
-	Goal        string    `json:"goal"`
-	Version     string    `json:"version"`
-	SHA         string    `json:"sha"`
-	Digest      string    `json:"digest"`
-	Artifact    string    `json:"artifact"`
-	SBOM        string    `json:"sbom"`
-	Evidence    string    `json:"evidence"`
-	Approval    string    `json:"approval"`
-	Created     time.Time `json:"created"`
+	Signature      string    `json:"signature,omitempty"`
+	EvidenceDigest string    `json:"evidence_digest"`
+	ForgeStatus    string    `json:"forge_status"`
+	ForgeID        int64     `json:"forge_id,omitempty"`
+	ID             string    `json:"id"`
+	Project        string    `json:"project"`
+	Goal           string    `json:"goal"`
+	Version        string    `json:"version"`
+	SHA            string    `json:"sha"`
+	Digest         string    `json:"digest"`
+	Artifact       string    `json:"artifact"`
+	SBOM           string    `json:"sbom"`
+	Evidence       string    `json:"evidence"`
+	Approval       string    `json:"approval"`
+	Created        time.Time `json:"created"`
 }
 type Pressure struct {
 	Mode      string            `json:"mode"`
@@ -176,6 +178,7 @@ type Pressure struct {
 	Metrics   contract.Capacity `json:"metrics"`
 }
 type Public struct {
+	SigningKey  string                 `json:"signing_key,omitempty"`
 	Deployments map[string]*Deployment `json:"deployments"`
 	Projects    map[string]*Project    `json:"projects"`
 	Goals       map[string]*Goal       `json:"goals"`
@@ -204,6 +207,7 @@ func (s *State) View(a Actor) Public {
 	}
 	v := fresh().Public
 	v.Stopped = s.Stopped
+	v.SigningKey = s.SigningKey
 	if p := s.Projects[a.Project]; p != nil {
 		v.Projects[p.ID] = p
 	}

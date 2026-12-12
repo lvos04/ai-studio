@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"studio.local/lds/internal/attest"
 	"studio.local/lds/internal/contract"
 )
 
@@ -422,6 +423,12 @@ func (a *API) command(m *change, path string, b []byte, u session) (Result, erro
 		return nil, missing
 	}
 	switch p[0] + "/" + p[2] {
+	case "releases/signature":
+		var v attest.Document
+		if err := strict(b, &v); err != nil {
+			return nil, err
+		}
+		return m.AttachSignature(p[1], v)
 	case "releases/retry":
 		if err := strict(b, &struct{}{}); err != nil {
 			return nil, err

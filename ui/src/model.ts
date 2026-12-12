@@ -142,6 +142,8 @@ export type Approval = {
   expires: string
 }
 export type Release = Entry & {
+  signature?: string
+  evidence_digest: string
   forge_status: string
   forge_id?: number
   goal: string
@@ -180,6 +182,7 @@ export type Health = {
   version: string
 }
 export type Studio = {
+  signing_key?: string
   deployments: Record<string, Deployment>
   projects: Record<string, Project>
   goals: Record<string, Goal>

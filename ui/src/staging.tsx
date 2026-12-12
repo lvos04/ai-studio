@@ -14,7 +14,7 @@ export function StageActions({ w, r }: { w: Work; r: Release }) {
     (ap) => ap.stage && ap.project === r.project && ['PENDING', 'APPROVED'].includes(ap.status),
   )
   const [show, setShow] = useState(false)
-  const ready = ['LOCAL', 'SYNCED'].includes(r.forge_status)
+  const ready = ['LOCAL', 'SYNCED'].includes(r.forge_status) && (!s.signing_key || !!r.signature)
   function request(action: StagePlan['action']) {
     void w.act(async () => {
       await api('deployments/request', {

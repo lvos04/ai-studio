@@ -2384,3 +2384,25 @@ dialog:has(.sourceEdit) {
   color: var(--muted);
   font-size: 13px;
 }
+
+.signature {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.signature .actions {
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 600;
+}
+.signature input {
+  max-width: 100%;
+  margin-top: 5px;
+}
+.signature summary {
+  font-size: 13px;
+  color: var(--muted);
+}
+.signature .digest {
+  margin-top: 8px;
+}

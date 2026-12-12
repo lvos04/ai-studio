@@ -20,7 +20,7 @@ export default defineConfig({
         outputFile: join(
           keten,
           'logs',
-          process.env.LDS_SCENARIO === 'functies' ? 'functies.xml' : 'browser.xml',
+          process.env.LDS_TEST_SIGN==='1'?'ondertekening.xml':process.env.LDS_SCENARIO === 'functies' ? 'functies.xml' : 'browser.xml',
         ),
       },
     ],

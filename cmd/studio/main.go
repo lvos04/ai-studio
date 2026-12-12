@@ -92,6 +92,9 @@ func run() error {
 		return e
 	}
 	defer s.DB.Close()
+	if err := s.ConfigureTrust(ctx, os.Getenv("LDS_TRUST_FILE")); err != nil {
+		return err
+	}
 	if master := os.Getenv("LDS_MASTER_FILE"); master != "" {
 		if e = s.LoadMaster(master); e != nil {
 			return e

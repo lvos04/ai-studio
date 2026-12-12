@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process'
 const keten = process.env.KETEN!,
   lab = process.env.LDS_TEST_ROOT!,
   origin = process.env.LDS_ORIGIN!
-const output = join(keten, 'logs', 'functies')
+const output = join(keten, 'logs', process.env.LDS_TEST_SIGN === '1' ? 'ondertekening' : 'functies')
 if (!origin?.startsWith('https://localhost:') || process.env.LDS_LAB !== '1' || !lab)
   throw Error('Alleen een lokale wegwerpproef is toegestaan')
 mkdirSync(output, { recursive: true })
@@ -1011,6 +1011,113 @@ test('Testomgeving via versiebeheer, terugzetten en weghalen', async ({ page: p 
   })
   safe()
 })
+
+if (process.env.LDS_TEST_SIGN === '1')
+  test('Losse ondertekening voor de testomgeving', async ({ page: p }) => {
+    const safe = await boundary(p)
+    await login(p)
+    const name = 'Vrijgavecontrole'
+    await makeProject(p, name)
+    await makeRunner(p, 'Uitgiftetest')
+    await openProject(p, name)
+    await start(p, 'pagina', 'Toets de ondertekening')
+    await btn(p, 'Beoordelen').click({ timeout: 42000 })
+    const box = dialog(p)
+    await box.locator('[name=reason]').fill('Kandidaat voor de losse controle.')
+    for (const c of await box.getByRole('checkbox').all()) await c.check()
+    await btn(box, 'Proefversie vrijgeven').click()
+    await head(p, 'Uitgaven')
+    const signer = join(lab, 'proefondertekening')
+    const file = join(signer, 'release.json'),
+      proof = join(signer, 'signature.json')
+    const uploader = p.locator('.signature input')
+    const doc = await download(p, 'Uitgiftebewijs')
+    const manifest = JSON.parse(doc.toString())
+    writeFileSync(file, doc)
+    await check(
+      'F41',
+      'Pakket en stuklijst vergelijken en plaatsing zonder vereiste handtekening blokkeren',
+      async () => {
+        await expect(p.getByText('Tag en alle drie bestanden teruggelezen')).toBeVisible()
+        await expect(btn(p, 'Plaats in testomgeving')).toHaveCount(0)
+        await p.getByText('Verificatiegegevens', { exact: true }).click()
+        await expect(p.locator('.signature details')).toContainText(
+          createHash('sha256').update(doc).digest('hex'),
+        )
+        expect(
+          createHash('sha256')
+            .update(await download(p, 'SBOM'))
+            .digest('hex'),
+        ).toBe(manifest.sbom_sha256)
+        expect(
+          createHash('sha256')
+            .update(await download(p, 'Webpakket'))
+            .digest('hex'),
+        ).toBe(manifest.digest)
+        await uploader.setInputFiles({
+          name: 'verkeerd.json',
+          mimeType: 'application/json',
+          buffer: Buffer.from('{}'),
+        })
+        await expect(p.locator('.signature .error')).toContainText('Onbekende handtekening')
+      },
+    )
+    await check(
+      'F42',
+      'Los ondertekenen, gemanipuleerde handtekening weigeren en het correcte bewijs aanvaarden',
+      async () => {
+        execFileSync('lds-attest', [
+          'onderteken',
+          '-privaat',
+          join(signer, 'privaat'),
+          '-bestand',
+          file,
+          '-bewijs',
+          proof,
+        ])
+        const forged = JSON.parse(readFileSync(proof, 'utf8'))
+        forged.signature = (forged.signature[0] === 'x' ? 'y' : 'x') + forged.signature.slice(1)
+        await uploader.setInputFiles({
+          name: 'afwijkend.json',
+          mimeType: 'application/json',
+          buffer: Buffer.from(JSON.stringify(forged)),
+        })
+        await expect(p.locator('.signature .error')).toContainText('Onvoldoende rechten')
+        await expect(btn(p, 'Plaats in testomgeving')).toHaveCount(0)
+        await uploader.setInputFiles(proof)
+        await expect(p.locator('.signature')).toContainText('Ondertekening bevestigd')
+        await shot(p, '42-handtekening')
+      },
+    )
+    await check(
+      'F43',
+      'Handtekening opnieuw downloaden, offline verifiëren en na akkoord plaatsen',
+      async () => {
+        const output = join(signer, 'opgehaald.json')
+        writeFileSync(output, await download(p, 'Handtekening'))
+        const check = execFileSync('lds-attest', [
+          'controleer',
+          '-publiek',
+          join(signer, 'publiek'),
+          '-bestand',
+          file,
+          '-bewijs',
+          output,
+        ])
+        expect(check.toString()).toContain('Handtekening bevestigd')
+        await btn(p, 'Plaats in testomgeving').click()
+        await head(p, 'Goedkeuringen')
+        await btn(p, 'Beoordelen').click()
+        await dialog(p).locator('[name=reason]').fill('De ondertekening klopt bij de pakkethash.')
+        await dialog(p).locator('[name=confirm]').fill(name)
+        await btn(dialog(p), 'Versie plaatsen').click()
+        await head(p, 'Uitgaven')
+        await btn(p, 'Testomgeving openen').click()
+        await expect(p.frameLocator('iframe').getByRole('heading', { name })).toBeVisible()
+      },
+    )
+    safe()
+  })
 
 test('Afgewezen code, tweede factor en noodstop', async ({ page: p }) => {
   const safe = await boundary(p)

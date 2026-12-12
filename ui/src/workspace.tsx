@@ -1,3 +1,4 @@
+import { Signature } from './signature'
 import { StageActions } from './staging'
 import { Requirements } from './requirements'
 import { Sources } from './editor'
@@ -1192,6 +1193,7 @@ function ReleaseList({ w, project }: { w: Work; project?: string }) {
               <ArrowRight size={15} />
             </button>
           </div>
+          <Signature w={w} r={r} />
           <StageActions w={w} r={r} />
         </Panel>
       ))}

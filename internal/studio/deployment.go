@@ -74,6 +74,9 @@ func (m *change) preflight(in StagePlan) (*Project, *Release, error) {
 	default:
 		return nil, nil, denied
 	}
+	if !m.signatureValid(r) {
+		return nil, nil, conflict("Een geldige ondertekening van het uitgiftebewijs is vereist")
+	}
 	if r.ForgeStatus != "LOCAL" && r.ForgeStatus != "SYNCED" {
 		return nil, nil, conflict("De privékopie is nog niet bevestigd")
 	}
@@ -117,7 +120,7 @@ func (m *change) RequestStage(in StagePlan) (Result, error) {
 }
 
 func (m *change) stageHash(ap *Approval, r *Release) string {
-	return scopeHash(ap.Operation, ap.Project, ap.Goal, ap.Target, ap.Impact, r.ID, r.Artifact, r.SHA, r.Digest, r.Evidence, r.SBOM, string(artifact.JSON(ap.Stage)), ap.Expires.UTC().Format(time.RFC3339Nano), m.Nonces[ap.ID])
+	return scopeHash(ap.Operation, ap.Project, ap.Goal, ap.Target, ap.Impact, r.ID, r.Artifact, r.SHA, r.Digest, r.Evidence, r.SBOM, r.Signature, m.SigningKey, string(artifact.JSON(ap.Stage)), ap.Expires.UTC().Format(time.RFC3339Nano), m.Nonces[ap.ID])
 }
 
 func (m *change) validStage(ap *Approval, hash string) bool {

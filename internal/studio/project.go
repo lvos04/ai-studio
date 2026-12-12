@@ -427,7 +427,8 @@ func (m *change) Publish(in PublishRequest) (Result, error) {
 		}
 	}
 	r := &Release{ID: artifact.ID(), Project: p.ID, Goal: g.ID, Version: fmt.Sprintf("0.1.0-lab.%d", seq), SHA: g.SHA, Digest: g.Digest, Artifact: g.Artifact, Created: m.now, Approval: ap.ID}
-	r.SBOM = m.put(p.ID, r.ID, r.SHA, "sbom.json", f.SBOM(p.Name, g.SHA))
+	sbom := f.SBOM(p.Name, g.SHA)
+	r.SBOM = m.put(p.ID, r.ID, r.SHA, "sbom.json", sbom)
 	unknown := []string{"native platformen", "productie"}
 	if !g.RequireReview {
 		unknown = append(unknown, "afzonderlijke menselijke functieproef")
@@ -438,8 +439,10 @@ func (m *change) Publish(in PublishRequest) (Result, error) {
 			return nil, conflict("Functioneel bewijs ontbreekt")
 		}
 	}
-	evidence := Result{"traceability": m.Trace(g), "schema": "lds.release/v1", "status": "EXPERIMENTAL", "project": p.ID, "goal": g.ID, "requirements": g.Requirements, "commit": g.SHA, "digest": r.Digest, "created": m.now, "version": r.Version, "approval": ap.ID, "approved_by": ap.ApprovedBy, "sbom": r.SBOM, "recipe": artifact.Recipe(), "jobs": proof, "checksums": f.Checksums(), "niet_gecontroleerd": unknown}
-	r.Evidence = m.put(p.ID, r.ID, r.SHA, "release.json", artifact.JSON(evidence))
+	evidence := Result{"sbom_sha256": artifact.Hash(sbom), "traceability": m.Trace(g), "schema": "lds.release/v1", "status": "EXPERIMENTAL", "project": p.ID, "goal": g.ID, "requirements": g.Requirements, "commit": g.SHA, "digest": r.Digest, "created": m.now, "version": r.Version, "approval": ap.ID, "approved_by": ap.ApprovedBy, "sbom": r.SBOM, "recipe": artifact.Recipe(), "jobs": proof, "checksums": f.Checksums(), "niet_gecontroleerd": unknown}
+	manifest := artifact.JSON(evidence)
+	r.EvidenceDigest = artifact.Hash(manifest)
+	r.Evidence = m.put(p.ID, r.ID, r.SHA, "release.json", manifest)
 	r.ForgeStatus = "LOCAL"
 	m.Releases[r.ID] = r
 	if m.service.Forge != nil {

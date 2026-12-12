@@ -34,6 +34,15 @@ def main():
             stack.callback(stop, proc)
             return proc
 
+        if os.environ.get("LDS_TEST_SIGN") == "1":
+            # Afzonderlijke testidentiteit. De webserver krijgt alleen het verificatiebestand.
+            signer = root / "proefondertekening"
+            signer.mkdir(mode=0o700)
+            sp.run(
+                ["lds-attest", "nieuw", "-privaat", signer / "privaat", "-publiek", signer / "publiek"],
+                check=True,
+            )
+            env["LDS_TRUST_FILE"] = str(signer / "publiek")
         srv = spawn("studio", ["lds-studio"], env)
         cert = data / "tls.crt"
         for _ in range(150):

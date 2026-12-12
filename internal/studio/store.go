@@ -3,6 +3,7 @@ package studio
 import (
 	"context"
 	"crypto/cipher"
+	"crypto/ed25519"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,6 +22,7 @@ import (
 )
 
 type Service struct {
+	Trust ed25519.PublicKey
 	Seal  cipher.AEAD
 	DB    *pgxpool.Pool
 	Git   gitstore.Store
@@ -458,6 +460,9 @@ func (s *Service) Recovery(ctx context.Context) error {
 			b, err := m.blob(r.Project, r.Artifact)
 			if err != nil || artifact.Hash(b) != r.Digest {
 				return nil, errors.New("uitgiftebewijs wijkt af")
+			}
+			if r.Signature != "" && !m.signatureValid(r) {
+				return nil, errors.New("ondertekening wijkt af")
 			}
 			for _, id := range []string{r.SBOM, r.Evidence} {
 				if _, err = m.blob(r.Project, id); err != nil {
