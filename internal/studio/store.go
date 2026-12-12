@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"studio.local/lds/internal/artifact"
+	"studio.local/lds/internal/examples"
 	"studio.local/lds/internal/forge"
 	"studio.local/lds/internal/gitstore"
 	"studio.local/lds/internal/upstream"
@@ -26,6 +27,7 @@ import (
 type Service struct {
 	hookKey    []byte
 	hookOrigin string
+	Examples   examples.Catalog
 	Imports    upstream.Catalog
 	Trust      ed25519.PublicKey
 	Seal       cipher.AEAD

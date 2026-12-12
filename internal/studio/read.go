@@ -11,6 +11,7 @@ import (
 	"studio.local/lds/internal/artifact"
 	"studio.local/lds/internal/broker"
 	"studio.local/lds/internal/contract"
+	"studio.local/lds/internal/examples"
 	"studio.local/lds/internal/runtimecheck"
 	"studio.local/lds/internal/webimage"
 	"studio.local/lds/internal/worker"
@@ -44,6 +45,14 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 		writeJSON(w, 200, users)
 		return nil
 	}
+	if path == "usage" {
+		data, e := a.Usage(ctx, u.Actor)
+		if e != nil {
+			return e
+		}
+		writeJSON(w, 200, data)
+		return nil
+	}
 	if path == "health" {
 		if !u.Owner() {
 			return denied
@@ -61,11 +70,11 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 		if e := a.DB.QueryRow(ctx, "SHOW server_version").Scan(&db); e != nil {
 			return e
 		}
-		var events, pending, bytes int64
-		if e := a.DB.QueryRow(ctx, `SELECT (SELECT count(*) FROM events),(SELECT count(*) FROM outbox WHERE done_at IS NULL),(SELECT coalesce(sum(size),0) FROM objects)`).Scan(&events, &pending, &bytes); e != nil {
+		var events, pending, bytes, schema int64
+		if e := a.DB.QueryRow(ctx, `SELECT (SELECT count(*) FROM migrations),(SELECT count(*) FROM events),(SELECT count(*) FROM outbox WHERE done_at IS NULL),(SELECT coalesce(sum(size),0) FROM objects)`).Scan(&schema, &events, &pending, &bytes); e != nil {
 			return e
 		}
-		writeJSON(w, 200, Result{"forgejo": forgeVersion, "postgres": strings.Fields(db)[0], "events": events, "pending": pending, "storage": bytes, "lab": a.Lab, "version": contract.Version})
+		writeJSON(w, 200, Result{"schema": schema, "forgejo": forgeVersion, "postgres": strings.Fields(db)[0], "events": events, "pending": pending, "storage": bytes, "lab": a.Lab, "version": contract.Version})
 		return nil
 	}
 	s, revision, e := a.read(ctx)
@@ -73,13 +82,15 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 		return e
 	}
 	if path == "state" {
+		var samples []examples.Info
 		var sources []Result
 		var checks map[string]runtimecheck.Record
 		if u.Owner() {
+			samples = a.Examples.Items
 			checks = s.RuntimeChecks
 			sources = a.sourceOptions(s)
 		}
-		writeJSON(w, 200, Result{"image_available": webimage.Available(), "providers": runtimecheck.Catalog, "runtime_checks": checks, "tools": broker.Catalog(), "imports": sources, "revision": revision, "studio": s.View(u.Actor), "targets": contract.Targets, "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
+		writeJSON(w, 200, Result{"examples": samples, "image_available": webimage.Available(), "providers": runtimecheck.Catalog, "runtime_checks": checks, "tools": broker.Catalog(), "imports": sources, "revision": revision, "studio": s.View(u.Actor), "targets": contract.Targets, "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
 		return nil
 	}
 	parts := strings.Split(path, "/")
@@ -96,10 +107,35 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 	}
 	id := parts[1]
 	switch parts[0] + "/" + parts[2] {
-	case "projects/source", "projects/export", "projects/report":
+	case "examples/download":
+		if !u.Owner() {
+			return denied
+		}
+		name, b, ok := a.Examples.Read(id)
+		if !ok {
+			return missing
+		}
+		if !a.rate("voorbeeld:"+u.ID, 12) {
+			return &Fault{429, "Wacht even voor de volgende download"}
+		}
+		download(w, name, "application/octet-stream", b)
+		return nil
+	case "projects/source", "projects/export", "projects/report", "projects/brief", "projects/messages":
 		p := s.Projects[id]
 		if p == nil || !u.Can(p.ID) {
 			return missing
+		}
+		if parts[2] == "brief" {
+			download(w, "overdracht-"+p.SHA[:10]+".json", "application/json", artifact.JSON(s.taskBrief(p)))
+			return nil
+		}
+		if parts[2] == "messages" {
+			data, e := a.messages(ctx, u.Actor, id, r.URL.Query().Get("before"))
+			if e != nil {
+				return e
+			}
+			writeJSON(w, 200, data)
+			return nil
 		}
 		if parts[2] == "report" {
 			scoped := s.View(Actor{Project: id})
@@ -151,6 +187,9 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 			return conflict("Afwijkende digest")
 		}
 		typ := "application/json"
+		if kind == "scherm.png" {
+			typ = "image/png"
+		}
 		if kind == "web.zip" {
 			typ = "application/zip"
 		}

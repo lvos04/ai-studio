@@ -16,7 +16,9 @@ printf '%s  %s\n' '6c37fb0e4aa4525391b46c8682fa86c83efa09e1bd9fb90b0acfd6e6e0132
 npm ci --ignore-scripts --no-audit --no-fund
 npm run build
 for item in studio worker kluis; do
-  CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=readonly -p 2 -trimpath -ldflags="-s -w" -o "$ctx/lds-$item" "./cmd/$item"
+  tags=()
+  if [[ $item == studio && ${LDS_VOORBEELDEN:-0} == 1 ]]; then tags=(-tags voorbeelden); fi
+  CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=readonly -p 2 -trimpath "${tags[@]}" -ldflags="-s -w" -o "$ctx/lds-$item" "./cmd/$item"
 done
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=readonly -p 2 -tags acties -trimpath -ldflags="-s -w" -o "$ctx/lds-proefworker" ./cmd/worker
 printf '%s  %s\n' '7f3cce915b922e6567272bf706d35c3b9cec6b69ed4d27340ace5cf52abdeefe' "$KETEN/bin/forgejo-runner" | sha256sum -c

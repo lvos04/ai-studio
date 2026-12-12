@@ -21,3 +21,4 @@ test-results/
 __pycache__/
 ui/web/assets/
 internal/webimage/runtime/lds-web
+internal/examples/pakket/

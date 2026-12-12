@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"studio.local/lds/internal/contract"
+	"studio.local/lds/internal/examples"
 	"studio.local/lds/internal/forge"
 	"studio.local/lds/internal/studio"
 	"studio.local/lds/ui"
@@ -92,6 +93,9 @@ func run() error {
 		return e
 	}
 	defer s.DB.Close()
+	if s.Examples, e = examples.Load(); e != nil {
+		return e
+	}
 	if err := s.ConfigureTrust(ctx, os.Getenv("LDS_TRUST_FILE")); err != nil {
 		return err
 	}
