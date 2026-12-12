@@ -74,7 +74,7 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 		if e := a.DB.QueryRow(ctx, `SELECT (SELECT count(*) FROM migrations),(SELECT count(*) FROM events),(SELECT count(*) FROM outbox WHERE done_at IS NULL),(SELECT coalesce(sum(size),0) FROM objects)`).Scan(&schema, &events, &pending, &bytes); e != nil {
 			return e
 		}
-		writeJSON(w, 200, Result{"schema": schema, "forgejo": forgeVersion, "postgres": strings.Fields(db)[0], "events": events, "pending": pending, "storage": bytes, "lab": a.Lab, "version": contract.Version})
+		writeJSON(w, 200, Result{"capacity": a.Guard.Read(a.Now()), "schema": schema, "forgejo": forgeVersion, "postgres": strings.Fields(db)[0], "events": events, "pending": pending, "storage": bytes, "lab": a.Lab, "version": contract.Version})
 		return nil
 	}
 	s, revision, e := a.read(ctx)
@@ -92,7 +92,9 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 			checks = s.RuntimeChecks
 			sources = a.sourceOptions(s)
 		}
-		writeJSON(w, 200, Result{"local_programs": programs, "examples": samples, "image_available": webimage.Available(), "providers": runtimecheck.Catalog, "runtime_checks": checks, "tools": broker.Catalog(), "imports": sources, "revision": revision, "studio": s.View(u.Actor), "targets": contract.Targets, "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
+		view := s.View(u.Actor)
+		view.Pressure = a.pressure(view.Pressure, a.Now())
+		writeJSON(w, 200, Result{"local_programs": programs, "examples": samples, "image_available": webimage.Available(), "providers": runtimecheck.Catalog, "runtime_checks": checks, "tools": broker.Catalog(), "imports": sources, "revision": revision, "studio": view, "targets": contract.Targets, "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
 		return nil
 	}
 	parts := strings.Split(path, "/")

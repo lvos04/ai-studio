@@ -141,6 +141,9 @@ func run() error {
 		return errors.New("labbinding vereist localhost")
 	}
 	srv := &http.Server{Addr: addr, Handler: s.Handler(ui.FS(), origin), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 25 * time.Second, WriteTimeout: 45 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16384, TLSConfig: &tls.Config{MinVersion: tls.VersionTLS13}}
+	if os.Getenv("LDS_CONTAINER_GUARD") == "1" {
+		s.StartGuard(ctx, os.Getenv("LDS_HEALTH_FILE"))
+	}
 	go s.Loop(ctx)
 	done := make(chan error, 1)
 	go func() { done <- srv.ListenAndServeTLS(cert, key) }()

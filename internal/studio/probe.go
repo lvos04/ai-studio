@@ -38,7 +38,7 @@ func (m *change) PullProbe(key string) (Result, error) {
 			return Result{}, unchanged
 		}
 		if r.Probe == "PENDING" {
-			if m.Pressure.Mode != "NORMAL" {
+			if !m.dispatch(n.Role, false) {
 				return Result{}, unchanged
 			}
 			sha, err := m.service.Forge.Smoke(m.ctx, r.Project, r.ID)

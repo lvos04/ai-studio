@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"studio.local/lds/internal/artifact"
+	"studio.local/lds/internal/capacity"
 	"studio.local/lds/internal/contract"
 	"studio.local/lds/internal/examples"
 	"studio.local/lds/internal/forge"
@@ -26,6 +27,7 @@ import (
 )
 
 type Service struct {
+	Guard      *capacity.Gauge
 	Programs   map[string]contract.Program
 	hookKey    []byte
 	hookOrigin string

@@ -218,7 +218,7 @@ func (m *change) Claim(key string) (Result, error) {
 		}
 		return Result{}, unchanged
 	}
-	if n.State != "READY" || m.Stopped || m.Pressure.Mode == "STOP" || m.Pressure.Mode == "DRAIN" && n.Role == "ci" {
+	if n.State != "READY" || m.Stopped || !m.dispatch(n.Role, n.Program != nil) {
 		return empty()
 	}
 	active, heavy := 0, 0
