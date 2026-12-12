@@ -1,0 +1,25 @@
+#!/bin/bash
+# Uitvoeren in de repository met een eigen ketenmap. Houd bij gedeelde tests de stacklock vast.
+set -euo pipefail
+: "${KETEN:?Kies een eigen ketenmap}"
+: "${LDS_IMAGE:?Kies een lokale tag voor het experimentele image}"
+case "$LDS_IMAGE" in *:latest|*' '*) echo "Gebruik een vaste testtag" >&2; exit 1 ;; esac
+umask 077
+export PATH="$KETEN/bin:$PATH" HOME="$KETEN/home" TMPDIR="$KETEN/tmp"
+export GOMAXPROCS=2 GOCACHE="$KETEN/cache/go" GOPATH="$KETEN/cache/gopath" npm_config_cache="$KETEN/cache/npm"
+mkdir -p "$HOME" "$TMPDIR"
+ctx=$(mktemp -d "$KETEN/tmp/image-XXXXXX")
+trap 'rm -rf -- "$ctx"' EXIT
+sha=$(git rev-parse --verify HEAD)
+test -s "$KETEN/bin/forgejo"
+printf '%s  %s\n' '6c37fb0e4aa4525391b46c8682fa86c83efa09e1bd9fb90b0acfd6e6e01321ae' "$KETEN/bin/forgejo" | sha256sum -c
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
+for item in studio worker; do
+  CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=readonly -p 2 -trimpath -ldflags="-s -w" -o "$ctx/lds-$item" "./cmd/$item"
+done
+cp "$KETEN/bin/forgejo" "$ctx/forgejo"
+cp packaging/truenas/{Dockerfile,Worker.Dockerfile,controle.sh,starten.sh} "$ctx/"
+docker build --build-arg REVISION="$sha" -t "$LDS_IMAGE" "$ctx"
+docker build --build-arg REVISION="$sha" -t "$LDS_IMAGE-worker" -f "$ctx/Worker.Dockerfile" "$ctx"
+docker image inspect "$LDS_IMAGE" "$LDS_IMAGE-worker" --format '{{.Id}}'
