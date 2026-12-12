@@ -76,6 +76,7 @@ export type Goal = Entry & {
 }
 export type Check = { name: string; status: string; detail: string }
 export type Job = Entry & {
+  last_fault?: string
   goal: string
   parent?: string
   depth: number
@@ -188,6 +189,7 @@ export type StudioEvent = {
   payload: { message: string }
 }
 export type Health = {
+  schema: number
   storage: number
   events: number
   pending: number
@@ -229,6 +231,7 @@ export type RuntimeReport = {
   snapshot?: { agents: number; issues: number; more: boolean; lab: boolean }
 }
 export type State = {
+  examples?: { id: string; platform: string; file: string; size: number; sha256: string }[] | null
   image_available: boolean
   providers: { id: string; name: string; help: string }[]
   runtime_checks: Record<string, { report: RuntimeReport; received: string }> | null
@@ -296,6 +299,13 @@ export const title: Record<string, string> = {
   ACCEPTED: 'Aanvaard',
   REJECTED: 'Afgewezen',
   WAITING_APPROVAL: 'Akkoord nodig',
+  RATE_LIMITED: 'Tijdelijke limiet',
+  QUOTA_EXHAUSTED: 'Quotum opgebruikt',
+  POLICY_BLOCKED: 'Beleidsgrens',
+  COST_UNVERIFIED: 'Kosten onbekend',
+  AUTH_REQUIRED: 'Aanmelding vereist',
+  TEST_FAILED: 'Test mislukt',
+  NETWORK: 'Verbinding verbroken',
   WAITING_QUOTA: 'Wacht op quotum',
   WAITING_CHILD: 'Wacht op deeltaak',
   SYNCED: 'Gesynchroniseerd',

@@ -1,3 +1,4 @@
+import { Conversation } from './conversation'
 import { Repository } from './repository'
 import { Signature } from './signature'
 import { StageActions } from './staging'
@@ -804,6 +805,12 @@ function JobDetail({ j }: { j: Job }) {
       </summary>
       <div className="jobBody">
         <p>{j.reason || 'Wacht op de vorige stap en beschikbare capaciteit.'}</p>
+        {j.last_fault && <small>Laatst gemelde storing · {label(j.last_fault)}</small>}
+        {j.state === 'WAITING_QUOTA' && (
+          <p>
+            Opnieuw proberen vanaf <time dateTime={j.ready_at}>{fmt(j.ready_at)}</time>
+          </p>
+        )}
         <div className="meta">
           <Commit sha={j.sha ?? ''} />
           <span>Taak {short(j.id)}</span>
@@ -1040,6 +1047,7 @@ export function Workspace({ w }: Props) {
         set={setTab}
         items={{
           werk: 'Werkruimte',
+          gesprek: 'Gesprek',
           bron: 'Broncode',
           git: 'Git',
           preview: 'Preview',
@@ -1109,6 +1117,7 @@ export function Workspace({ w }: Props) {
           </div>
         </div>
       )}
+      {tab === 'gesprek' && <Conversation key={p.id} p={p} w={w} />}
       {tab === 'git' && <Repository key={p.id} p={p} w={w} />}
       {tab === 'bron' && <Sources key={p.id} p={p} w={w} />}
       {tab === 'preview' &&

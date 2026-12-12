@@ -1,7 +1,9 @@
+import { UsagePanel } from './usage'
 import { RuntimeChecks } from './runtimes'
 import { StageDecision } from './staging'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
+  Download,
   ArrowRight,
   Box,
   FileUp,
@@ -662,6 +664,28 @@ function ProfileDialog({ w, close }: FormProps) {
             </div>
             <p>{t.reason}</p>
             <small>{t.required.join(' · ')}</small>
+            {w.state.examples?.some((x) => x.platform === t.id) && (
+              <div className="samples">
+                <strong>Proefbestanden</strong>
+                <p>
+                  {t.id === 'windows'
+                    ? 'Mediaback-up voor verzonnen gegevens. Op Linux gebouwd en in de browser getest. Uitvoering op Windows staat nog open.'
+                    : 'Teller voor een lege testemulator. Installeer versie 1 en daarna versie 2 met dezelfde tijdelijke testhandtekening.'}
+                </p>
+                {w.state.examples
+                  .filter((x) => x.platform === t.id)
+                  .map((x) => (
+                    <div key={x.id}>
+                      <a href={'/v1/examples/' + x.id + '/download'} download={x.file}>
+                        <Download size={15} />
+                        {x.file}
+                      </a>
+                      <small> · {Math.ceil(x.size / 1024).toLocaleString('nl-NL')} KiB</small>
+                      <code>SHA-256 {x.sha256}</code>
+                    </div>
+                  ))}
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -944,6 +968,7 @@ export function Integrations({ w }: Props) {
           </Panel>
         ))}
       </div>
+      {w.owner && <UsagePanel w={w} />}
       {w.owner && <RuntimeChecks w={w} />}
       <div className="gapTop">
         <Panel title="Taakgereedschap">
@@ -1101,6 +1126,10 @@ export function Preferences({ w }: Props) {
                   <div>
                     <span>PostgreSQL</span>
                     <b>{h.postgres}</b>
+                  </div>
+                  <div>
+                    <span>Databaseschema</span>
+                    <b>{h.schema}</b>
                   </div>
                   <div>
                     <span>Bestandsopslag</span>

@@ -2538,3 +2538,243 @@ dialog:has(.sourceEdit) {
 .imageKit .digest {
   background: white;
 }
+
+.samples {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: var(--paper, #f0f5f4);
+  border-radius: 9px;
+  color: #172f32;
+}
+.samples p {
+  margin-bottom: 12px;
+}
+.samples a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #075c50;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
+}
+.samples code {
+  display: block;
+  font-size: 11px;
+  line-height: 1.6;
+  margin: 4px 0 10px;
+  overflow-wrap: anywhere;
+}
+
+.usage-filter {
+  max-width: 24rem;
+  margin: 0 0 16px;
+}
+.usage-filter label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.usage-filter select {
+  min-width: 0;
+}
+.usage-help {
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 16px 0 0;
+}
+.usage-rows {
+  margin-top: 16px;
+  max-height: 310px;
+  overflow: auto;
+}
+.usage-rows .pair {
+  flex-wrap: wrap;
+}
+
+.conversation {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+  gap: var(--g);
+  align-items: start;
+}
+.conversation > *,
+.chatLog,
+.chatLog > * {
+  min-width: 0;
+}
+.chatForm h2,
+.answer b,
+.chatRoles,
+.chatActions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.chatForm small,
+.message time,
+.conversation .stack > section > p {
+  color: var(--muted);
+}
+.chatRoles {
+  margin: 16px 0;
+}
+.chatRoles button {
+  background: var(--soft);
+  border: 1px solid transparent;
+  min-height: 34px;
+}
+.chatRoles button[aria-pressed='true'] {
+  background: var(--greenDim);
+  color: var(--green);
+  border-color: #a6d2c2;
+}
+.chatForm label {
+  font-size: 13px;
+  font-weight: 500;
+  display: block;
+  margin-bottom: 8px;
+}
+.chatForm textarea {
+  width: 100%;
+  min-height: 72px;
+}
+.chatActions {
+  justify-content: space-between;
+  margin: 9px 0;
+}
+.chatLog {
+  display: grid;
+  gap: 14px;
+}
+.message {
+  overflow-wrap: anywhere;
+}
+.question {
+  font-weight: 550;
+  font-size: 16px;
+  margin: 12px 0 6px;
+  white-space: pre-wrap;
+}
+.answer {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f1f7f5;
+}
+.answer b,
+.answer .link {
+  color: var(--green);
+}
+.answer p,
+.hit pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+}
+.answer p {
+  line-height: 1.6;
+  margin: 8px 0;
+}
+.answer .button {
+  margin: 6px 6px 0 0;
+}
+.answer .link {
+  margin-top: 12px;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.hit {
+  padding: 8px 0;
+  border-top: 1px solid #d5e5de;
+}
+.hit code {
+  color: #35504a;
+  font-size: 12px;
+}
+.hit pre {
+  margin: 4px 0 0;
+  font:
+    12px/1.6 Mono,
+    monospace;
+  white-space: pre-wrap;
+}
+.chatImage {
+  width: 100%;
+  height: auto;
+  max-height: 58vh;
+  object-fit: contain;
+}
+.chatHash {
+  display: block;
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+  font-size: 12px;
+}
+@media (max-width: 930px) {
+  .conversation {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chatForm .pair {
+    flex-wrap: wrap;
+  }
+}
+
+.chatForm,
+.message {
+  padding: clamp(16px, 2vw, 22px);
+}
+.chatForm small {
+  display: block;
+  margin-top: 12px;
+}
+.handover p {
+  padding: 18px 22px 14px;
+}
+.handover .button {
+  margin: 0 22px 20px;
+}
+.usagePanel .panelTitle {
+  flex-wrap: wrap;
+}
+.usagePanel .usage-filter {
+  padding: 18px 22px 0;
+  margin: 0;
+}
+.usagePanel .usage-help {
+  margin: 16px 22px 20px;
+}
+.usagePanel .usage-rows {
+  margin-top: 0;
+  border-top: 1px solid var(--line2);
+}
+.usagePanel .usage-rows > p {
+  padding: 18px 22px 0;
+}
+@media (max-width: 620px) {
+  .usagePanel .usage-filter,
+  .usagePanel .usage-rows > p,
+  .handover p {
+    padding-inline: 16px;
+  }
+  .usagePanel .usage-help,
+  .handover .button {
+    margin-inline: 16px;
+  }
+  .usagePanel .actions {
+    gap: 6px;
+  }
+  .usagePanel .actions > * {
+    font-size: 12px;
+  }
+  .chatRoles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .chatRoles button {
+    padding: 8px 4px;
+    font-size: 12px;
+  }
+}
