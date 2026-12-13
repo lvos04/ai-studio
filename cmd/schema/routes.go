@@ -46,6 +46,7 @@ var routes = []route{
 	{"projects/import", "Maak een project of neem een begrensde bronkopie over", "owner", studio.ImportRequest{}, "name target confirm"},
 	{"projects/{id}/source", "Lees de bestanden van een bekende commit", "project", nil, ""},
 	{"projects/{id}/export", "Download de gecontroleerde bron als ZIP", "project", nil, ""},
+	{"projects/{id}/summary", "Download het afdrukbare projectrapport met plan en gecontroleerde bewijsverwijzingen", "project", nil, ""},
 	{"projects/{id}/report", "Download het projectrapport met recente gebeurtenissen", "project", nil, ""},
 	{"projects/{id}/brief", "Download de overdracht bij de huidige commit", "project", nil, ""},
 	{"projects/{id}/messages", "Lees een pagina projectberichten", "project", nil, ""},

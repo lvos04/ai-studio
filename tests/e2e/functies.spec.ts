@@ -5,6 +5,7 @@ import { expect, type Page, type Locator } from '@playwright/test'
 import { createHmac, randomBytes, createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { spawn, type ChildProcess, execFileSync } from 'node:child_process'
 const keten = process.env.KETEN!,
   lab = process.env.LDS_TEST_ROOT!,
@@ -315,7 +316,7 @@ test('Projecten, import, bronbeheer en blokkades', async ({ page: p }) => {
     expect(source.toString()).toBe(page)
   })
   await check('F10', 'Projectrapport, filters, logboek en zoekactie met muis', async () => {
-    const report = JSON.parse((await download(p, 'Rapport')).toString())
+    const report = JSON.parse((await download(p, 'Rapport als JSON')).toString())
     expect(report.schema).toBe('lds.report/v1')
     expect(Object.keys(report.studio.projects)).toHaveLength(1)
     await btn(p, 'Activiteit').click()
@@ -599,7 +600,7 @@ test('Projectlezer, herroepen bevoegdheden en workerformulieren', async ({ page:
         expect(JSON.parse((await download(viewer, 'Overdracht')).toString()).name).toBe(name)
         await viewer.goto('/#project/' + other)
         await head(viewer, 'Project niet gevonden')
-        for (const suffix of ['report', 'source', 'export', 'brief', 'messages']) {
+        for (const suffix of ['report', 'summary', 'source', 'export', 'brief', 'messages']) {
           expect((await viewer.request.get('/v1/projects/' + other + '/' + suffix)).status()).toBe(404)
         }
         expect((await viewer.request.get('/v1/examples/mediaproef/download')).status()).toBe(403)
@@ -683,7 +684,7 @@ test('Broneditor, gelijktijdige wijzigingen en echte herbeoordeling', async ({ p
       async () => {
         await expect(btn(p, 'Bekijk preview')).toHaveCount(0)
         await expect(btn(p, 'Bekijk deze versie')).toHaveCount(0)
-        const doc = JSON.parse((await download(p, 'Rapport')).toString())
+        const doc = JSON.parse((await download(p, 'Rapport als JSON')).toString())
         const goals = Object.values(doc.studio.goals) as { id: string; artifact: string; state: string }[]
         expect(goals).toHaveLength(1)
         expect(goals[0].artifact).toBeTruthy()
@@ -808,7 +809,7 @@ test('Broneditor, gelijktijdige wijzigingen en echte herbeoordeling', async ({ p
       await expect(frame.getByRole('heading', { name: 'Routekaart' })).toBeVisible()
       await expect(frame.locator('#adres')).toHaveText('Werkplaats op het plein')
       await expect(frame.locator('body')).not.toHaveText('Onbedoelde uitvoering')
-      const report = JSON.parse((await download(p, 'Rapport')).toString())
+      const report = JSON.parse((await download(p, 'Rapport als JSON')).toString())
       const versions = Object.values(report.studio.projects)[0] as any
       expect(versions.versions.length).toBe(7)
       expect(new Set(versions.versions.map((v: any) => v.branch)).size).toBe(7)
@@ -844,6 +845,16 @@ test('Afzonderlijk oordeel per eis, bindend voor de getoetste commit', async ({ 
       await expect(resource(p, 'controleatelier')).toContainText('Beoordelaar')
       await login(reviewer, 'controleatelier', password)
       await openProject(reviewer, project)
+      await check(
+        'F146',
+        'Leeg projectrapport opvragen met leesrechten, zonder verzonnen taken of uitgaven',
+        async () => {
+          const leeg = (await download(reviewer, 'Projectrapport')).toString()
+          expect(leeg).toContain('Dit project heeft nog geen opdrachten.')
+          expect(leeg).toContain('Er is nog geen proefversie vrijgegeven.')
+          expect(leeg).not.toContain('controleatelier')
+        },
+      )
       await expect(btn(reviewer, 'Start opdracht')).toHaveCount(0)
       await expect(btn(reviewer, 'Runner maken')).toHaveCount(0)
     })
@@ -967,6 +978,86 @@ test('Afzonderlijk oordeel per eis, bindend voor de getoetste commit', async ({ 
         expect(row.review.digest).toBe(manifest.digest)
         const trace = await reviewer.request.get('/v1/goals/' + manifest.goal + '/requirements')
         expect((await trace.json()).rows).toEqual(manifest.traceability)
+        await check(
+          'F147',
+          'Projectrapport in een aparte offline browser openen en plan, afwijzing, herstel, bewijzen en afdruk controleren',
+          async () => {
+            const report = await reviewer.request.get('/v1/projects/' + pid + '/summary')
+            expect(report.status()).toBe(200)
+            const header = report.headers()
+            expect(header['x-content-sha256']).toBe(
+              createHash('sha256')
+                .update(await report.body())
+                .digest('hex'),
+            )
+            expect(header['content-security-policy']).toContain("default-src 'none'")
+            expect(header['content-disposition']).toMatch(
+              /^attachment; filename="projectrapport-[0-9a-f]{10}\.html"$/,
+            )
+            const file = join(output, 'projectrapport.html')
+            const html = await download(reviewer, 'Projectrapport')
+            writeFileSync(file, html)
+            const c = await browser.newContext({
+              javaScriptEnabled: false,
+              offline: true,
+              viewport: { width: 1280, height: 940 },
+              locale: 'nl-NL',
+            })
+            try {
+              const pg = await c.newPage()
+              let buiten = false
+              const url = pathToFileURL(file).href
+              pg.on('request', (req) => {
+                if (req.url() !== url) buiten = true
+              })
+              await pg.goto(url)
+              await head(pg, project)
+              await expect(pg.locator('.run')).toHaveCount(2)
+              const eerste = pg.locator('.run').filter({ hasText: 'Eerste uitvoering' })
+              const tweede = pg.locator('.run').filter({ hasText: 'Tweede uitvoering' })
+              await expect(eerste).toContainText('Afgewezen')
+              await expect(tweede).toContainText('Aanvaard')
+              await expect(tweede).toContainText(statement)
+              await expect(tweede).toContainText('nul naar één')
+              await expect(tweede).toContainText(manifest.review_hashes['E1'])
+              await expect(tweede).toContainText(manifest.proposal.sha256)
+              await expect(tweede.locator('.taak')).toHaveCount(5)
+              for (const task of manifest.jobs) await expect(tweede).toContainText(task.hash)
+              const release = pg.locator('.release')
+              await expect(release).toHaveCount(1)
+              for (const item of [manifest.version, manifest.digest, manifest.commit, manifest.sbom_sha256])
+                await expect(release).toContainText(item)
+              await expect(
+                pg.locator('script,form,iframe,img,object,base,link,[onclick],[onload]'),
+              ).toHaveCount(0)
+              await expect(pg.locator('body')).not.toContainText('controleatelier')
+              await noOverflow(pg)
+              await pg.screenshot({ path: join(output, '147-projectrapport.png') })
+              await pg.getByRole('link', { name: 'Bron', exact: true }).click()
+              await expect(pg.locator('#bron')).toBeInViewport()
+              await pg.getByRole('link', { name: 'Open controles' }).click()
+              await expect(pg.locator('#grenzen')).toBeInViewport()
+              await pg.getByRole('link', { name: 'Uitgaven' }).click()
+              await expect(pg.locator('#uitgaven')).toBeInViewport()
+              await pg.setViewportSize({ width: 390, height: 844 })
+              await noOverflow(pg)
+              await pg.getByRole('link', { name: 'Plan en voortgang' }).click()
+              await expect(pg.locator('#werk')).toBeInViewport()
+              await pg.screenshot({ path: join(output, '147-projectplan.png') })
+              expect(buiten).toBe(false)
+              const pdf = await pg.pdf({
+                format: 'A4',
+                preferCSSPageSize: true,
+                tagged: true,
+                path: join(output, 'projectrapport.pdf'),
+              })
+              expect(pdf.toString('ascii', 0, 5)).toBe('%PDF-')
+              expect(pdf.length).toBeGreaterThan(5000)
+            } finally {
+              await c.close()
+            }
+          },
+        )
         await nav(p, 'Runners')
         await confirm(p, btn(resource(p, 'Functiecontrole'), 'Intrekken'), 'Functiecontrole')
       },
@@ -1291,7 +1382,7 @@ if (process.env.LDS_TEST_IMPORT === '1')
       await expect(p.locator('.commit[title="' + sha + '"]')).toBeVisible()
       await btn(p, 'Broncode').click()
       await expect(p.locator('.viewer pre')).toContainText('<h1>' + id + '</h1>')
-      const data = JSON.parse((await download(p, 'Rapport')).toString())
+      const data = JSON.parse((await download(p, 'Rapport als JSON')).toString())
       const local: any = Object.values(data.studio.projects)[0]
       expect(local.origin_commit).toBe(sha)
       expect(local.sha).not.toBe(sha)
@@ -1862,7 +1953,7 @@ if (process.env.LDS_TEST_INCIDENT === '1')
         await expect(box).toContainText('5 van 5 stappen', { timeout: 32000 })
         await expect(box.locator('.job')).toHaveCount(5)
         const info = JSON.parse(readFileSync(join(lab, 'maker', 'incident.json'), 'utf8'))
-        const rapport = JSON.parse((await download(p, 'Rapport')).toString())
+        const rapport = JSON.parse((await download(p, 'Rapport als JSON')).toString())
         const j = rapport.studio.jobs[info.job]
         expect(j).toMatchObject({
           attempts: 3,
@@ -2391,7 +2482,7 @@ test('Versies combineren na gelijktijdige bewerking', async ({ page: p, context 
         await expect(p.locator('.viewer pre')).toContainText('Goedemiddag beste bezoeker')
         const data = await (await b.request.get('/v1/projects/' + pid + '/source')).json()
         expect(data.files['programma.txt']).toBe(samen.replace('Goedemiddag', 'Goedemiddag beste bezoeker'))
-        const report = JSON.parse((await download(b, 'Rapport')).toString())
+        const report = JSON.parse((await download(b, 'Rapport als JSON')).toString())
         expect(report.studio.projects[pid].versions.length).toBe(5)
         expect(JSON.stringify(report)).not.toContain('<<<<<<<')
       },
@@ -3070,6 +3161,19 @@ test('Uitvoeringsplan vooraf bekijken en aan de uitgave binden', async ({ page: 
       expect(saved.steps).toEqual([])
       expect(saved.outputs).toEqual([])
       await btn(box, 'Terug').click()
+      await check(
+        'F148',
+        'Blokkade en geplande controles afdrukken zonder een uitgevoerde proef te suggereren',
+        async () => {
+          const html = (await download(p, 'Projectrapport')).toString()
+          expect(html).toContain('Geblokkeerd')
+          expect(html).toContain('Niet uitvoerbaar')
+          expect(html).toContain('Er zijn geen taken ingepland.')
+          expect(html).toContain('Geplande controles')
+          expect(html).toContain('Er is nog geen proefversie vrijgegeven.')
+          expect(html).not.toContain('Vrijwilligersdag')
+        },
+      )
     },
   )
   safe()

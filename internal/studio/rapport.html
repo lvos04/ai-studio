@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>{{.Project.Name}} · Projectrapport · Leon Development Studio</title>
+<style>
+:root{color-scheme:light;--text:#132d39;--dim:#4d6270;--stroke:#cfdbde;--dark:#122f39;--brand:#126150;--tint:#e7f6f1}
+*{box-sizing:border-box}
+html{background:#edf3f4;color:var(--text);font:16px/1.53 system-ui,sans-serif;overflow-wrap:anywhere}
+body{max-width:980px;margin:0 auto;padding:clamp(12px,4vw,36px)}
+header{padding:clamp(18px,4vw,36px);background:var(--dark);color:white;border-radius:20px}
+header .caption{color:#c4f48e}
+header p,header .sub{color:#dcebed}
+.caption{font-size:.76rem;letter-spacing:.13em;text-transform:uppercase;font-weight:750;color:var(--brand)}
+h1,h2,h3,h4,p{margin:0}
+h1,h2,h3{line-height:1.26;letter-spacing:-.025em}
+h1{font-size:clamp(1.75rem,4vw,2.7rem);margin:.36em 0 .25em}
+h2{font-size:1.5rem;margin:1.5em 0 .65em}
+h3{font-size:1.18rem;margin:.5em 0}
+h4{font-size:1rem;margin:1.25em 0 .45em}
+p+p{margin-top:.4em}
+ul,ol{padding-left:1.4em;margin:.4em 0}
+li{margin:4px 0}
+article,.card{background:white;border:1px solid var(--stroke);border-radius:16px;padding:clamp(16px,3vw,26px);margin-bottom:16px}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0 0}
+.nums div{padding:16px;background:white;border:1px solid var(--stroke);border-radius:14px}
+.nums b{display:block;font-size:1.52rem;letter-spacing:-.03em}
+.nums span,.sub,footer{font-size:.88rem;color:var(--dim)}
+nav,.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 18px}
+nav{justify-content:flex-start;background:white;border-radius:12px;padding:14px 18px;margin:16px 0;border:1px solid var(--stroke)}
+a{color:var(--brand);font-weight:680;text-underline-offset:4px}
+code{font: .85rem/1.5 ui-monospace,monospace;white-space:normal;overflow-wrap:anywhere}
+.hash{display:block;color:#264859;background:#f0f5f6;padding:8px 10px;margin:5px 0 10px;border-radius:6px}
+.badge{font-size:.84rem;background:var(--tint);color:#144a3e;border-radius:8px;padding:4px 10px;font-weight:650}
+.badge[data-state="BLOCKED"],.badge[data-state="FAILED"],.badge[data-state="DENIED"],.badge[data-state="REJECTED"]{color:#7d2c1f;background:#ffeae3}
+.ok{color:var(--brand);margin:12px 0;font-weight:600}
+.warn{border-left:3px solid #a2540b;background:#ffefdb;color:#603406;padding:10px 14px;margin:12px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
+.item{border-top:1px solid var(--stroke);padding:.8rem 0}
+.item:last-child{padding-bottom:0}
+.item p,article ul{font-size:.93rem}
+.proof{margin-top:8px;padding:14px;background:#f3f7f8;border-radius:8px}
+.proof .hash{padding:0}
+footer{padding:12px 2px}
+@media(max-width:630px){.grid{grid-template-columns:1fr}.nums{grid-template-columns:repeat(2,1fr)}.nums div{padding:12px}}
+@page{size:A4;margin:16mm}
+@media print{html{font-size:10pt;background:white}body{padding:0}header{background:white;color:var(--dark);border:1px solid var(--stroke)}header .caption,header p,header .sub{color:var(--dark)}nav{display:none}header,.item,.nums,.hash,.proof,.grid{break-inside:avoid}h2,h3,h4,.sub{break-after:avoid}article,.card{padding:12px}a{text-decoration:none}.badge,.hash{padding:0;color:var(--text)}}
+</style>
+</head>
+<body>
+<header>
+<div class="caption">Leon Development Studio · Projectrapport</div>
+<h1>{{.Project.Name}}</h1>
+<p>{{.Project.Target}} · {{naam .Project.Git}} · Revisie {{.Revision}}</p>
+<p class="sub">Momentopname van {{tijd .Generated}} · Experimentele lokale uitgave</p>
+</header>
+{{if .Stopped}}<p class="warn">De noodstop staat aan. Nieuwe uitvoering en previews zijn onderbroken.</p>{{end}}
+<div class="nums">
+<div><b>{{len .Runs}}</b><span>Opdrachten</span></div>
+<div><b>{{.Done}} / {{.Tasks}}</b><span>Taken voltooid</span></div>
+<div><b>{{.Reviewed}} / {{.Requirements}}</b><span>Eisen beoordeeld</span></div>
+<div><b>{{len .Releases}}</b><span>Proefuitgaven</span></div>
+</div>
+<nav aria-label="Onderdelen"><a href="#bron">Bron</a><a href="#werk">Plan en voortgang</a><a href="#uitgaven">Uitgaven</a><a href="#grenzen">Open controles</a></nav>
+<main>
+<h2 id="bron">Bronversie</h2>
+<section class="card">
+<h3>Branch <code>{{.Project.Branch}}</code></h3>
+<p>{{len .Project.Files}} bestanden · {{len .Project.Versions}} bronversies · {{tijd .Project.Updated}}</p>
+<p class="sub">Huidige Git-commit</p><code class="hash">{{.Project.SHA}}</code>
+{{with .Project.OriginCommit}}<p class="sub">Overgenomen bron</p><code class="hash">{{.}}</code>{{end}}
+<p class="sub">SHA-256 van de bestanden als JSON</p><code class="hash">{{.Project.Digest}}</code>
+{{with .Staging}}<p><b>Testomgeving</b> · {{naam .Action}} op {{tijd .Created}}</p>{{with .Digest}}<code class="hash">{{.}}</code>{{end}}{{else}}<p>Geen plaatsing in de lokale testomgeving.</p>{{end}}
+</section>
+<h2 id="werk">Plan en voortgang</h2>
+{{range .Runs}}
+<article class="run">
+<div class="row"><span class="caption">{{naam .Recipe}} · {{tijd .Created}}</span><span class="badge" data-state="{{.State}}">{{naam .State}}</span></div>
+<h3>{{.Prompt}}</h3>
+<p>{{.Done}} van {{len .Tasks}} taken voltooid · {{.Used}} van {{.MaxRequests}} pogingen gebruikt</p>
+<p class="sub">Eindtijd {{tijd .Deadline}} · Opdracht {{.ID}}</p>
+{{if .Reason}}<p class="{{if eq .State "SUCCEEDED"}}ok{{else}}warn{{end}}">{{.Reason}}</p>{{end}}
+<p class="sub">Begincommit</p><code class="hash">{{.Base}}</code>
+{{if ne .Base .SHA}}<p class="sub">Opdrachtcommit</p><code class="hash">{{.SHA}}</code>{{end}}
+{{with .Digest}}<p class="sub">Webpakket · SHA-256</p><code class="hash">{{.}}</code>{{end}}
+{{if .ProposalDoc}}
+<h4>Uitvoeringsplan</h4>
+<p>{{.ProposalDoc.Risk}} · {{.ProposalDoc.Minutes}} minuten · kostenlimiet {{.ProposalDoc.Budget}} cent</p>
+<p class="sub">{{if .Proposal.Previewed}}Vooraf bekeken{{else}}Bij de start vastgelegd{{end}} · SHA-256</p><code class="hash">{{.Proposal.SHA256}}</code>
+{{with .ProposalDoc}}
+{{with .Steps}}<ol>{{range .}}<li>{{.Label}} · {{naam .Role}}{{if .Needs}} · na {{lijst .Needs}}{{end}}</li>{{end}}</ol>{{end}}
+<div class="grid">
+{{with .Assumptions}}<div><h4>Uitgangspunten</h4><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+{{with .Tests}}<div><h4>Geplande controles</h4><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+{{with .Outputs}}<div><h4>Beoogde uitvoer</h4><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+{{with .Excluded}}<div><h4>Buiten de opdracht</h4><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+</div>{{end}}
+{{else}}<p>Bij deze opdracht is geen afzonderlijk plan bewaard.</p>{{end}}
+<h4>Eisen en functionele beoordeling</h4>
+{{range .Findings}}<div class="item eis">
+<p><b>{{.ID}}</b> · {{.Text}}</p>
+{{with .Review}}
+<div class="proof">
+<div class="row"><b>{{naam .Verdict}}</b><span class="sub">{{tijd .Created}}</span></div>
+<p><b>Uitgevoerde proef</b> · {{.Procedure}}</p>
+<p><b>Waarneming</b> · {{.Observation}}</p>
+<p class="sub">Bewijs van de beoordeling · SHA-256</p><code class="hash">{{index $.Hash .Evidence}}</code>
+</div>
+{{else}}<p class="sub">Geen afzonderlijk oordeel over deze eis.</p>{{end}}
+</div>{{else}}<p>Geen eis vastgelegd.</p>{{end}}
+<h4>Taken en uitgevoerde controles</h4>
+{{range .Tasks}}<div class="item taak">
+<div class="row"><b>{{.Label}}</b><span class="badge" data-state="{{.State}}">{{naam .State}}</span></div>
+<p class="sub">{{naam .Role}} · {{.Attempts}} {{if eq .Attempts 1}}poging{{else}}pogingen{{end}} · {{tijd .Updated}}</p>
+{{if .Reason}}<p>{{.Reason}}</p>{{end}}
+{{if .Checks}}<ul>{{range .Checks}}<li><b>{{naam .Status}}</b> · {{.Name}}{{if .Detail}} · {{.Detail}}{{end}}</li>{{end}}</ul>{{end}}
+{{if .Evidence}}<p class="sub">Git-commit van de taak</p><code class="hash">{{.SHA}}</code>
+<p class="sub">Taakbewijs · SHA-256</p><code class="hash">{{index $.Hash .Evidence}}</code>
+{{else}}<p class="sub">Geen taakbewijs vastgelegd.</p>{{end}}
+</div>{{else}}<p>Er zijn geen taken ingepland.</p>{{end}}
+{{with .Decision}}<h4>Besluit over uitgifte</h4>
+<p>{{naam .Status}}{{if .Reason}} · {{.Reason}}{{end}}</p>{{end}}
+</article>
+{{else}}<p class="card">Dit project heeft nog geen opdrachten.</p>{{end}}
+<h2 id="uitgaven">Proefuitgaven</h2>
+{{range .Releases}}
+<article class="release">
+<div class="row"><h3>{{.Version}}</h3><span class="sub">{{tijd .Created}}</span></div>
+<p>Git-synchronisatie · {{naam .ForgeStatus}}</p>
+<p class="sub">Git-commit</p><code class="hash">{{.SHA}}</code>
+<p class="sub">Webpakket · SHA-256</p><code class="hash">{{.Digest}}</code>
+<p class="sub">Softwarelijst · SHA-256</p><code class="hash">{{index $.Hash .SBOM}}</code>
+<p class="sub">Uitgiftebewijs · SHA-256</p><code class="hash">{{.EvidenceDigest}}</code>
+{{with .Image}}<p class="sub">Containerimage</p><code class="hash">{{.Digest}}</code>{{end}}
+{{with .Signature}}<p class="sub">Handtekeningbestand · SHA-256</p><code class="hash">{{index $.Hash .}}</code>{{else}}<p>Geen losse handtekening opgeslagen.</p>{{end}}
+</article>
+{{else}}<p class="card">Er is nog geen proefversie vrijgegeven.</p>{{end}}
+<h2 id="grenzen">Open controles</h2>
+<div class="card">
+<p>Het aantal beoordeelde eisen telt ook afwijzingen. Het oordeel staat bij elke eis. Een technische controle bewijst op zichzelf geen functionele werking.</p>
+<p>Deze momentopname bevat geen productievalidatie of gebruiksproef op fysieke apparaten. Controleer de bestanden bij de uitgave aan de hand van de genoemde SHA-256-waarden.</p>
+</div>
+</main>
+<footer>Leon Development Studio · Lokale projectgegevens · Bewaar dit document binnen de projectgroep.</footer>
+</body>
+</html>

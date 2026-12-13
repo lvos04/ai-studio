@@ -83,6 +83,8 @@ flock "$LDS_STACK_LOCK" python3 scripts/bouw-voorganger.py
 bash studio.sh testen --alles
 ```
 
+De proef met een afzonderlijke beoordelaar opent het gedownloade projectrapport in een tweede browsercontext zonder JavaScript, netwerk of aanmeldgegevens. F146–F148 controleren een leeg project, afwijzing en herbeoordeling, onveranderde hashes uit het uitgiftebewijs, de afdruk op A4 en een geblokkeerde opdracht. F22 controleert dat een lezer van een ander project ook deze download niet kan opvragen.
+
 De losse opdracht `bash studio.sh testen windows media vensters` maakt de Linux- en Windows-bouw van de mediaproef. De eerste browserproef gebruikt de Linux-versie. De tweede begint met de installatie van de MSI in een nieuw, tijdelijk Wine-profiel binnen Bubblewrap met een eigen netwerk en Xvfb. Daarbij worden de Ubuntu-pakketten uit de cache nogmaals gecontroleerd op lengte en SHA-256. De proef vereist Bubblewrap met alleen-lezen overlayondersteuning. De host krijgt geen software geïnstalleerd.
 
 De Windows-proef controleert de inhoud en de doelarchitectuur van de MSI. De installatie is beperkt tot de lokale profielmap van de testgebruiker. Na installatie vergelijkt zij de EXE met de losse bouw, voert alle vier mediaproeven in Chromium uit en controleert of het programma na het verwijderen weg is. `-browserproef` gebruikt de gewone lokale interface met een geïsoleerd browsertabblad. Het openen van de standaardbrowser via Windows valt hierbuiten. De MSI kan per bouw andere pakketgegevens hebben. De Studio-download wordt getoetst aan de exacte digest van de geïnstalleerde MSI uit dezelfde reeks.

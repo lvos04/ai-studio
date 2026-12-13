@@ -143,7 +143,7 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 		}
 		download(w, name, "application/octet-stream", b)
 		return nil
-	case "projects/source", "projects/export", "projects/report", "projects/brief", "projects/messages":
+	case "projects/source", "projects/export", "projects/report", "projects/summary", "projects/brief", "projects/messages":
 		p := s.Projects[id]
 		if p == nil || !u.Can(p.ID) {
 			return missing
@@ -158,6 +158,15 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 				return e
 			}
 			writeJSON(w, 200, data)
+			return nil
+		}
+		if parts[2] == "summary" {
+			b, err := a.projectReport(ctx, s, p, revision)
+			if err != nil {
+				return err
+			}
+			w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'; form-action 'none'; sandbox")
+			download(w, "projectrapport-"+p.SHA[:10]+".html", "text/html; charset=utf-8", b)
 			return nil
 		}
 		if parts[2] == "report" {

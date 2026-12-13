@@ -292,6 +292,7 @@ def opleveren(meting):
             ("bewijs/stukken/wizard/wizard.webm", "Wizard.webm"),
             ("bewijs/stukken/browser/05-werkruimte.png", "Werkruimte.png"),
             ("bewijs/stukken/browser/07-mobiel.png", "Mobiel.png"),
+            ("bewijs/stukken/functies/projectrapport.pdf", "Voorbeeldproject.pdf"),
         ):
             shutil.copyfile(pakket / oud, uit / nieuw)
         schrijf_hashes(uit)

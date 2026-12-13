@@ -67,6 +67,9 @@ func response(c catalog, r route) M {
 	content := M{"application/json": M{"schema": c.reply(r)}}
 	download := false
 	switch r.path {
+	case "projects/{id}/summary":
+		content = M{"text/html": M{"schema": text()}}
+		download = true
 	case "goals/{id}/preview", "projects/{id}/staging":
 		content = M{"text/html": M{"schema": text()}}
 	case "events":

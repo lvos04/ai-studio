@@ -1191,10 +1191,16 @@ export function Workspace({ w }: Props) {
           </span>
         }
         action={
-          <a className="button" href={'/v1/projects/' + p.id + '/report'}>
-            <FileText size={16} />
-            Rapport
-          </a>
+          <>
+            <a className="button" href={'/v1/projects/' + p.id + '/summary'} download>
+              <FileText size={16} />
+              Projectrapport
+            </a>
+            <a className="link" href={'/v1/projects/' + p.id + '/report'}>
+              <Download size={15} />
+              Rapport als JSON
+            </a>
+          </>
         }
       />
       {p.git === 'DIVERGED' && (

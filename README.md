@@ -36,6 +36,10 @@ bash studio.sh starten
 
 Onder **Eisen → Uitvoeringsplan** kun je het plan teruglezen en als JSON downloaden. De hash van dat bestand staat in het uitgiftebewijs. Na een aanpassing kies je **Voorstel bijwerken** of laat je de koppeling met het eerdere voorstel bewust los.
 
+De knop **Projectrapport** downloadt één afdrukbaar HTML-bestand. Open het zonder netwerk en gebruik desgewenst de afdrukfunctie van de browser om een PDF te bewaren. Je ziet de bewaarde plannen, taakstatussen, uitgevoerde proeven, oordelen en bestandscontroles per proefuitgave. Onder **Rapport als JSON** staat de projecttoestand voor verdere verwerking. Deel beide alleen met leden van het project.
+
+Kies **Preview** om te wisselen tussen de versies die de technische controles en de afzonderlijke regelcontrole hebben doorlopen. **Bekijk deze versie** opent de gekozen oudere uitgave. De testomgeving verandert pas na een afzonderlijk plaatsingsbesluit.
+
 Opdrachten blijven binnen de gekozen recepten voor een takenlijst, teller, informatiepagina of bestaande webbron. Opdrachttekst geeft geen toegang tot een shell. Bij geïmporteerde bron is het scriptgedrag van de preview beperkt. Voor de afzonderlijk in te schakelen lokale tekstbewerking gelden de voorwaarden in [PROVIDERS.md](PROVIDERS.md).
 
 ## Zelf controleren

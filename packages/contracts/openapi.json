@@ -4810,6 +4810,65 @@
         "x-lds-access": "project"
       }
     },
+    "/v1/projects/{id}/summary": {
+      "get": {
+        "operationId": "get_projects_id_summary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Verwerkt",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-SHA256": {
+                "schema": {
+                  "pattern": "^[a-f0-9]{64}$",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Download het afdrukbare projectrapport met plan en gecontroleerde bewijsverwijzingen",
+        "x-lds-access": "project"
+      }
+    },
     "/v1/projects/{id}/versions": {
       "post": {
         "operationId": "post_projects_id_versions",

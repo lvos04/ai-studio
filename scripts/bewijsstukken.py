@@ -38,6 +38,7 @@ bestanden = {
     "afscherming": ["logs/grenzen.json"],
     "schermdekking": ["logs/schermdekking.json", "logs/SCHERMDEKKING.md"],
     "herstel": ["logs/herstelvm.json"],
+    "functies": ["logs/functies/projectrapport.html", "logs/functies/projectrapport.pdf"],
     "toegang": [
         "logs/toegang/toegang.json",
         "logs/toegang/functies.json",

@@ -32,7 +32,7 @@ De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per ui
 | W-02 | LOKAAL | go, race, incident, upgrade, gitstoring | F73–F74, F99–F100 en F115. Procesuitval na Git en vóór databasecommit. Na herstart dezelfde taakversie, één synchronisatie en één uitgave. Geen fysieke stroomonderbreking. |
 | W-03 | LOKAAL | go, functies | F27–F35, F141–F142 en F145. Defect na de eerste bouw gevonden, afwijzing, herstel en afzonderlijke beoordelingsrol. |
 | W-04 | LOKAAL | go, functies | F29–F31 en F84–F85. Afzonderlijke Git-indexen, twee tabbladen, conflicten en terughalen van een concept zonder stil overschrijven. |
-| W-05 | LOKAAL | functies, ontwerp | F32–F35 en F82. Procedure, verwachte uitkomst, waarneming, technische controle, commit en eigen bewijshash per beoordeelde eis. |
+| W-05 | LOKAAL | functies, ontwerp | F32–F35, F82 en F146–F148. Procedure, verwachte uitkomst, waarneming, technische controle, commit en eigen bewijshash in een afdrukbaar rapport per beoordeelde eis. |
 
 ## Platformen, veiligheid en beheer
 
