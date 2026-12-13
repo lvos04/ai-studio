@@ -183,8 +183,12 @@ function Shell({ user, refreshSession }: { user: User; refreshSession: () => Pro
     let running = true
     let source: EventSource | undefined
     let timer = 0
+    let connecting = false
     async function connect() {
-      await refresh()
+      // Na een tijdelijke storing kan de eerste aanvraag of de stroom zelf
+      // zijn gestopt. Laat de gewone herverbinding van EventSource met rust.
+      if (!running || connecting || (source && source.readyState !== EventSource.CLOSED)) return
+      connecting = true
       try {
         const initial = await api<StudioEvent[]>('events?recent=1')
         if (!running) return
@@ -198,11 +202,13 @@ function Shell({ user, refreshSession }: { user: User; refreshSession: () => Pro
         }
       } catch (e) {
         if (running) message(e)
+      } finally {
+        connecting = false
       }
     }
-    void connect()
+    void refresh().then(connect)
     const task = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void refresh()
+      if (document.visibilityState === 'visible') void refresh().then(connect)
     }, 6000)
     return () => {
       running = false

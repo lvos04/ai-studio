@@ -51,6 +51,8 @@
     #regels .acties button{padding:7px 10px;font-size:.88rem}
     .vraag{background:#fff6ee;border-radius:9px;padding:12px;margin:8px 0}
     .vraag p{color:#643c22;margin-bottom:10px}
+    #bestand{margin:4px 0;background:#f8faf9}
+    #bestandinfo{display:block}
     #status{color:var(--accent);font-size:.94rem;font-weight:600}
     #status:not(:empty){margin-top:14px}
     details{margin-top:20px}
@@ -79,11 +81,11 @@
         <input autocomplete="off" id="veld-{{$n}}" data-soort="{{$v.Kind}}" data-naam="{{$v.Label}}"
           {{if eq $v.Kind "tekst"}}type="text" maxlength="100" required
           {{else if eq $v.Kind "aantal"}}type="number" step="1" min="0" max="999999" required
-          {{else if eq $v.Kind "bedrag"}}type="number" step="0.01" min="-999999" max="999999" required
+          {{else if eq $v.Kind "bedrag"}}aria-describedby="euro-{{$n}}" aria-label="{{$v.Label}}" type="number" step="0.01" min="-999999" max="999999" required
           {{else if eq $v.Kind "datum"}}type="date" min="1900-01-01" max="2200-12-31" required
           {{else}}type="checkbox"{{end}}>
         {{if eq $v.Kind "keuze"}}<span>{{$v.Label}}</span>{{end}}
-        {{if eq $v.Kind "bedrag"}}<small>In euro, tot twee decimalen.</small>{{end}}
+        {{if eq $v.Kind "bedrag"}}<small id="euro-{{$n}}">In euro, tot twee decimalen.</small>{{end}}
       </label>
     {{end}}
     </div>
@@ -104,10 +106,16 @@
 </div>
 <details class="vlak" id="kopie">
   <summary>Gegevens bewaren of terugzetten</summary>
-  <p>Maak een kopie en bewaar de tekst in een eigen bestand. Om regels toe te voegen plak je de kopie hieronder. De velden moeten overeenkomen. Een kopie bevat alle regels, ook bij een zoekopdracht.</p>
-  <label for="gegevens">Kopie als JSON<textarea id="gegevens" spellcheck="false" maxlength="262144"></textarea></label>
+  <p>Een kopie bevat alle regels, ook bij een zoekopdracht. Bewaar de tekst in een eigen bestand. Om regels toe te voegen kies je een kopie of plak je de tekst. Controleer de inhoud en kies daarna Regels inlezen.</p>
   <div class="acties">
     <button id="maak" type="button">Kopie maken</button>
+    <button id="opslaan" type="button" hidden>Download JSON</button>
+  </div>
+  <label for="bestand">Kopie uit bestand kiezen</label>
+  <input id="bestand" type="file" accept=".json,application/json" aria-describedby="bestandinfo">
+  <small id="bestandinfo">Kies een JSON-bestand van maximaal 512 KiB met dezelfde velden. Het bestand blijft op dit apparaat.</small>
+  <label for="gegevens">Kopie als JSON<textarea id="gegevens" spellcheck="false" maxlength="262144"></textarea></label>
+  <div class="acties">
     <button id="lees" type="button">Regels inlezen</button>
   </div>
   <p role="status" id="uitkomst"></p>
@@ -238,26 +246,90 @@ el('bewaar').onclick=()=>{
 }
 el('annuleer').onclick=()=>{sluiten();toon();meld('Wijziging geannuleerd.');velden[0].focus()}
 el('zoek').oninput=()=>{vraag=null;toon()}
+function maakKopie(){
+  return JSON.stringify({versie:1,velden:schema,regels})
+}
+function controleerKopie(invoer){
+  if(invoer.length>262144)throw Error()
+  const d=JSON.parse(invoer)
+  if(d.versie!==1 || JSON.stringify(d.velden)!==JSON.stringify(schema) || !Array.isArray(d.regels) ||
+     !d.regels.length || d.regels.length+regels.length>200 || !d.regels.every(geldig))throw Error()
+  return d.regels
+}
+const bestand=el('bestand')
+const gegevens=el('gegevens')
+const uitkomst=el('uitkomst')
+let leesnummer=0
+function sluitBestand(){
+  leesnummer++
+  bestand.value=''
+  el('lees').disabled=false
+}
+gegevens.oninput=()=>{
+  sluitBestand()
+  uitkomst.textContent=''
+}
 el('maak').onclick=()=>{
-  el('gegevens').value=JSON.stringify({versie:1,velden:schema,regels})
-  el('gegevens').select()
-  el('uitkomst').textContent='De volledige lijst is geselecteerd. Kopieer de tekst naar een eigen bestand.'
+  sluitBestand()
+  gegevens.value=maakKopie()
+  gegevens.select()
+  uitkomst.textContent='De volledige lijst is geselecteerd. Kopieer de tekst naar een eigen bestand.'
+}
+if(window===window.top){
+  el('opslaan').hidden=false
+  el('opslaan').onclick=()=>{
+    if(!regels.length){
+      uitkomst.textContent='Voeg eerst een regel toe om de lijst te kunnen downloaden.'
+      return
+    }
+    const kopie=new Blob([maakKopie()+'\n'],{type:'application/json'})
+    const url=URL.createObjectURL(kopie)
+    const link=document.createElement('a')
+    link.href=url
+    link.download='lijst.json'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(url),5000)
+    uitkomst.textContent='Download van de hele lijst aangevraagd. Controleer het bestand voor je sluit.'
+  }
+}
+bestand.onchange=async()=>{
+  const nummer=++leesnummer
+  const gekozen=bestand.files[0]
+  el('lees').disabled=false
+  if(!gekozen){
+    uitkomst.textContent=''
+    return
+  }
+  gegevens.value=''
+  el('lees').disabled=true
+  uitkomst.textContent='Kopie controleren…'
+  try{
+    if(!/\.json$/i.test(gekozen.name)||!gekozen.size||gekozen.size>524288)throw Error()
+    const invoer=new TextDecoder('utf-8',{fatal:true}).decode(await gekozen.arrayBuffer())
+    if(nummer!==leesnummer)return
+    const regelsInBestand=controleerKopie(invoer)
+    gegevens.value=invoer
+    uitkomst.textContent='Kopie gecontroleerd ('+regelsInBestand.length+'). Kies Regels inlezen om deze toe te voegen.'
+  }catch{
+    if(nummer!==leesnummer)return
+    bestand.value=''
+    uitkomst.textContent='Geen regels toegevoegd. Kies een passende JSON-kopie van maximaal 512 KiB.'
+  }finally{
+    if(nummer===leesnummer)el('lees').disabled=false
+  }
 }
 el('lees').onclick=()=>{
-  const invoer=el('gegevens').value
   try{
-    if(invoer.length>262144)throw Error()
-    const d=JSON.parse(invoer)
-    if(d.versie!==1 || JSON.stringify(d.velden)!==JSON.stringify(schema) || !Array.isArray(d.regels) ||
-       !d.regels.length || d.regels.length+regels.length>200 || !d.regels.every(geldig))throw Error()
-    regels.push(...d.regels)
+    const nieuw=controleerKopie(gegevens.value)
+    regels.push(...nieuw)
     vraag=null
     el('zoek').value=''
     toon()
     meld('')
-    el('gegevens').value=''
-    el('uitkomst').textContent='Ingelezen regels toegevoegd aan de lijst ('+d.regels.length+').'
-  }catch{el('uitkomst').textContent='Geen regels toegevoegd. Controleer de velden, de waarden en het maximum van 200 regels.'}
+    sluitBestand()
+    gegevens.value=''
+    uitkomst.textContent='Ingelezen regels toegevoegd aan de lijst ('+nieuw.length+').'
+  }catch{uitkomst.textContent='Geen regels toegevoegd. Controleer de velden, de waarden en het maximum van 200 regels.'}
 }
 toon()
 </script>

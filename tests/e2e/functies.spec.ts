@@ -542,6 +542,61 @@ test('Levensduur runners, beoordelingen, tweede webrecept en bewijs', async ({ p
   safe()
 })
 
+test('Live logboek opnieuw verbinden en een verlopen sessie herkennen', async ({ page: p }) => {
+  test.setTimeout(92000)
+  const safe = await boundary(p)
+  await check(
+    'F226',
+    'Na uitval van de eerste logboekaanvraag komen bestaande en nieuwe gebeurtenissen zonder herladen terug',
+    async () => {
+      const recent = /\/v1\/events\?recent=1$/
+      let pogingen = 0
+      await p.route(recent, (r) => (++pogingen === 1 ? r.abort() : r.continue()))
+      await login(p)
+      await head(p, 'Overzicht')
+      await nav(p, 'Logboek')
+      await expect(p.locator('.toast.bad')).toContainText('Geen verbinding met Studio')
+      await btn(p, 'Melding sluiten').click()
+      await expect.poll(() => pogingen, { timeout: 16000 }).toBeGreaterThan(1)
+      await expect(p.locator('.timeline.full .event').first()).toBeVisible()
+      await p.unroute(recent)
+      const project = 'Verbindingsproef in de werkplaats'
+      await makeProject(p, project)
+      await nav(p, 'Logboek')
+      await p.getByLabel('Projectfilter').selectOption({ label: project })
+      await p.getByLabel('Logboek doorzoeken').fill('project.created')
+      await expect(p.locator('.event')).toHaveCount(1)
+      await expect(p.locator('.event')).toContainText(project)
+    },
+  )
+  await check(
+    'F227',
+    'Verouderde gegevens markeren, opnieuw verbinden en een mislukte afmelding onderscheiden van een verlopen sessie',
+    async () => {
+      const weg = '**/v1/state'
+      await p.route(weg, (r) => r.abort())
+      const waarschuwing = p.getByText('Geen verbinding. De getoonde gegevens kunnen verouderd zijn.', {
+        exact: true,
+      })
+      await expect(waarschuwing).toBeVisible({ timeout: 13500 })
+      await p.unroute(weg)
+      await expect(waarschuwing).not.toBeVisible({ timeout: 13500 })
+      await p.route('**/v1/logout', (r) => r.abort(), { times: 1 })
+      await btn(p, 'Afmelden').click()
+      await expect(p.locator('.toast.bad')).toContainText('Geen verbinding met Studio')
+      await head(p, 'Logboek')
+      await btn(p, 'Melding sluiten').click()
+      const ongeldig = p.waitForResponse((r) => r.url().endsWith('/v1/logout') && r.status() === 401)
+      await p.context().clearCookies()
+      await btn(p, 'Afmelden').click()
+      await ongeldig
+      await head(p, 'Welkom terug')
+      await expect(p.locator('.event')).toHaveCount(0)
+    },
+  )
+  safe()
+})
+
 test('Projectlezer, herroepen bevoegdheden en workerformulieren', async ({ page: p, browser }) => {
   const safe = await boundary(p)
   await login(p)
@@ -1290,6 +1345,13 @@ if (process.env.LDS_TEST_SIGN === '1')
             .digest('hex'),
         ).toBe(manifest.digest)
         await uploader.setInputFiles({
+          name: 'beschadigd.json',
+          mimeType: 'application/json',
+          buffer: Buffer.from('{'),
+        })
+        await expect(p.locator('.signature .error')).toContainText('Alleen een handtekeningbestand')
+        await expect(btn(p, 'Plaats in testomgeving')).toHaveCount(0)
+        await uploader.setInputFiles({
           name: 'verkeerd.json',
           mimeType: 'application/json',
           buffer: Buffer.from('{}'),
@@ -1387,6 +1449,11 @@ if (process.env.LDS_TEST_IMPORT === '1')
       expect(local.origin_commit).toBe(sha)
       expect(local.sha).not.toBe(sha)
       expect(local.source).toBe('forgejo')
+      await btn(p, 'Git').click()
+      const oorsprong = p.getByText('Oorspronkelijke bron · ' + id, { exact: true })
+      await expect(oorsprong).toBeVisible()
+      await expect(oorsprong.locator('..').locator('.commit')).toHaveAttribute('title', sha!)
+      await expect(p.locator('body')).toContainText('directe push geblokkeerd')
     }
     await check('F44', 'Twee bestaande Forgejo-bronnen in eigen privérepositories kopiëren', async () => {
       await use('tuinboek', 'Groene collectie')
@@ -2447,6 +2514,24 @@ if (process.env.LDS_TEST_OFFLINE === '1') {
           expect(local[0].meet.result.design.title.toLowerCase()).toContain('parkrondes')
           expect(local[0].meet.result.design.accent).toBe('blauw')
           await shot(p, '80-tegengelezen')
+          await job.locator('.reqs summary').click()
+          await btn(job, 'Uitvoeringsplan').click()
+          const planning = dialog(p)
+          for (const { meet } of local) {
+            await expect(planning.locator('ol')).toContainText(meet.result.program.version)
+          }
+          await p.keyboard.press('Escape')
+          await btn(p, 'Taakbord').click()
+          for (const [i, titel] of ['Tekst en kleur ontwerpen', 'Ontwerp tegenlezen'].entries()) {
+            await p.locator('.taskCard .cardTitle').filter({ hasText: titel }).click()
+            await expect(dialog(p).locator('.boardFacts')).toContainText('Programma')
+            await expect(dialog(p).locator('.boardFacts')).toContainText(
+              local[i].meet.result.program.version,
+            )
+            await p.keyboard.press('Escape')
+          }
+          await btn(p, 'Werkruimte').click()
+          await expect(job).toContainText('7 van 7 stappen')
         },
       )
       await check(

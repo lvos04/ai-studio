@@ -12,6 +12,6 @@ In Studio heeft **Nieuw project → Sjabloon** een catalogus met kleine webapps.
 
 ## Wat de webapp bewaart
 
-De lijst blijft in het geopende tabblad. Maak een tekstkopie voordat je vernieuwt of afsluit. Open later dezelfde formulierindeling, plak de kopie en controleer de toegevoegde regels. Een ongeldige regel blokkeert de hele import. De tekstkopie kan persoonsgegevens bevatten. Behandel haar als een eigen bestand en deel haar alleen met de bedoelde ontvanger.
+De lijst blijft in het geopende tabblad. Maak een tekstkopie voordat je vernieuwt of afsluit. In het los geopende pakket kun je ook de hele lijst downloaden als JSON-bestand. Open later dezelfde formulierindeling, kies het bestand of plak de kopie. Bij het kiezen van een bestand worden de inhoud en de velden lokaal gecontroleerd. De lijst wijzigt pas na **Regels inlezen**. Controleer de toegevoegde regels. Een ongeldige regel blokkeert de hele import. De tekstkopie kan persoonsgegevens bevatten. Behandel haar als een eigen bestand en deel haar alleen met de bedoelde ontvanger.
 
 De catalogus bevat uitsluitend gegevens. Het vaste sjabloon `register.html` verwerkt invoer lokaal en voert geen meegeleverde programma's uit. Een nieuw recept dat andere rechten, netwerktoegang of opslag vereist, vraagt een afzonderlijke beoordeling en eigen tests.

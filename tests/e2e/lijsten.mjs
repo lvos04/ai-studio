@@ -98,6 +98,45 @@ for (const motor of [chromium, firefox, webkit]) {
         const tekst = input('Kopie als JSON')
         const data = JSON.parse(await tekst.inputValue())
         assert.equal(data.regels.length, 2)
+        const kopiebestand = input('Kopie uit bestand kiezen')
+        const status = p.locator('#uitkomst')
+        const download = p.waitForEvent('download')
+        await b('Download JSON').click()
+        const gedownload = await download
+        assert.equal(gedownload.suggestedFilename(), 'lijst.json')
+        assert.equal(await gedownload.failure(), null)
+        const bytes = readFileSync(await gedownload.path())
+        assert.deepEqual(JSON.parse(bytes.toString('utf8')), data)
+        await tekst.fill('')
+        for (const [naam, buffer] of [
+          ['andere.txt', bytes],
+          ['leeg.json', Buffer.alloc(0)],
+          ['te-groot.json', Buffer.alloc(524289, 32)],
+          ['onvolledig.json', Buffer.from('{')],
+          ['andere-velden.json', Buffer.from(JSON.stringify({ ...data, velden: [] }))],
+          ['foutieve-tekst.json', Buffer.from([0xf0, 0x80, 0x80, 0xaf])],
+          [
+            'laatste-regel-fout.json',
+            Buffer.from(JSON.stringify({ ...data, regels: [...data.regels, ['ongeldig']] })),
+          ],
+        ]) {
+          await kopiebestand.setInputFiles({ name: naam, mimeType: 'application/json', buffer })
+          await expect(status).toContainText('Geen regels toegevoegd')
+          await expect(tekst).toHaveValue('')
+          await expect(kopiebestand).toHaveValue('')
+          await expect(lijst).toHaveCount(1)
+        }
+        await kopiebestand.setInputFiles({
+          name: 'Mijn lijst.JSON',
+          mimeType: 'application/json',
+          buffer: bytes,
+        })
+        await expect(status).toContainText('Kopie gecontroleerd (2)')
+        assert.deepEqual(JSON.parse(await tekst.inputValue()), data)
+        await expect(lijst).toHaveCount(1)
+        await tekst.fill('')
+        await expect(kopiebestand).toHaveValue('')
+        await expect(status).toHaveText('')
         await b('Verwijder').click()
         await b('Ja, verwijder').click()
         await expect(lijst).toHaveCount(0)
@@ -150,7 +189,7 @@ for (const motor of [chromium, firefox, webkit]) {
           motor.name(),
           width,
           s.id,
-          'invoeren, filter, totalen, wijzigen, wissen, export en atomair importeren gecontroleerd',
+          'invoeren, filter, totalen, wijzigen, wissen, JSON-download, bestandskeuze en atomair importeren gecontroleerd',
         )
       }
     }
