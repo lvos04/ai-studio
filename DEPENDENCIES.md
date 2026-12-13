@@ -17,6 +17,7 @@ De [versie- en licentielijst](release/onderdelen.md) omvat de 20 externe Go-modu
 | PostgreSQL | [18.7 uit bron](https://www.postgresql.org/ftp/source/v18.7/) in de beheercontainer, 16.15 in het proceslab | [PostgreSQL License](https://www.postgresql.org/about/licence/) |
 | Alpine 3.25.0 met Git, curl, setpriv en tini | Vast basisimage in [Dockerfile](packaging/truenas/Dockerfile) | Pakketten en licenties in de [distributie-index](https://pkgs.alpinelinux.org/packages?branch=v3.25). De softwarelijst hoort bij het gebouwde image. |
 | BusyBox | 1.37.0, [proefimage](packaging/truenas/Proef.Dockerfile) | [Licentie-informatie van het project](https://busybox.net/license.html) |
+| Optionele browser bij de ZIP | Playwright-kern 1.66.0 en [Chrome Headless Shell](https://playwright.dev/docs/browsers#chromium-headless-shell) 160.0.8195.19 | Afzonderlijke programma’s, beide archieven buiten de distributie. De [aanlevering](scripts/browserpakket.py) controleert SHA-256 en de worker verifieert de [volledige bestandslijst](internal/contract/browser.go). |
 | Multica | 0.15.0, afzonderlijk getest | [Aanvullende voorwaarden](https://github.com/multica-ai/multica/blob/v0.15.0/LICENSE), niet opgenomen |
 | Trivy | 0.77.0, [uitgave](https://github.com/aquasecurity/trivy/releases/tag/v0.77.0) | [Apache-2.0](https://github.com/aquasecurity/trivy/blob/v0.77.0/LICENSE), losse databank met tijdstip en controlewaarde in de meetgegevens |
 | Syft | 1.57.2, [bron en licentie](https://github.com/anchore/syft/tree/v1.57.2) | Apart testgereedschap voor de inventaris |

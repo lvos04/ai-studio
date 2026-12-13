@@ -81,6 +81,7 @@ groepen = {
     "pakket": "Uitpakken en starten",
     "archief": "Eerste start zonder internet",
     "bewaren": "Lokale werkplaats heropenen",
+    "zipbrowser": "ZIP met browsercontrole",
     "schema": "Schemacontrole",
     "onderdelen": "Afhankelijkheden",
     "race": "Gelijktijdigheid",
@@ -288,6 +289,7 @@ def controleer(meting, commit):
                     "projectvraag",
                     "browserjob",
                     "bewaren",
+                    "zipbrowser",
                     "sjablonen",
                     "rondleiding",
                     "herstel",
@@ -326,7 +328,7 @@ def functies(data):
             )
             f["stappen"].append(naam)
     gesorteerd = sorted(gevonden.values(), key=lambda entry: int(entry["id"][1:]))
-    verwacht = {f"F{i:02}" for i in range(1, 213)}
+    verwacht = {f"F{i:02}" for i in range(1, 217)}
     eis(
         gevonden.keys() == verwacht,
         "Onverwachte functienummers " + ", ".join(sorted(gevonden.keys() ^ verwacht)),
@@ -515,7 +517,7 @@ def overzicht(data, samenvatting, rijen):
         "",
         "De lokale installatietest volgt twee uitgaven van één project door het officiële formulier met gesimuleerde middleware en een tijdelijk TLS-register. In Docker is de teller vervangen door de informatiepagina en daarna teruggezet. Beide TAR-bestanden staan in [de webappmap](bewijs/stukken/webimage/) met de bijbehorende profielen.",
         "",
-        "De normale start, een eerste start zonder externe netwerkverbinding, vijf sessies van de uitgepakte werkplaats, het pakket met één worker per rol, de virtuele werkgast en de upgrade zijn apart benaderd. De browser heeft onder meer een eis gekozen uit een testdocument, de webapp bediend, de uitgave beoordeeld en de werkelijke download gecontroleerd. De aanvullende tests voeren ook de gedownloade webapp in een afzonderlijke container uit.",
+        "De normale start, een eerste start zonder externe netwerkverbinding, vijf sessies van de uitgepakte werkplaats, twee sessies met de automatische browserproef, het pakket met één worker per rol, de virtuele werkgast en de upgrade zijn apart benaderd. De browser heeft onder meer een eis gekozen uit een testdocument, de webapp bediend, de uitgave beoordeeld en de werkelijke download gecontroleerd. De aanvullende tests voeren ook de gedownloade webapp in een afzonderlijke container uit.",
         "",
         "Zie [alle functiecontroles](bewijs/FUNCTIES.md), [het bereik van de browser](bewijs/stukken/schermdekking/SCHERMDEKKING.md), [de API-telling](bewijs/API.csv), [de bewijsindex](bewijs/manifest.json) en [de omgevingen](bron/COMPATIBILITY.md). De meetstappen in de tabellen verwijzen naar dezelfde namen in de bewijsindex en de logbestanden. Het HTML-rapport kan ook als los bestand worden bekeken.",
         "",
@@ -687,6 +689,8 @@ def maak_html(root, data, n, rijen, proeven, api):
         "functies",
         "browserworker",
         "sjablonen",
+        "bewaren",
+        "zipbrowser",
         "browserjob",
         "ondertekening",
         "workerwissel",

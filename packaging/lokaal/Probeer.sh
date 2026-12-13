@@ -5,11 +5,18 @@ umask 077
 vanaf=$PWD
 modus=proberen
 archief=""
+browser=0
+unset LDS_BROWSERPROEF LDS_BROWSERPAKKET LDS_CHROMIUM
 while (( $# )); do
     case "$1" in
         --bewaren)
             [[ $modus == proberen ]] || { echo "Gebruik --bewaren maar één keer." >&2; exit 2; }
             modus=bewaren
+            shift
+            ;;
+        --browser)
+            (( browser == 0 )) || { echo "Gebruik --browser maar één keer." >&2; exit 2; }
+            browser=1
             shift
             ;;
         --archief)
@@ -22,7 +29,7 @@ while (( $# )); do
             shift 2
             ;;
         *)
-            echo "Gebruik bash Probeer.sh [--bewaren] [--archief pad-naar-images.tar.gz]." >&2
+            echo "Gebruik bash Probeer.sh [--bewaren] [--browser] [--archief pad-naar-images.tar.gz]." >&2
             exit 2
             ;;
     esac
@@ -53,6 +60,14 @@ done
 for item in studio worker; do
     install -m 700 -- "$project/linux/lds-$item" "$KETEN/bin/lds-$item"
 done
+if (( browser )); then
+    if [[ -n $archief ]]; then
+        python3 scripts/browserpakket.py --naast "$archief"
+    else
+        python3 scripts/browserpakket.py
+    fi
+    export LDS_BROWSERPROEF=1 LDS_BROWSERPAKKET=1
+fi
 if [[ -n $archief ]]; then
     python3 scripts/haal-gereedschap.py --archief "$archief" "$project/UITGAVE.json"
 else

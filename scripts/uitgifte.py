@@ -258,6 +258,26 @@ def controleer_programmas(pakket, stappen, commit):
         ),
         "De uitgave is gewijzigd tussen de starts van de werkplaats.",
     )
+    optioneel = pakket / "bewijs/stukken/zipbrowser"
+    met_browser = json.loads((optioneel / "meting.json").read_bytes())
+    getoetst = json.loads((optioneel / "bewijs.json").read_bytes())
+    browserproef = getoetst["browser"]
+    eis(
+        set(met_browser) == {"nieuw", "terug"}
+        and met_browser["nieuw"] == met_browser["terug"]
+        and met_browser["nieuw"]["bewijs"] == sha(optioneel / "bewijs.json")
+        and met_browser["nieuw"]["zip"] == getoetst["digest"] == browserproef["digest"]
+        and met_browser["nieuw"]["commit"]
+        == getoetst["commit"]
+        == browserproef["commit"]
+        and browserproef["recipe"] == "pagina"
+        and [s["width"] for s in browserproef["screens"]] == [1280, 390]
+        and all(
+            len(s["checks"]) == 6 and s["denied"] == s["errors"] == 0
+            for s in browserproef["screens"]
+        ),
+        "De uitgave en de browsercontrole uit de uitgepakte werkplaats verschillen.",
+    )
     gesprekken = pakket / "bewijs/stukken/projectvraag"
     antwoorden = [
         json.loads((gesprekken / (n + ".json")).read_bytes())

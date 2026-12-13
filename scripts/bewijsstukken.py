@@ -10,6 +10,7 @@ import shutil
 # mislukt onderzoek mag niet stilzwijgend een plaats in een release krijgen.
 afbeeldingen = {
     "bewaren": ("logs/bewaren", 6),
+    "zipbrowser": ("logs/zipbrowser", 5),
     "browser": ("logs/beelden", 11),
     "werkvm": ("logs/werkvm", 14),
     "workerwissel": ("logs/workerwissel", 2),
@@ -40,6 +41,7 @@ afbeeldingen = {
 
 bestanden = {
     "bewaren": ["logs/bewaren/meting.json"],
+    "zipbrowser": ["logs/zipbrowser/meting.json", "logs/zipbrowser/bewijs.json"],
     "browser": ["logs/proefbewijs.json", "logs/proefpakket.zip"],
     "werkvm": [
         "logs/werkvm/meting.json",

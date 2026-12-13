@@ -22,7 +22,11 @@ De map `.proef/werkplaats` bevat het wachtwoord, de sleutels en de projectgegeve
 
 Elke worker krijgt bij koppeling 24 uur toegang. Vervang een verlopen vaste koppeling onder **Runners → Lokale worker vervangen**. Typ de oude naam. Maak na vervanging van de bouwwerker ook een nieuwe projectrunner. Lees de [uitleg per rol](bron/RUNNERS.md#de-vaste-werkplaats-na-24-uur).
 
-In de opname is een aparte controleworker met Playwright beschikbaar. Voor dat onderdeel zijn de [extra stappen voor de browserproef](bron/RUNNERS.md) nodig. De gewone proef werkt met drie lokale workers.
+### Zelf de app laten testen zoals in de opname
+
+Gebruik voor een **nieuwe** werkplaats `bash Probeer.sh --browser --bewaren`. Vereist Node en Bubblewrap in `/usr/bin`, gebruikersnaamruimten en de Linux-bibliotheken van de browser. De eerste start haalt twee gecontroleerde testonderdelen op van de openbare downloadlocaties. [Zonder internet starten](bron/RUNNERS.md#een-controleworker-met-browserprofiel) vereist de twee bestanden naast het imagearchief.
+
+Controleer bij **Runners → Controle 01** of *Browserproef met Playwright* zichtbaar is. Vink voor een nieuw webproject onder **Grenzen en eisen** de optie **Automatische browserproef vereisen** aan. In het bewijs kun je de desktop- en telefoonweergave openen en vergelijken. Herhaal `--browser --bewaren` bij de volgende start. De drie normale rollen blijven ook zonder browseroptie beschikbaar.
 
 Het script vervangt geen bestaande Studio-installatie. De hulpprogramma’s en de downloadcache van de proef staan hier in de map `.proef`. Voor een afzonderlijke container met herbruikbare opslag is er een [installatiehandleiding](bron/INSTALL_TRUENAS.md).
 

@@ -58,12 +58,12 @@ class Werkers:
                 / "cache/browsers/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell"
             )
             chrome = Path(os.environ.get("LDS_CHROMIUM") or standaard).resolve()
-            opdracht += [
-                "-browsermap",
-                chrome.parent,
-                "-playwrightmap",
-                Path("node_modules/playwright-core").resolve(),
-            ]
+            kern = Path("node_modules/playwright-core").resolve()
+            if os.environ.get("LDS_BROWSERPAKKET") == "1":
+                basis = Path(os.environ["KETEN"]) / "browser"
+                chrome = basis / "chromium/chrome-headless-shell"
+                kern = basis / "playwright-core"
+            opdracht += ["-browsermap", chrome.parent, "-playwrightmap", kern]
         opdracht += ["-url", self.url, "-role", rol, "-ca", self.cert, "-state", pad]
         if uitnodiging:
             opdracht += ["-invitation", uitnodiging, "-code-file", "-"]

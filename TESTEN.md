@@ -53,6 +53,10 @@ De stap `sjablonen` start een nieuw lab en kiest de velden in de echte projectwi
 
 De tweede proef bedient Studio via HTTPS. Zij opent het plan, schakelt de controle in, vergelijkt de twee schermafbeeldingen met de gedownloade PNG-bestanden en controleert het projectrapport en het uitgiftebewijs. Twee tabbladen simuleren intrekking tijdens het plannen. Vervolgens start de proef de gedownloade worker voor één project en verwijdert een bestand uitsluitend uit diens tijdelijke testkopie. De opdracht zonder werkende browser mag geen vrijgave krijgen.
 
+### Gebruik vanuit de ZIP
+
+Met `bash studio.sh testen bouwen zipbrowser` toets je de uitgepakte proef met `--browser --bewaren`. De start gebruikt een ingeperkt zoekpad en een eigen privémap. Het uitgepakte pakket bevat geen `node_modules`. De eerste sessie installeert de browser na verificatie, voert een vast recept uit en downloadt de drie uitgavebestanden. F213–F216 controleren tevens foutieve invoer vóór de start, een gewijzigde browserkern, een afwijkend startprofiel, de herstart met dezelfde koppeling en een tweede opdracht. De meting omvat een daadwerkelijke HTTPS-sessie in Playwright en de afzonderlijke schermproeven van de worker. De latere negatieve test verandert uitsluitend een eigen tijdelijke kopie en herstelt die vóór de herstart.
+
 ## Toetsenbord en toegankelijkheid
 
 De aparte route `toegang` opent het taaklog en een bevestigde leessessie, bedient die via Enter en controleert de weergave van de uitvoer op een telefoon. Het mobiele menu sluit de achterliggende inhoud tijdelijk uit van toetsenbordbediening. Na het sluiten moet de snelkoppeling naar de hoofdinhoud weer werken. Dezelfde route bedient de aanmelding, de inhoudslink, navigatie, de zoeker en modale schermen. Tab en Shift+Tab doorlopen het actieve venster en Escape geeft de focus terug. Ook de smalle weergave krijgt een toetsenbordproef. In Chromium controleert [axe-core](https://github.com/dequelabs/axe-core/blob/develop/doc/API.md) de gekozen regels voor WCAG A en AA en aanvullende adviezen. De afhankelijkheid is uitsluitend bestemd voor het testproces.

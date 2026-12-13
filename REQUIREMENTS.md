@@ -15,7 +15,7 @@ De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per ui
 | ID | Oordeel | Meetstap | Aangetoond en resterende grens |
 |---|---|---|---|
 | I-01 | DEELS | wizard, register | F89–F92 en F161–F163. Officiële wizard, rechten, aanvraag, gerenderd profiel en teruglezen uit een tijdelijk TLS-register. Installatie door echte middleware ontbreekt. |
-| I-02 | LOKAAL | upgrade, herstel, bewaren | F176–F179 en F200–F201. Vijf starts van de uitgepakte werkplaats met dezelfde uitgave. Bestaande taak, configuratie, Git en sessie bij herstart en migratie. Nieuwe schrijfactie en terugkeer vanuit de oude kopie gecontroleerd. |
+| I-02 | LOKAAL | upgrade, herstel, bewaren, zipbrowser | F176–F179, F200–F201 en F213–F216. Herstart van de optionele browserworker getest. Vijf starts van de uitgepakte werkplaats met dezelfde uitgave. Bestaande taak, configuratie, Git en sessie bij herstart en migratie. Nieuwe schrijfactie en terugkeer vanuit de oude kopie gecontroleerd. |
 | I-03 | LOKAAL | browser, functies, gebruik, pakket, archief, go, herstel | Activering, TLS, rollen, herroeping en afmelden. F01–F02, F21–F26, F107–F108, F120–F121, F166 en F198–F199. |
 | G-01 | DEELS | functies, gitstoring, herstel | Privérepository, branchbescherming, melding, tag en drie teruggelezen bestanden. Geen PR conform de opdracht. |
 | G-02 | DEELS | invoer, import | F44–F47. Twee private Forgejo-bronnen en intrekking, extern profiel via lokale simulator. Geen echt extern account. |
@@ -32,14 +32,14 @@ De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per ui
 | W-02 | LOKAAL | go, race, incident, upgrade, gitstoring | F73–F74, F99–F100 en F115. Procesuitval na Git en vóór databasecommit. Na herstart dezelfde taakversie, één synchronisatie en één uitgave. Geen fysieke stroomonderbreking. |
 | W-03 | LOKAAL | go, functies | F27–F35, F141–F142 en F145. Defect na de eerste bouw gevonden, afwijzing, herstel en afzonderlijke beoordelingsrol. |
 | W-04 | LOKAAL | go, functies | F29–F31 en F84–F85. Afzonderlijke Git-indexen, twee tabbladen, conflicten en terughalen van een concept zonder stil overschrijven. |
-| W-05 | LOKAAL | functies, ontwerp, browserjob | F32–F35, F82, F146–F148 en F152–F156. Procedure, verwachte uitkomst, waarneming, technische controle, commit en eigen bewijshash in een afdrukbaar rapport per beoordeelde eis. |
+| W-05 | LOKAAL | functies, ontwerp, browserjob, zipbrowser | F32–F35, F82, F146–F148 en F152–F156. Procedure, verwachte uitkomst, waarneming, technische controle, commit en eigen bewijshash in een afdrukbaar rapport per beoordeelde eis. |
 
 ## Platformen, veiligheid en beheer
 
 | ID | Oordeel | Meetstap | Aangetoond en resterende grens |
 |---|---|---|---|
 | B-01 | LOKAAL | image, webimage, appwizard, webdienst, software | F59–F62 en F202–F212. Linux-image, twee eigen webapps van één project, onafhankelijke herbouw, SBOM, ongewijzigde lagen, formulier, tijdelijk TLS-register en gebruik van de downloads op twee schermmaten. |
-| B-02 | LOKAAL | browser, functies, chromium, firefox, webkit, toegang, browserworker, browserjob, sjablonen | F138–F140, F143–F144, F149–F160 en F187–F197. De projectwizard, vijf veldtypen, wijzigingen na plancontrole, twee schermbreedtes, geweigerde deelimport en het los geopende webpakket zijn beproefd. Verplichte proef per opdracht bij ingebouwde webrecepten, schermafbeeldingen, foutdetectie en vervanging van de controleworker. Versiekeuze zonder plaatsing, herstel na uitval, visuele afwijking, aanmeldreferentie, toetsenbord en 41 toegankelijkheidscontroles op schermen en toestanden. F14, F17, F86–F88 en F132–F133. |
+| B-02 | LOKAAL | zipbrowser, browser, functies, chromium, firefox, webkit, toegang, browserworker, browserjob, sjablonen | F138–F140, F143–F144, F149–F160, F187–F197 en F213–F216. De projectwizard, vijf veldtypen, wijzigingen na plancontrole, twee schermbreedtes, geweigerde deelimport en het los geopende webpakket zijn beproefd. Verplichte proef per opdracht bij ingebouwde webrecepten, schermafbeeldingen, foutdetectie en vervanging van de controleworker. Versiekeuze zonder plaatsing, herstel na uitval, visuele afwijking, aanmeldreferentie, toetsenbord en 41 toegankelijkheidscontroles op schermen en toestanden. F14, F17, F86–F88 en F132–F133. |
 | B-03 | DEELS | windows, media, vensters, functies | F66–F70 en F134–F137. EXE, installatie en verwijdering in Wine, gebruik, hervatten en downloadcontrole. Installatie en bediening onder native Windows ontbreken. |
 | B-04 | LOKAAL | opstartbeeld | Synthetisch UEFI-voorbeeld met grafische uitvoer, browserbediening en terugval van B naar A. Dit is alleen de virtuele doelproef. |
 | B-05 | DEELS | wizard, register, herstel, upgrade, webimage, appwizard, webdienst | F89–F92 en F202–F212. Studio en twee webappversies in het officiële formulier. Installatie, wissel, terugkeer en verwijdering lokaal met Docker. Migratie van de beheerlaag. De echte TrueNAS-installatie, upgrade en verwijdering in de interface ontbreken. |

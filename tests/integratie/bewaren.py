@@ -28,7 +28,7 @@ def omgeving():
     return env
 
 
-def proberen(pakket, fase):
+def proberen(pakket, fase, extra=()):
     root = pakket / ".proef/werkplaats"
     gestart, gereed = threading.Event(), threading.Event()
     vast = {}
@@ -51,7 +51,7 @@ def proberen(pakket, fase):
 
     with tempfile.TemporaryFile(dir=k / "tmp") as stderr:
         proces = sp.Popen(
-            START,
+            [*START, *extra],
             cwd=pakket,
             env=omgeving(),
             stdout=sp.PIPE,
@@ -100,6 +100,7 @@ def proberen(pakket, fase):
                     vast["pad"],
                     fase,
                     pakket.parent,
+                    *(["--browser"] if "--browser" in extra else []),
                 ],
                 check=True,
                 timeout=140,
@@ -119,6 +120,7 @@ def proberen(pakket, fase):
     assert not lezer.is_alive() and proces.returncode == 0 and vast["bewaard"]
     assert root.is_dir() and not (root / "postgres/postmaster.pid").exists()
     staat = json.loads((root / "werkplaats.json").read_bytes())
+    assert staat["browserproef"] is ("--browser" in extra)
     for naam, vingerafdruk in staat["bestanden"].items():
         p = root / naam
         assert p.is_relative_to(root) and not p.is_symlink()

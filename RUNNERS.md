@@ -43,6 +43,14 @@ Alleen dit vaste lokale proefprofiel biedt deze knop. De gewone workerpakketten 
 
 ## Een controleworker met browserprofiel
 
+**In de gebruiksklare ZIP** kun je deze controle vanaf de eerste start inschakelen met `bash Probeer.sh --browser --bewaren`. Er is geen bronbouw of npm-installatie nodig. Gebruik de Linux-vereisten hieronder en een gewone gebruiker. Getest met Node 22.22.1. De eerste start haalt ongeveer 135 MiB extra op voor de [afzonderlijke headless browser](https://playwright.dev/docs/browsers#chromium-headless-shell) en de Playwright-kern. De browserbestanden worden per werkplaats bewaard in `.proef/browser`. De worker rekent ze bij iedere start na en bedient een eigen pagina op twee breedtes voordat de koppeling begint. Alleen de controleworker krijgt deze mogelijkheid.
+
+* Gebruik **Runners → Controle 01** om te controleren of *Browserproef met Playwright* wordt genoemd. Kies in het project bij **Grenzen en eisen** de verplichte proef. Een eerder aangemaakte werkplaats behoudt haar profiel. Gebruik voor een ander profiel een nieuwe, lege uitpakmap.
+* Voor de eerste start zonder internet leg je de [Playwright-kern](https://registry.npmjs.org/playwright-core/-/playwright-core-1.66.0.tgz) en [Chrome Headless Shell](https://cdn.playwright.dev/builds/cft/160.0.8195.19/linux64/chrome-headless-shell-linux64.zip) met hun originele bestandsnamen naast het imagearchief. De namen zijn `playwright-core-1.66.0.tgz` en `chrome-headless-shell-linux64.zip`. Gebruik `bash Probeer.sh --browser --bewaren --archief ../Leon-Development-Studio-0.1.0-images.tar.gz`. Het script [browserpakket.py](scripts/browserpakket.py) controleert beide archiefhashes vóór het uitpakken. Bij een afwijking of ontbrekend bestand stopt deze route zonder alternatieve download.
+* Na het bewaren open je dezelfde werkplaats weer met `bash Probeer.sh --browser --bewaren`. Zet vóór een andere installatie je testresultaten apart. Wijzig de programmabestanden van een bestaande werkplaats niet.
+
+**Op een afzonderlijke worker** zijn de volgende stappen van toepassing.
+
 Voor de optionele Playwright-proef heb je een aparte Linux-worker nodig met de rol **Controleur**, Node in `/usr/bin/node`, Bubblewrap in `/usr/bin/bwrap`, ondersteuning voor gebruikersnaamruimten en de Linux-bibliotheken van de geteste Chromium-versie. De browser en de Playwright-kern worden apart geïnstalleerd. Het standaardpakket kan ook zonder deze onderdelen werken.
 
 1. Bereid in een eigen bronkloon de eerste browserroute uit [TESTEN.md](TESTEN.md) voor. De vastgezette Playwright-versie is 1.66.0. De onderdelen staan in `node_modules/playwright-core` en in de Playwright-cache onder `chromium_headless_shell-1259`. Beide mappen moeten uitsluitend gewone bestanden en mappen bevatten en mogen alleen door de eigen gebruiker beschrijfbaar zijn.

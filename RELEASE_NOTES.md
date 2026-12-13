@@ -34,6 +34,8 @@ Na intrekking of na 24 uur kan de beheerder elke vaste worker vanuit de bewaarde
 
 Met Ctrl+C sluit de tijdelijke proef af en vervallen de labgegevens. Bewaar gewenste downloads vooraf. Met `bash Probeer.sh --bewaren` vanaf de eerste start blijft een aparte lokale werkplaats behouden. Gebruik op iedere volgende dag dezelfde opdracht op dezelfde plek. Containerproeven bewaren de data in een eigen volume. Zie de [installatiehandleiding](INSTALL_TRUENAS.md) en [herstelprocedure](BACKUP_RESTORE.md).
 
+De uitgepakte werkplaats ondersteunt een optionele Playwright-worker met `--browser`. De browser wordt apart op de eigen testmachine voorbereid. Kies het profiel bij de eerste start. Zie [gebruik, offline bestanden en vereisten](RUNNERS.md#een-controleworker-met-browserprofiel).
+
 ## Containerexport
 
 In het uitgiftemanifest staan de precieze tags, digests en de broncommit van de drie lokale images. Controleer dat de betreffende tags in het eigen geïsoleerde lab vrij zijn. Een bestaande tag kan anders naar een ander image gaan wijzen. Uitpakken en inspecteren vergt geen toegang tot een externe registry.

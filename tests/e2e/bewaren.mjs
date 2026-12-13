@@ -7,13 +7,15 @@ import { join } from 'node:path'
 
 // Een gekoppelde worker meldt zich elke acht seconden, ook bij een nieuwe runner.
 const expect = browserExpect.configure({ timeout: 18000 })
-const [, , url, pad, fase, vergelijk] = process.argv
+const [, , url, pad, fase, vergelijk, optie] = process.argv
+const metProef = optie === '--browser'
+const groep = metProef ? 'zipbrowser' : 'bewaren'
 if (
   !/^https:\/\/localhost:\d+$/.test(url) ||
   !['nieuw', 'terug', 'ingetrokken', 'vervanging', 'opvolgers'].includes(fase)
 )
   throw Error('Alleen de eigen Studio met vaste lokale poorten is toegestaan')
-const map = join(process.env.KETEN, 'logs', 'bewaren')
+const map = join(process.env.KETEN, 'logs', groep)
 mkdirSync(map, { recursive: true })
 const bestand = join(map, 'meting.json')
 const som = (inhoud) => createHash('sha256').update(inhoud).digest('hex')
@@ -22,7 +24,7 @@ const browser = await chromium.launch({
   args: ['--disable-background-networking', '--disable-sync', '--no-default-browser-check'],
 })
 const naam = 'Leesclub'
-const controle = process.env.LDS_TEST_SCHEMA === '1' ? bewaking(url, 'bewaren', fase) : null
+const controle = process.env.LDS_TEST_SCHEMA === '1' ? bewaking(url, groep, fase) : null
 try {
   const p = await browser.newPage({
     ignoreHTTPSErrors: true,
@@ -73,6 +75,12 @@ try {
     await expect(knop('Koppeling intrekken', kaartje)).toHaveCount(weg ? 0 : 1)
     await expect(knop(vervangen, kaartje)).toHaveCount(weg && fase !== 'opvolgers' ? 1 : 0)
     if (!weg) await expect(kaartje).toContainText('Lokale werkplaats')
+  }
+  if (metProef) {
+    await expect(kaart('Controle 01')).toContainText('Browserproef met Playwright')
+    await expect(kaart('Ontwerp 01')).not.toContainText('Browserproef met Playwright')
+    await expect(kaart('Bouw 01')).not.toContainText('Browserproef met Playwright')
+    if (fase === 'nieuw') await foto('214-controleworker')
   }
   if (fase === 'ingetrokken') {
     await foto('178-ingetrokken')
@@ -176,7 +184,21 @@ try {
     await expect(p.locator('.prompt > span')).toHaveCount(0)
     await expect(invoer).toHaveValue(opdracht)
     await p.getByLabel('Bouwrecept').selectOption('pagina')
+    if (metProef) {
+      await p.locator('.compose details > summary').click()
+      const vereiste = p.getByLabel('Automatische browserproef vereisen')
+      await expect(vereiste).toBeEnabled()
+      await vereiste.check()
+    }
     await knop('Start opdracht').click()
+    if (metProef) {
+      const proef = p.getByRole('region', { name: 'Browserbewijs' }).first()
+      await expect(proef).toBeVisible({ timeout: 58000 })
+      await expect(proef).toContainText('1280 × 800 · 6 controles')
+      await expect(proef).toContainText('390 × 844 · 6 controles')
+      await expect(proef.locator('.screenResult')).toHaveCount(2)
+      await foto(fase === 'nieuw' ? '214-eerste-proef' : '216-tweede-proef')
+    }
     await knop('Bekijk preview').click({ timeout: 45000 })
     const frame = p.frameLocator('iframe')
     await expect(frame.locator('main')).toContainText(opdracht.slice(6))
@@ -189,6 +211,7 @@ try {
     await proef('/doel Maak een uitnodiging voor de eerste leesavond')
     await nav('Goedkeuringen')
     await knop('Beoordelen').click()
+    if (metProef) await expect(box).toContainText('12 controles op twee breedtes')
     await box.locator('[name=reason]').fill('De tekst over de leesavond opent en sluit.')
     for (const c of await box.getByRole('checkbox').all()) await c.check()
     await knop('Proefversie vrijgeven', box).click()
@@ -205,6 +228,22 @@ try {
   expect(doc.commit).toMatch(/^[a-f0-9]{40}$/)
   expect(doc.digest).toBe(som(zip))
   expect(JSON.parse(sbom).metadata.component.version).toBe(doc.commit)
+  if (metProef) {
+    expect(doc.browser).toMatchObject({
+      commit: doc.commit,
+      digest: doc.digest,
+      recipe: 'pagina',
+      playwright: '1.66.0',
+      version: '160.0.8195.19',
+    })
+    expect(doc.browser.screens).toHaveLength(2)
+    for (const [i, s] of doc.browser.screens.entries()) {
+      expect(s).toMatchObject({ errors: 0, denied: 0, width: i ? 390 : 1280, height: i ? 844 : 800 })
+      expect(s.checks).toEqual(['basis', 'ingeklapt', 'openen', 'sluiten', 'breedte', 'meldingen'])
+      expect(s.sha256).toMatch(/^[a-f0-9]{64}$/)
+    }
+    if (fase === 'nieuw') writeFileSync(join(map, 'bewijs.json'), bewijs)
+  }
   const kern = {
     commit: doc.commit,
     zip: som(zip),
@@ -218,7 +257,7 @@ try {
     else expect(inhoud.equals(readFileSync(doel))).toBe(true)
   }
   if (fase === 'nieuw') {
-    await foto('176-eerste-uitgave')
+    await foto(metProef ? '214-eerste-uitgave' : '176-eerste-uitgave')
     writeFileSync(bestand, JSON.stringify({ nieuw: kern }, null, 2) + '\n')
   } else {
     const vorige = JSON.parse(readFileSync(bestand, 'utf8'))
@@ -227,7 +266,7 @@ try {
       await knop('Open project').click()
       await kop(naam)
       await proef('/doel Maak een nieuwe uitnodiging voor de tweede leesavond')
-      await foto('177-tweede-leesavond')
+      await foto(metProef ? '216-tweede-leesavond' : '177-tweede-leesavond')
       await nav('Runners')
       p.once('dialog', (d) => d.accept('Controle 01'))
       await knop('Koppeling intrekken', kaart('Controle 01')).click()
@@ -260,7 +299,7 @@ try {
   await knop('Afmelden').click()
   await expect(p.getByRole('heading', { name: 'Welkom terug' })).toBeVisible()
   expect(fouten).toEqual([])
-  if (process.env.LDS_CI_DIR) bewaarBereik(await p.coverage.stopJSCoverage(), url, 'bewaren')
+  if (process.env.LDS_CI_DIR) bewaarBereik(await p.coverage.stopJSCoverage(), url, groep)
 } finally {
   try {
     await controle?.stop()

@@ -328,7 +328,47 @@ func run() error {
 	slog.Info("Worker gekoppeld", "rol", *role, "versie", contract.WorkerVersion)
 	return c.loop(ctx)
 }
+
+// Controleer de aparte browseromgeving met een vaste, zelf gebouwde pagina.
+// Deze proef koppelt geen worker, leest geen project en maakt geen sessie.
+func testBrowser(args []string) error {
+	if len(args) != 2 || !filepath.IsAbs(os.Getenv("TMPDIR")) {
+		return errors.New("geef de browsermap en de Playwright-map op in een eigen tijdelijke omgeving")
+	}
+	engine, err := browserprobe.New(args[0], args[1], os.Getenv("TMPDIR"))
+	if err != nil {
+		return err
+	}
+	in := contract.Claim{Schema: contract.Schema, Kind: "review", Name: "Browsercontrole", Prompt: "Controle voor de eerste opdracht.", Recipe: "pagina", Files: artifact.Files{"lds.project.json": string(artifact.JSON(artifact.Recipe()))}, SHA: strings.Repeat("a", 40)}
+	in.Files, err = worker.Generate(in)
+	if err != nil {
+		return err
+	}
+	in.Artifact, err = worker.Build(in.Files)
+	if err != nil {
+		return err
+	}
+	in.Digest = artifact.Hash(in.Artifact)
+	proof, err := engine.Inspect(context.Background(), in)
+	if err != nil {
+		return errors.New("de afgeschermde browser kon de testpagina niet bedienen. Controleer de Linux-bibliotheken en gebruikersnaamruimten")
+	}
+	resultaat, ok := proof.Summary()
+	if !ok || resultaat.Status != "PASS" || proof.Digest != in.Digest || proof.Commit != in.SHA {
+		return errors.New("de proef op telefoon en computer is onvolledig")
+	}
+	fmt.Printf("Playwright %s en Chromium %s · afgeschermde proef op twee schermmaten uitgevoerd\n", proof.Playwright, proof.Version)
+	return nil
+}
+
 func main() {
+	if len(os.Args) >= 2 && os.Args[1] == "browserproef" {
+		if err := testBrowser(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, "Browserproef geweigerd.", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "version" {
 		fmt.Println(contract.WorkerVersion)
 		return

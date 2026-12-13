@@ -22,6 +22,8 @@ bash Probeer.sh --archief ../Leon-Development-Studio-0.1.0-images.tar.gz --bewar
 
 Pas het pad zo nodig aan. Het script controleert de ZIP-inhoud, het volledige archief en de versie van Forgejo. Bij een afwijking stopt het. Bij een volgende start volstaat `bash Probeer.sh --bewaren` in dezelfde map. Laat `--bewaren` weg voor een tijdelijke proef. Zie ook `BEGIN_HIER.md` in de ZIP.
 
+Wil je dat Studio de webapp zelf bedient zoals in de opname? Kies bij de **eerste** start van een aparte werkplaats `bash Probeer.sh --bewaren --browser`. Hiervoor zijn Node, Bubblewrap, de browserbibliotheken en bij de eerste start de vastgezette downloads nodig. De [instructie voor de controleworker](RUNNERS.md#een-controleworker-met-browserprofiel) beschrijft ook de route zonder internet. Herhaal de gekozen opties bij het heropenen.
+
 ## Zelf uitproberen
 
 Gebruik een gewone gebruiker op een afzonderlijk Linux-testsysteem. Vereisten zijn Bash, Git, Python 3.12 of hoger met de standaardbibliotheek, Node.js 22.22 of nieuwer binnen de geteste hoofdlijn, npm, util-linux met `flock`, GNU coreutils, een pakket met CA-certificaten en de PostgreSQL 16-serverprogramma’s `initdb`, `pg_ctl` en `psql`. Een al draaiende PostgreSQL-server is overbodig. De eerste bouw vereist toegang tot de openbare downloadlocaties voor Go, Forgejo, de runner, Go-modules en npm-pakketten.

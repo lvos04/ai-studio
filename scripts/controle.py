@@ -86,6 +86,12 @@ add(
     timeout=3000,
 )
 add(
+    "zipbrowser",
+    'PYTHONPATH="$PWD/scripts" python3 tests/integratie/zipbrowser.py',
+    "zipbrowser",
+    timeout=1800,
+)
+add(
     "werkvm",
     'CGO_ENABLED=0 go build -p 2 -trimpath -buildvcs=false -ldflags="-s -w" '
     '-o "$KETEN/bin/lds-gast" ./tests/werkvm && LDS_TEST_WERKVM=1 '
@@ -213,6 +219,7 @@ uitgebreid = [
     "workerwissel",
     "pakket",
     "bewaren",
+    "zipbrowser",
     "functies",
     "browserworker",
     "sjablonen",
@@ -473,7 +480,7 @@ def command(name, dest, env, mapfd):
                 f"lds-{deel}": sha(k / "bin" / f"lds-{deel}")
                 for deel in ("studio", "worker", "kluis", "koppeling", "attest", "mcp")
             }
-        if meet and meet not in ("aanroepen", "belasting", "bewaren"):
+        if meet and meet not in ("aanroepen", "belasting", "bewaren", "zipbrowser"):
             xml = logs / (meet + ".xml")
             if xml.stat().st_mtime_ns < initial:
                 raise RuntimeError("Geen actuele XML voor " + meet)
