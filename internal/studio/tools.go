@@ -16,11 +16,11 @@ import (
 // Bij een nieuwe toewijzing veranderen zowel het volgnummer als de bevoegdheid.
 func (s *State) toolSession(call broker.Call, grant string, now time.Time) (*Job, error) {
 	j := s.Jobs[call.Job]
-	if s.Stopped || j == nil || j.Fence != call.Fence || !same(s.OperationKeys[call.Job], scopeHash("tools", grant)) || !j.ToolUntil.After(now) {
+	if s.Stopped || j == nil || j.State == "CANCELED" || j.State == "PAUSED" || j.Fence != call.Fence || !same(s.OperationKeys[call.Job], scopeHash("tools", grant)) || !j.ToolUntil.After(now) {
 		return nil, denied
 	}
 	n, g := s.Nodes[j.Worker], s.Goals[j.Goal]
-	if n == nil || n.State != "READY" || !n.Expires.After(now) || n.Project != "" && n.Project != j.Project || g == nil || !g.Deadline.After(now) || g.Project != j.Project {
+	if n == nil || n.State != "READY" || !n.Expires.After(now) || n.Project != "" && n.Project != j.Project || g == nil || g.State == "CANCELED" || !g.Deadline.After(now) || g.Project != j.Project {
 		return nil, denied
 	}
 	return j, nil

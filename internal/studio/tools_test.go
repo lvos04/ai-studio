@@ -269,3 +269,31 @@ func TestExtraAdviesVerplicht(t *testing.T) {
 	l.do(func(m *change) (Result, error) { m.Goals[c.Goal].Advice = true; return Result{}, nil })
 	l.refuse(func(m *change) (Result, error) { return m.Finish(l.keys["maker"], worker.Run(c)) })
 }
+
+func TestGeenTaakrechtNaAnnulering(t *testing.T) {
+	l := startLab(t, false)
+	l.setup()
+	web := httptest.NewTLSServer(l.s.Handler(nil, ""))
+	defer web.Close()
+	eerste := l.claim("maker")
+	h := l.helper(web, eerste)
+	invoer := Result{"job_id": eerste.Job, "type": "progress", "message": "Werk begonnen"}
+	h.ask("send_message", invoer, "melding")
+	l.finish("maker", eerste)
+	later := l.claim("maker")
+	tweede := l.helper(web, later)
+	tweede.ask("get_job", Result{"job_id": later.Job}, "lezen")
+	l.do(func(m *change) (Result, error) { return m.CancelGoal(l.goal, "Opdracht ingetrokken") })
+	h.refuse("get_job", Result{"job_id": eerste.Job})
+	tweede.refuse("get_job", Result{"job_id": later.Job})
+	if _, e := h.client.Execute(l.ctx, "send_message", artifact.JSON(invoer), "melding"); e == nil {
+		t.Fatal("oude toestemming voor herhaling na intrekking")
+	}
+	s := l.read()
+	if len(s.Grants) != 0 || len(s.OperationKeys) != 0 {
+		t.Fatal("taakrechten niet ingetrokken")
+	}
+	if s.Jobs[eerste.Job].State != "SUCCEEDED" || s.Jobs[later.Job].State != "CANCELED" {
+		t.Fatal("verkeerde historische toestand")
+	}
+}

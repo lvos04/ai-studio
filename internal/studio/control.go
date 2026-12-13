@@ -42,9 +42,7 @@ func (m *change) ControlJob(id string, resume bool, in JobControl) (Result, erro
 		if j.State != "QUEUED" && !j.Live() {
 			return nil, conflict("Alleen een wachtende of actieve taak kan worden gepauzeerd")
 		}
-		m.releaseLease(j)
-		delete(m.OperationKeys, j.ID)
-		j.ToolUntil = time.Time{}
+		m.revokeJob(j)
 		m.mark(j, "PAUSED", "Gepauzeerd door beheerder. De uitvoertermijn loopt door en opvolgers wachten op deze taak.")
 	}
 	return Result{"id": j.ID, "state": j.State}, nil

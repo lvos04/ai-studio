@@ -16,11 +16,18 @@ func (m *change) mark(j *Job, state, msg string) {
 	j.Updated = m.now
 	m.emit(j.Project, j.ID, "job."+strings.ToLower(state), msg)
 }
+func (m *change) revokeJob(j *Job) {
+	m.releaseLease(j)
+	delete(m.OperationKeys, j.ID)
+	j.ToolUntil = time.Time{}
+}
+
 func (m *change) cancel(j *Job, msg string) {
+	// Ook voltooide voorgangers kunnen nog een kort lees- of herhaalrecht hebben.
+	m.revokeJob(j)
 	if j.Terminal() {
 		return
 	}
-	m.releaseLease(j)
 	m.mark(j, "CANCELED", msg)
 	for _, other := range m.Jobs {
 		if other.Parent == j.ID {
