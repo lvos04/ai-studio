@@ -61,6 +61,14 @@ add(
 )
 add("aanroepen", demo + "python3 tests/integratie/aanroepen.py", "aanroepen")
 add("gebruik", "python3 tests/integratie/start.py")
+add(
+    "werkvm",
+    'CGO_ENABLED=0 go build -p 2 -trimpath -buildvcs=false -ldflags="-s -w" '
+    '-o "$KETEN/bin/lds-gast" ./tests/werkvm && LDS_TEST_WERKVM=1 '
+    + demo
+    + "npm run test:e2e",
+    "werkvm",
+)
 add("browser", demo + "npm run test:e2e", "browser")
 add("functies", browser, "functies", 900)
 functies("ondertekening", "LDS_TEST_SIGN=1", "Losse ondertekening")
@@ -125,6 +133,7 @@ basis = [
 uitgebreid = [
     "schema",
     "race",
+    "werkvm",
     "functies",
     "ondertekening",
     "import",

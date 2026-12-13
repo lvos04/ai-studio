@@ -1,0 +1,60 @@
+# Workers koppelen en een runner gebruiken
+
+Een **worker** is een actief programma met één identiteit en één rol. Een **runner** reserveert een bouwplek op zo'n worker voor één project. Een nieuwe reservering geeft geen beheertoegang tot de machine. De Linux-worker verwerkt alleen het vaste webrecept. De programmabestanden van een project worden nooit als shellopdracht uitgevoerd.
+
+## De eerste drie workers
+
+Gebruik voor een eigen proef een afzonderlijke Linux-VM met een lege gebruikersomgeving. Pas de grenzen van CPU, geheugen, opslag en netwerk buiten de worker toe. Geef de gast alleen toegang tot het TLS-adres van de Studio en de strikt noodzakelijke naam- en tijdvoorzieningen. Houd beheernetwerken, gedeelde mappen, sleutels, apparaten en een eventuele Docker-socket buiten bereik. Gebruik aparte gebruikers en privéwerkmappen. Kies voor verschillende vertrouwensniveaus aparte gasten.
+
+| Rol in de Studio | Interne naam | Werk |
+|---|---|---|
+| Ontwerp en implementatie | `maker` | Bronanalyse en het gekozen recept toepassen |
+| Bouw en verificatie | `ci` | Webpakket maken, opnieuw opbouwen en vergelijken |
+| Regelcontrole | `audit` | Beoordeling in een apart proces en eventueel bronadvies |
+
+1. Maak het proefproject aan. Open **Runners → Worker koppelen**. Kies een herkenbare naam, de rol en bij voorkeur alleen dit project. Laat bij de eerste proef **Standaardworker** staan.
+2. Kies **Eenmalige code maken**. De code is tien minuten geldig. Download de ZIP via **Download Linux-worker** terwijl de uitnodiging open is. Het pakket is voor Linux x86-64. Het bevat het programma, het openbare certificaat, de rol, het doel, het uitnodigingsnummer, een controlelijst en een startscript. De koppelcode en privésleutels staan er niet in.
+3. Breng de ZIP over naar de geïsoleerde worker. Pak uit in een lege map van de gewone workergebruiker. Voor de bouwrol zijn de lokale handelingen als volgt.
+
+```bash
+mkdir -m 700 werk-bouw
+cd werk-bouw
+unzip ../lds-worker-ci-linux-amd64.zip
+sha256sum -c SHA256SUMS
+sha256sum lds-worker
+openssl x509 -in tls.crt -noout -fingerprint -sha256
+```
+
+4. Vergelijk de programmavingerafdruk met **Vingerafdrukken controleren** en de TLS-vingerafdruk met `lds-studio vingerafdruk` uit de afzonderlijke beheerconsole. OpenSSL kan dezelfde hextekens met hoofdletters en scheidingstekens tonen. Controleer ook het vaste startscript en de regels in `doel`. Een controlelijst die met het archief meekomt, bewijst zelfstandig geen herkomst.
+5. Start `bash koppel.sh` vanuit de privémap en typ de code bij de verborgen vraag. Het script weigert root en een te ruime map. Na koppeling staat de tijdelijke identiteit in het bestand `identiteit` met rechten 0600. De browser toont **Beschikbaar** na de eerste bevestiging. Het programma moet blijven draaien.
+6. Herhaal voor de twee andere rollen. Herstart een gekoppelde worker met hetzelfde script en in dezelfde map. Een identiteit verloopt na 24 uur. Trek de koppeling in, verwijder daarna alleen de bijbehorende lokale identiteit en maak een nieuwe uitnodiging. Werkt de code niet meer, hergebruik dan geen pakket met een ander uitnodigingsnummer.
+
+In het tijdelijke lab van `bash studio.sh starten` zijn deze drie rollen al gekoppeld als aparte lokale processen. Ze delen daar dezelfde systeemgebruiker. Deze gemaksroute is alleen geschikt voor de synthetische proef.
+
+## Een projectrunner
+
+Ga naar **Runners → Nieuwe runner** of **Runner maken** in het project. Kies een vrije werker met rol Bouw, een unieke naam, 1–4 cores en 512–8192 MiB. Dit zijn planningswaarden. De limieten van de VM of container blijven bepalend. Bevestig het projectbereik en kies **Runner aanmaken**.
+
+* **Herbruikbaar binnen project** verwerkt bouw en verificatie na elkaar. Dit is de eenvoudigste route voor een eerste project.
+* **Eenmalig voor één taak** wordt direct na het vrijgeven van die taak ingetrokken. Voor de volgende verificatie is een volgende runner nodig. De onderliggende worker blijft gekoppeld.
+* **Laten leeglopen** verhindert nieuwe opdrachten. De lopende taak mag eindigen. De runner gaat daarna op pauze. **Hervatten** en **Opnieuw toetsen** vereisen een nieuwe bevestiging van de worker.
+* **Intrekken** vereist de juiste naam. Een bezette runner moet eerst leeglopen. Wie de hele worker intrekt, trekt ook de afhankelijke runners in. Het taakrecht van een reeds lopende poging vervalt.
+* Een taak krijgt een tijdelijk recht voor 30 seconden. Alleen de aangewezen worker mag dit verlengen. Na 45 seconden zonder heartbeat geldt een worker als onbereikbaar. Een vertraagd resultaat van een oude poging wordt geweigerd. Per taak zijn maximaal drie pogingen beschikbaar.
+
+## Wat Forgejo controleert
+
+Het gewone pakket voert de gecontroleerde webtaken zelf uit. Het afzonderlijke proefimage bevat ook de officiële Forgejo Runner. Bij een gekoppelde proefworker maakt de wizard voor een bevestigde privérepository automatisch een tijdelijke registratie met een eigen label. Een vaste werkstroom draait op een aparte proeftak. De Studio leest de bijbehorende commit en de uitslag terug en verwijdert de registratie. Controleer op de runnerkaart **Registratie opgeruimd**. Een geslaagde registratie zonder voltooide werkstroom telt niet.
+
+De koppeling gebruikt een afgeschermde route voor het runnerprotocol. De proef laat geen willekeurige Actions uit een geïmporteerde repository draaien. Het testimage krijgt een eigen tijdelijk werkpad en geen hostsocket. Registreer dit image nooit als algemene shellrunner. Het testscript in [tests/integratie/image.py](tests/integratie/image.py) controleert de proef met een tijdelijke eigen omgeving.
+
+## Grenzen
+
+Een reservering start geen nieuwe TrueNAS-VM en wijzigt geen hostinstellingen. Er is geen algemene uitvoerder voor eigen Dockerfiles, gedeelde schrijfcache of beheershell. Een andere versie van een gekoppelde worker wordt geweigerd als de versie niet overeenkomt met de Studio. Vervang software met een gecontroleerd pakket en een nieuwe uitnodiging. De knop voor opnieuw toetsen installeert geen software. Een automatische versie-update zonder gecontroleerde opvolger wordt geweigerd.
+
+## Afzonderlijke VM-proef
+
+De opdracht `bash studio.sh testen werkvm` gebruikt de Linux-kernel en QEMU uit de gecontroleerde pakketten. Zie [testvoorbereiding](TESTEN.md). Playwright haalt de ZIP zelf op. Het testharnas controleert het certificaat, de uitnodiging en de SHA-256 van het programma en maakt een tijdelijke opstartomgeving in het geheugen. Eenmalige code en identiteit worden niet in het opstartarchief opgenomen.
+
+De gast krijgt één virtuele CPU, 512 MiB geheugen, uitsluitend de interne teruglusinterface en een virtuele seriële poort. Er is geen netwerkkoppeling, gedeelde map of gegevensschijf. Het harnas verbindt één TLS-stroom met de bijbehorende lokale Studio. De gast kan geen andere bestemming kiezen. Het startprogramma controleert de Linux-identiteit, de procesrechten en het werkelijke resultaat van bouw en verificatie. Na de noodstop moet het proces de intrekking melden en de gast zichzelf uitschakelen.
+
+Deze proef meet het werk in een aparte kernel. De twee overige rollen draaien op de lokale testmachine. Dit bewijst geen automatische VM-installatie op een NAS of netwerkbeleid op een extern systeem.

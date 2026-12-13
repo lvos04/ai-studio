@@ -8,7 +8,8 @@ import { createHash, randomBytes, X509Certificate } from 'node:crypto'
 const root = process.env.LDS_TEST_ROOT!,
   keten = process.env.KETEN!,
   url = process.env.LDS_ORIGIN!
-const dest = join(keten, 'logs', 'beelden')
+const withVM = process.env.LDS_TEST_WERKVM === '1'
+const dest = join(keten, 'logs', withVM ? 'werkvm' : 'beelden')
 const processes: ChildProcess[] = []
 async function shot(page: Page, name: string) {
   await page.evaluate(async () => {
@@ -31,6 +32,8 @@ async function width(page: Page) {
 }
 test('Lokaal webproject van eerste aanmelding tot proefpakket', async ({ page, context }) => {
   test.skip(!root || !keten || !url?.startsWith('https://localhost:'))
+  if (withVM) test.setTimeout(245000)
+  let vm: ChildProcess | undefined
   mkdirSync(dest, { recursive: true })
   const failures: string[] = []
   await context.route('**/*', (route) => {
@@ -70,7 +73,7 @@ test('Lokaal webproject van eerste aanmelding tot proefpakket', async ({ page, c
     await nav(page, 'Runners')
     for (const [role, title] of [
       ['maker', 'Ontwerp 01'],
-      ['ci', 'Bouw 01'],
+      ['ci', withVM ? 'Bouw 01 · Linux-VM' : 'Bouw 01'],
       ['audit', 'Controle 01'],
     ]) {
       await button(page, 'Worker koppelen').click()
@@ -131,6 +134,44 @@ test('Lokaal webproject van eerste aanmelding tot proefpakket', async ({ page, c
         expect(existsSync(join(work, 'identiteit'))).toBeFalsy()
       }
       await dialog.getByRole('button', { name: 'Sluiten', exact: true }).last().click()
+      if (withVM && role === 'ci') {
+        vm = spawn('python3', [join(process.cwd(), 'tests/integratie/werkvm.py')], {
+          cwd: work,
+          env: {
+            ...env,
+            LDS_LAB: '1',
+            KETEN: keten,
+            LDS_TEST_ROOT: root,
+            LDS_ORIGIN: url,
+            LDS_VM_DIAGNOSE: process.env.LDS_VM_DIAGNOSE,
+          },
+          stdio: ['pipe', 'ignore', 'pipe'],
+        })
+        vm.stderr!.pipe(process.stderr, { end: false })
+        processes.push(vm)
+        vm.stdin!.end(code + '\n')
+        const card = page.locator('.resource').filter({ hasText: title })
+        await expect
+          .poll(
+            async () =>
+              vm?.exitCode !== null
+                ? 'fout'
+                : (await card.textContent())?.includes('Beschikbaar')
+                  ? 'verbonden'
+                  : 'wacht',
+            { timeout: 85000 },
+          )
+          .not.toBe('wacht')
+        expect(vm.exitCode).toBeNull()
+        await expect(card).toContainText('Beschikbaar')
+        expect(existsSync(join(work, 'identiteit'))).toBeFalsy()
+        expect((await page.request.get(path!)).status()).toBe(404)
+        await shot(page, '15-werkvm')
+        console.log(
+          'F109 PASS Gedownloade bouw-worker meldt zich vanuit een schijfloze Linux-VM zonder netwerkkaart',
+        )
+        continue
+      }
       function launch(first: boolean) {
         const proc = spawn('bash', ['koppel.sh'], { ...opt, stdio: ['pipe', 'ignore', 'pipe'] })
         proc.stderr.pipe(createWriteStream(join(work, 'worker.log'), { mode: 0o600, flags: 'a' }))
@@ -155,7 +196,7 @@ test('Lokaal webproject van eerste aanmelding tot proefpakket', async ({ page, c
         expect(resumed.exitCode).toBeNull()
         expect(before.equals(readFileSync(join(work, 'identiteit')))).toBeTruthy()
       }
-      if (role === 'audit') {
+      if (role === 'audit' && !withVM) {
         console.log('F105 PASS Drie pakketten gedownload, gecontroleerd en gekoppeld zonder code in de ZIP')
         console.log(
           'F106 PASS Onjuiste code en herhaald downloaden geweigerd, herstart met dezelfde identiteit',
@@ -253,7 +294,23 @@ test('Lokaal webproject van eerste aanmelding tot proefpakket', async ({ page, c
     await page.locator('[name=confirm]').fill('Studio')
     await button(page, 'Alles stoppen').click()
     await expect(button(page, 'Hervatten')).toBeVisible()
-    await expect.poll(() => processes.every((p) => p.exitCode !== null)).toBeTruthy()
+    await expect
+      .poll(() => processes.every((p) => p.exitCode !== null), { timeout: withVM ? 38000 : 18000 })
+      .toBeTruthy()
+    if (withVM) {
+      expect(vm?.exitCode).toBe(0)
+      const meting = JSON.parse(readFileSync(join(dest, 'meting.json'), 'utf8'))
+      expect(meting.stappen).toContain('BOUW_EN_VERIFICATIE')
+      expect(meting.stappen).toContain('INGETROKKEN')
+      expect(meting.worker_sha256).toBe(
+        createHash('sha256')
+          .update(readFileSync(join(root, 'ci', 'lds-worker')))
+          .digest('hex'),
+      )
+      console.log(
+        'F110 PASS Gast bouwt en verifieert het uitgegeven project en sluit na noodstop met ingetrokken identiteit',
+      )
+    }
     expect(failures).toEqual([])
   } catch (error) {
     if (page.url().includes('#') && !(await page.getByRole('dialog').count())) await shot(page, 'diagnose')
