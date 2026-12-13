@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@SCRIPT_HASH@'; style-src 'unsafe-inline'; img-src data:; media-src data:; form-action 'none'; base-uri 'none'">
+  <title>Lokale testresultaten · Leon Development Studio</title>
+  <style>@CSS@</style>
+</head>
+<body>
+  <a class="skip" href="#inhoud">Naar de testresultaten</a>
+  <header>
+    <div class="binnen kop">
+      <div class="merk">
+        <svg viewBox="0 0 42 42" width="38" height="38" aria-hidden="true">
+          <rect fill="#b9f572" width="42" height="42" rx="11"/>
+          <path fill="#132732" d="M10 9h6v18h16v6H10zm11 0h6v6h6v6H21z"/>
+        </svg>
+        <span><b>Leon</b> Development Studio</span>
+      </div>
+      <span class="versie">0.1.0 <span>·</span> Experimenteel</span>
+    </div>
+  </header>
+  <main class="binnen" id="inhoud">
+    <div class="inleiding">
+      <p class="label">LOKALE TESTREEKS</p>
+      <h1>Wat werkt in Studio?</h1>
+      <p>Bekijk de handelingen in de app, de getoetste eisen en de resterende beperkingen.</p>
+      <p class="klein">Linux x86-64 <span>·</span> @DATUM@ <span>·</span> Commit <code>@KORT@</code></p>
+    </div>
+    <div class="vakken">@VAKKEN@</div>
+    <nav aria-label="Onderdelen van het rapport">@NAV@</nav>
+    <div class="balk">
+      <label class="veld">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+        <input type="search" aria-label="Zoek in dit onderdeel" placeholder="Zoek op nummer, functie of onderwerp" id="zoek">
+      </label>
+      <select aria-label="Beoordeling" id="filter">
+        <option value="">Alle beoordelingen</option>
+        <option value="LOKAAL">Lokaal aangetoond</option>
+        <option value="DEELS">Gedeeltelijk getoetst</option>
+        <option value="BLOCKED">Geblokkeerd</option>
+      </select>
+      <span role="status" id="aantal"></span>
+    </div>
+    @SECTIES@
+    <p id="leeg" hidden>Geen resultaten voor deze combinatie. <button id="wis">Wis de filters</button></p>
+    <aside><h2>Wat valt buiten deze meting?</h2>
+      <p>De browserproeven gebruiken echte lokale processen met fictieve gegevens. De installatiewizard werkt met een nagebootste tussenlaag. De container, upgrade en terugkeer zijn apart getest. Er zijn geen echte apparaten, NAS, externe accounts of betaalde diensten gebruikt.</p>
+      <p>De proef met een Windows-programma controleert de gebouwde EXE en bedient dezelfde toepassing op Linux. Een native Windows-installatie en de fysieke tv-box zijn niet onderzocht. De open punten staan per eis onder <button data-kies="eisen" data-select="DEELS">gedeeltelijk getoetst</button> en <button data-kies="eisen" data-select="BLOCKED">geblokkeerd</button>.</p>
+    </aside>
+    <footer><span>Leon Development Studio · Lokaal bewijs</span><code>@COMMIT@</code></footer>
+  </main>
+  <dialog aria-labelledby="foto-titel">
+    <div class="viewer">
+      <div><h2 id="foto-titel">Schermbeeld</h2><button id="sluit" aria-label="Sluiten">×</button></div>
+      <div class="foto"><img alt="" id="groot"></div>
+      <div><button id="terug">← Vorige</button><button id="zoom">Ware grootte</button><span id="nummer"></span><button id="verder">Volgende →</button></div>
+    </div>
+  </dialog>
+  <script>@SCRIPT@</script>
+</body>
+</html>

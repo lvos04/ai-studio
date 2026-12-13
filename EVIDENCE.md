@@ -31,3 +31,16 @@ Vergelijk de laatste regel met de commit in het bewijsmanifest. Pak de ZIP uit i
 ## niet_gecontroleerd
 
 De lokale meetketen is geen onafhankelijke certificering. Het rapport bevat geen algemene beschikbaarheidsgarantie, verklaring over aangeleverde accounts of meting op een echt doelapparaat. Een ontbrekend extern bewijs blijft in de matrix zichtbaar, ook wanneer alle lokale commando's zonder fout zijn afgesloten.
+
+## Een uitgave samenstellen
+
+Gebruik in de volledige kloon een schone tak `main` met het definitieve, unieke versienummer van de broncommit. De bewaarde takken `feasibility` en `ontwikkeling` blijven in de bundel. Voer de [voorbereiding](TESTEN.md) en `bash studio.sh testen --alles` uit. Vervang `MEETMAP` door de mapnaam die die opdracht afdrukt.
+
+```bash
+source scripts/omgeving.sh
+python3 scripts/uitgifte.py "$KETEN/logs/ci/MEETMAP"
+```
+
+De controle weigert een andere bronversie, gewijzigde bewijsbestanden, ontbrekende stappen, andere programma’s en een onvolledige API- of functietelling. Het script controleert de image-inhoud, maakt een nieuwe kloon, vergelijkt de bestanden met de bron in de ZIP en oefent zowel de browserstart als de weergave van het rapport. De map `dist/MEETMAP` wordt pas aan het einde geschreven. De ZIP bevat een interne controlesomlijst. De aparte lijst heeft ook betrekking op de ZIP zelf en de Git-bundel.
+
+Bij de algemene Go-opdracht zijn twee proeven alleen in hun afzonderlijke omgeving uitvoerbaar. `invoer` moet de proef met de private bron succesvol uitvoeren. `koppelingen` moet het leesresultaat en de intrekking voor Multica in de netwerkloze container verifiëren. Andere overgeslagen Go-proeven verhinderen vrijgave.

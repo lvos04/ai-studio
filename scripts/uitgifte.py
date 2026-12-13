@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""Maak een gecontroleerde lokale uitgave. Geen push, register of externe CI."""
+
+import argparse
+from datetime import datetime, timezone
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess as sp
+import tempfile
+
+from controle import git, k, logs, root, schrijf, sha
+from imagebewijs import exporteer
+from pakket import basis, inhoud, maak_zip, naam, schrijf_hashes, testen, versie
+from rapport import (
+    controleer,
+    eis,
+    eisen,
+    functies,
+    groepen,
+    maak_html,
+    maak_tabellen,
+    overzicht,
+    routes,
+    statistiek,
+)
+
+
+def tijd():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def openbaar(tekst):
+    # Geen ruwe profielen, bestandspaden van de tester of vluchtige processoridentiteiten.
+    tekst = re.sub(r"\x1b\[[0-9;?]*[a-zA-Z]", "", tekst)
+    tekst = tekst.replace(str(k), "$KETEN").replace(str(root), "$REPO")
+    tekst = re.sub(r"\(node:[0-9]+\)", "(node)", tekst)
+    tekst = re.sub(r"\[pid=[0-9]+\]", "[lokaal proces]", tekst)
+
+    def adres(m):
+        try:
+            ipaddress.ip_address(m[0])
+        except ValueError:
+            return m[0]
+        return "[lokaal adres]"
+
+    tekst = re.sub(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])", adres, tekst)
+    eis(
+        not re.search(
+            r"/home/[^/\s]+/|file://|BEGIN [A-Z ]*PRIVATE KEY|://[^\s/:]+:[^\s/]+@",
+            tekst,
+        ),
+        "Beoordeel een lokaal pad of gevoelige invoer vóór verdere verspreiding",
+    )
+    return tekst
+
+
+def controleer_programmas(pakket, stappen, commit):
+    test = {s["naam"]: s for s in stappen}
+    linux = test["bouwen"]["linux"]
+    for programma, controle in linux.items():
+        eis(
+            sha(pakket / "linux" / programma) == controle,
+            "Linux-bestand verschilt van de bouw",
+        )
+    gast = json.loads((pakket / "bewijs/stukken/werkvm/meting.json").read_bytes())
+    eis(
+        gast["worker_sha256"] == linux["lds-worker"] and gast["exitcode"] == 0,
+        "Gast en meegeleverde worker verschillen",
+    )
+    for ding in test["software"]["stukken"]:
+        bestand = pakket / "bewijs" / ding["bestand"]
+        lijst = json.loads(bestand.read_bytes())
+        labels = {x["name"]: x["value"] for x in lijst["metadata"]["properties"]}
+        eis(
+            labels.get("syft:image:labels:org.opencontainers.image.revision") == commit,
+            "Verkeerde imageversie in inventaris",
+        )
+    lab = pakket / "bewijs/stukken/browser"
+    eis(
+        sha(lab / "proefpakket.zip")
+        == json.loads((lab / "proefbewijs.json").read_bytes())["digest"],
+        "Voorbeelduitgave en manifest verschillen",
+    )
+    formulier = pakket / "bewijs/stukken/wizard"
+    meting = json.loads((formulier / "meting.json").read_bytes())
+    eis(
+        sha(formulier / "wizard.webm") == meting["sha256_video"]
+        and sha(formulier / "aanvraag.json") == meting["sha256_aanvraag"],
+        "Formulierproef en bewijs wijken af",
+    )
+    eis(
+        meting["digest"] == test["image"]["images"][0]["id"], "Ander image in de wizard"
+    )
+    # Twee proeven vereisen hun eigen striktere omgeving.
+    go = (pakket / "bewijs/logs/go.txt").read_text()
+    overgeslagen = set(re.findall(r"^--- SKIP: (\S+)", go, re.M))
+    eis(
+        overgeslagen <= {"TestMulticaCLI", "TestBronnenUitPriverepositories"},
+        "Extra overgeslagen Go-proef",
+    )
+    eis(
+        "--- PASS: TestBronnenUitPriverepositories"
+        in (pakket / "bewijs/logs/invoer.txt").read_text(),
+        "Bronproef ontbreekt",
+    )
+    mei = json.loads((pakket / "bewijs/stukken/koppelingen/multica.json").read_bytes())
+    eis(
+        mei.get("snapshot", {}).get("lab") is True and mei["snapshot"]["issues"] == 1,
+        "Multica-proef ontbreekt",
+    )
+    return {
+        "go_uitgevoerd": len(re.findall(r"^--- PASS: ", go, re.M)),
+        "apart_getoetst": {
+            "TestMulticaCLI": "koppelingen",
+            "TestBronnenUitPriverepositories": "invoer",
+        },
+    }
+
+
+def bewijs(meting, pakket, data):
+    dest = pakket / "bewijs"
+    (dest / "logs").mkdir(parents=True)
+    (dest / "junit").mkdir()
+    shutil.copytree(meting / "stukken", dest / "stukken")
+    for s in data["stappen"]:
+        naam = s["naam"]
+        s["titel"] = groepen[naam]
+        log = dest / "logs" / s["bestand"]
+        tekst = openbaar((meting / s["bestand"]).read_text(errors="replace"))
+        log.write_text(tekst)
+        s["bestand"] = "logs/" + s["bestand"]
+        s["sha256_origineel"] = s.pop("sha256")
+        s["sha256"] = sha(log)
+        s["slotregel"] = openbaar(s["slotregel"])
+        eis(
+            tekst.strip().splitlines()[-1].strip() == s["slotregel"],
+            "Slotregel verschilt bij " + naam,
+        )
+        if "junit_sha256" in s:
+            xml = dest / "junit" / (naam + ".xml")
+            xml.write_text(openbaar((meting / xml.name).read_text()))
+            s["junit_sha256_origineel"] = s.pop("junit_sha256")
+            s["junit_sha256"] = sha(xml)
+            s["junit"] = "junit/" + xml.name
+    rijen = eisen()
+    proeven = functies(data)
+    api = routes(data)
+    n = statistiek(data, rijen, proeven, api)
+    data.update(
+        schema="lds.bewijs/v1",
+        versie=versie,
+        omgeving="Linux x86-64, eigen tijdelijke labinstanties en virtuele gasten",
+        uitvoering="bash studio.sh testen --alles",
+        telling=n,
+        criteria=rijen,
+        functies="functies.json",
+        bewerkingen="api.json",
+        controle=controleer_programmas(pakket, data["stappen"], data["commit"]),
+        niet_gecontroleerd=[
+            "Productiegebruik en externe CI",
+            "Echte accountlogin, echte abonnementen en publieke publicatie",
+            "Echte apparaten en NAS",
+            "Native Windows-omgeving en Apple-platformen",
+            "Externe menselijke goedkeuring",
+        ],
+    )
+    data["bouwplan_in_browser"] = (
+        "Laatste hoofdstuk uit PDF lokaal gelezen en zonder selectie gesloten"
+        in (dest / "logs/browser.txt").read_text()
+    )
+    maak_tabellen(dest, proeven, api)
+    schrijf(dest / "manifest.json", data)
+    (pakket / "RAPPORT.md").write_text(overzicht(data, n, rijen))
+    maak_html(pakket, data, n, rijen, proeven, api)
+    print(
+        f"Rapport · {n['functies']} functies, {n['api']} API-bewerkingen, {n['criteria']} criteria en {n['beelden']} schermbeelden",
+        flush=True,
+    )
+
+
+def maak_bundel(archief, bron, commit):
+    # Alleen de beoogde lokale takken en HEAD. Geen tijdelijke Git-verwijzingen.
+    sp.run(
+        [
+            "git",
+            "bundle",
+            "create",
+            archief,
+            "HEAD",
+            "refs/heads/main",
+            "refs/heads/ontwikkeling",
+            "refs/heads/feasibility",
+        ],
+        check=True,
+    )
+    sp.run(["git", "bundle", "verify", archief], check=True)
+    with tempfile.TemporaryDirectory(dir=k / "tmp") as pad:
+        clone = Path(pad) / "controle"
+        sp.run(["git", "clone", "-q", archief, clone], check=True)
+        sp.run(["git", "-C", clone, "fsck", "--full", "--no-progress"], check=True)
+        eis(
+            git("-C", str(clone), "rev-parse", "HEAD") == commit
+            and git("-C", str(clone), "branch", "--show-current") == "main",
+            "Verkeerde bronversie in de bundel",
+        )
+        files = git("-C", str(clone), "ls-files").splitlines()
+        eis(len(files) == len(list(inhoud(bron))), "Andere bestandslijst in de bundel")
+        for r in files:
+            eis(sha(clone / r) == sha(bron / r), "Verschillende bron in Git en ZIP")
+        eis(not git("-C", str(clone), "status", "--porcelain"), "Clone niet schoon")
+    print(
+        f"Git-bundel geverifieerd · nieuwe kloon, volledige objectcontrole, {len(files)} bronbestanden bytegelijk",
+        flush=True,
+    )
+
+
+def opleveren(meting):
+    commit = git("rev-parse", "HEAD")
+    eis(
+        git("branch", "--show-current") == "main" and not git("status", "--porcelain"),
+        "Kies de schone lokale hoofdtak",
+    )
+    eis(
+        meting.parent == (logs / "ci").resolve()
+        and re.fullmatch(commit[:12] + r"-[0-9a-f]{8}", meting.name),
+        "Verkeerde meetmap",
+    )
+    data = controleer(meting, commit)
+    mapnaam = root / "dist" / meting.name
+    eis(not mapnaam.exists(), "Deze uitgave is al aanwezig")
+    mapnaam.parent.mkdir(exist_ok=True)
+    lock = ["flock", os.environ["LDS_STACK_LOCK"]]
+    with tempfile.TemporaryDirectory(dir=k / "tmp", prefix="overdracht-") as pad:
+        pakket = Path(pad) / "inhoud"
+        uit = Path(pad) / "resultaat"
+        uit.mkdir()
+        bundle = uit / (naam + ".bundle")
+        images = uit / (naam + "-images.tar.gz")
+        bronzip = uit / (naam + ".zip")
+        groepen_per_stap = {s["naam"]: s for s in data["stappen"]}
+        basis(pakket, commit, groepen_per_stap["bouwen"]["linux"])
+        maak_bundel(bundle, pakket / "bron", commit)
+        aantal = exporteer(images, groepen_per_stap["image"]["images"])
+        sp.run(
+            [
+                "python3",
+                "scripts/afhankelijkheden.py",
+                "--teksten",
+                pakket / "licenties",
+            ],
+            check=True,
+        )
+        bewijs(meting, pakket, data)
+        beschrijving = {
+            "schema": "lds.release/v1",
+            "naam": "Leon Development Studio",
+            "versie": versie,
+            "bereik": "Experimentele lokale uitgave",
+            "commit": commit,
+            "gemaakt": tijd(),
+            "tijdzone": "UTC",
+            "metingen": data["telling"],
+            "bewijs": "bewijs/manifest.json",
+            "bewijs_sha256": sha(pakket / "bewijs/manifest.json"),
+            "opdracht": "bash studio.sh testen --alles",
+            "images": groepen_per_stap["image"]["images"],
+            "linux": groepen_per_stap["bouwen"]["linux"],
+            "oci_objecten": aantal,
+            "archief": images.name,
+            "archief_sha256": sha(images),
+            "bundel": bundle.name,
+            "bundel_sha256": sha(bundle),
+            "broninventaris_sha256": sha(pakket / "bron/release/bron.cdx.json"),
+        }
+        schrijf(pakket / "UITGAVE.json", beschrijving)
+        schrijf_hashes(pakket)
+        sp.run(["gitleaks", "dir", "--no-banner", "--redact", pakket], check=True)
+        maak_zip(pakket, bronzip)
+        testen(bronzip)
+        sp.run(
+            [*lock, "node", "tests/e2e/rapport.mjs", pakket, uit / "Rapport.png"],
+            check=True,
+        )
+        for bestand in ("RAPPORT.html", "UITGAVE.json"):
+            shutil.copyfile(pakket / bestand, uit / bestand)
+        for oud, nieuw in (
+            ("bron/release/bron.cdx.json", "Bron.cdx.json"),
+            ("bewijs/stukken/wizard/wizard.webm", "Wizard.webm"),
+            ("bewijs/stukken/browser/05-werkruimte.png", "Werkruimte.png"),
+            ("bewijs/stukken/browser/07-mobiel.png", "Mobiel.png"),
+        ):
+            shutil.copyfile(pakket / oud, uit / nieuw)
+        schrijf_hashes(uit)
+        sp.run(["unzip", "-tq", bronzip], check=True)
+        eis(
+            commit == git("rev-parse", "HEAD") and not git("status", "--porcelain"),
+            "Bron tijdens oplevering gewijzigd",
+        )
+        shutil.copytree(uit, mapnaam)
+    sp.run(["sha256sum", "--check", "--strict", "SHA256SUMS"], cwd=mapnaam, check=True)
+    print(
+        "Oplevermap met afzonderlijk gecontroleerde bestanden · " + mapnaam.name,
+        flush=True,
+    )
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "meting", type=Path, help="meetmap van de volledige lokale reeks"
+    )
+    args = parser.parse_args()
+    opleveren(args.meting.resolve())

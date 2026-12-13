@@ -1,0 +1,551 @@
+"""Maak één Nederlandstalig overzicht uit de werkelijk gemeten stappen."""
+
+from collections import Counter
+import csv
+from html import escape
+import json
+from pathlib import Path
+import re
+import xml.etree.ElementTree as ET
+
+from controle import alles, sha, schrijf, tests
+
+
+titels = {
+    "I-01": "Installatiewizard",
+    "I-02": "Herstart en upgrade",
+    "I-03": "Toegang en sessie",
+    "G-01": "Repository en uitgave",
+    "G-02": "Bronimport en intrekking",
+    "R-01": "Runner aanmaken",
+    "R-02": "Runner bijwerken en opruimen",
+    "R-03": "Eenmalige koppeling",
+    "A-01": "Native accountaanmelding",
+    "A-02": "Externe subagent",
+    "A-03": "Programmamogelijkheden",
+    "A-04": "Samenwerking tussen programma’s",
+    "A-05": "Uitval en limieten",
+    "A-06": "Delegatie begrenzen",
+    "W-01": "Van opdracht tot uitgave",
+    "W-02": "Herstel zonder dubbele wijziging",
+    "W-03": "Afwijzen en herstellen",
+    "W-04": "Gelijktijdige bronwijziging",
+    "W-05": "Bewijs per eis",
+    "B-01": "Linux en Docker",
+    "B-02": "Browser en preview",
+    "B-03": "Windows",
+    "B-04": "Virtuele opstartproef",
+    "B-05": "Installatie in een testomgeving",
+    "B-06": "Android",
+    "B-07": "Fysieke tv-box",
+    "S-01": "Rechten beheercontainer",
+    "S-02": "Netwerkgrenzen",
+    "S-03": "Gescheiden bevoegdheden",
+    "S-04": "Onvertrouwde bron",
+    "S-05": "Gebonden goedkeuring",
+    "S-06": "Noodstop en herroeping",
+    "S-07": "Audit en toegang",
+    "O-01": "Belasting en signalen",
+    "O-02": "Herstellen op lege opslag",
+    "O-03": "Migratie en terugkeer",
+    "O-04": "Zelfupdate blokkeren",
+    "O-05": "Kosten begrenzen",
+}
+
+uitleg = {
+    "LOKAAL": "Lokaal aangetoond",
+    "DEELS": "Gedeeltelijk getoetst",
+    "BLOCKED": "Geblokkeerd",
+}
+
+groepen = {
+    "windows": "Windows bouwen",
+    "media": "Mediaproef",
+    "android": "Android bouwen",
+    "emulator": "Android bedienen",
+    "catalogus": "Voorbeelden ondertekenen",
+    "opstartbeeld": "Virtueel opstartdoel",
+    "bouwen": "Studio bouwen",
+    "hulpmiddelen": "Ontwikkelomgeving",
+    "statisch": "Bron en contracten",
+    "protocol": "Tekstcontrole",
+    "go": "Integratietests",
+    "invoer": "Bronnen openen",
+    "browser": "Eerste gebruikersroute",
+    "aanroepen": "API en taakrechten",
+    "gebruik": "Normale start",
+    "pakket": "Uitpakken en starten",
+    "schema": "Schemacontrole",
+    "onderdelen": "Afhankelijkheden",
+    "race": "Gelijktijdigheid",
+    "werkvm": "Worker in een VM",
+    "workerwissel": "Worker bijwerken",
+    "functies": "Studio bedienen",
+    "ondertekening": "Handtekeningen",
+    "import": "Import en intrekking",
+    "incident": "Uitval van een worker",
+    "gitstoring": "Uitval van Git",
+    "webimage": "Webapp als image",
+    "chromium": "Chromium",
+    "firefox": "Firefox",
+    "webkit": "WebKit",
+    "image": "Beheer- en workerimages",
+    "software": "Softwarelijsten",
+    "wizard": "Installatiewizard",
+    "afscherming": "Netwerkproeven",
+    "herstel": "Kopie en herstel",
+    "upgrade": "Migratie en terugkeer",
+    "signaal": "Belasting en alarm",
+    "webdienst": "Webapp in Docker",
+    "koppelingen": "CLI-metingen",
+    "cli-browser": "Koppelingen in Studio",
+    "ontwerp": "Lokale ontwerpopdracht",
+    "geheimen": "Geschiedenis en geheimen",
+}
+
+
+def eis(ok, reden):
+    if not ok:
+        raise ValueError(reden)
+
+
+def eisen():
+    rows = []
+    for line in Path("REQUIREMENTS.md").read_text().splitlines():
+        if not re.match(r"^\| [A-Z]-\d\d \|", line):
+            continue
+        code, oordeel, stappen, tekst = map(str.strip, line.strip("|").split("|"))
+        namen = stappen.split(", ") if stappen != "—" else []
+        eis((namen or oordeel == "BLOCKED") and not set(namen) - set(alles), code)
+        eis(oordeel in uitleg and code in titels, code)
+        rows.append(
+            {
+                "id": code,
+                "titel": titels[code],
+                "oordeel": oordeel,
+                "stappen": namen,
+                "waarneming": tekst,
+            }
+        )
+    eis(
+        len(rows) == 38 and len({r["id"] for r in rows}) == 38,
+        "Onvolledige lijst van acceptatiecriteria",
+    )
+    return rows
+
+
+def controleer(meting, commit):
+    data = json.loads((meting / "meting.json").read_bytes())
+    eis(
+        data["schema"] == "lds.controle/v1"
+        and data.get("einde")
+        and not data["gewijzigd"]
+        and data["commit"] == commit,
+        "Vereist een afgesloten meting op de schone eindcommit",
+    )
+    eis(
+        data["keuze"] == alles == [x["naam"] for x in data["stappen"]],
+        "Vereist alle controles in de afgesproken volgorde",
+    )
+    eis(set(groepen) == set(alles), "Onbekende proefgroep")
+    for stap in data["stappen"]:
+        naam = stap["naam"]
+        eis(
+            stap["commando"] == tests[naam][0]
+            and stap["exitcode"] == 0
+            and stap["bestand"] == naam + ".txt",
+            naam,
+        )
+        eis(
+            sha(meting / stap["bestand"]) == stap["sha256"],
+            "Oorspronkelijk log wijkt af voor " + naam,
+        )
+        eis("stukken" in stap, "Geen inventaris bij " + naam)
+        for obj in stap["stukken"]:
+            path = meting / obj["bestand"]
+            eis(
+                path.resolve().parent == meting / "stukken" / naam
+                and not path.is_symlink()
+                and path.stat().st_size == obj["bytes"]
+                and sha(path) == obj["sha256"],
+                "Gewijzigd bewijs voor " + naam,
+            )
+        if "junit_sha256" in stap:
+            xml = meting / (naam + ".xml")
+            eis(sha(xml) == stap["junit_sha256"], "Gewijzigde XML " + naam)
+            root = ET.parse(xml).getroot()
+            eis(
+                root.tag == "testsuites"
+                and int(root.get("tests")) > 0
+                and all(root.get(x) == "0" for x in ("errors", "failures", "skipped")),
+                "Onvolledige browsermeting " + naam,
+            )
+            stap["browsertests"] = int(root.get("tests"))
+        if tests[naam][1]:
+            eis(stap.get("contract"), "Metingen ontbreken voor " + naam)
+    return data
+
+
+def functies(data):
+    gevonden = {}
+    for stap in data["stappen"]:
+        naam = stap["naam"]
+        for code, titel in stap["functies"].items():
+            f = gevonden.setdefault(
+                code, {"id": code, "beschrijving": titel, "stappen": []}
+            )
+            eis(
+                f["beschrijving"] == titel and naam not in f["stappen"],
+                "Tegenstrijdige functiemeting " + code,
+            )
+            f["stappen"].append(naam)
+    gesorteerd = sorted(gevonden.values(), key=lambda entry: int(entry["id"][1:]))
+    verwacht = {f"F{i:02}" for i in range(1, 122)}
+    eis(
+        gevonden.keys() == verwacht,
+        "Onverwachte functienummers " + ", ".join(sorted(gevonden.keys() ^ verwacht)),
+    )
+    return gesorteerd
+
+
+def routes(data):
+    schema = json.loads(Path("packages/contracts/openapi.json").read_bytes())
+    antwoord = {}
+    for pad, info in schema["paths"].items():
+        for methode, o in info.items():
+            if methode not in ("get", "post", "delete", "patch", "put"):
+                continue
+            naam = methode.upper() + " " + pad
+            antwoord[naam] = {
+                "bewerking": naam,
+                "doel": o["summary"],
+                "codes": Counter(),
+                "getoetst": Counter(),
+                "niet_gecontroleerd": Counter(),
+                "stappen": [],
+            }
+    for stap in data["stappen"]:
+        for run in stap.get("contract", []):
+            eis(not run.get("afwijkingen"), "Contractafwijking in " + stap["naam"])
+            for veld, doel in (
+                ("routes", "codes"),
+                ("gevalideerd", "getoetst"),
+                ("niet_gecontroleerd", "niet_gecontroleerd"),
+            ):
+                for key, n in run[veld].items():
+                    bewerking, code = key.rsplit(" ", 1)
+                    eis(bewerking in antwoord and n > 0, "Onverwachte telling " + key)
+                    item = antwoord[bewerking]
+                    item[doel][code] += n
+                    if stap["naam"] not in item["stappen"]:
+                        item["stappen"].append(stap["naam"])
+    ontbreekt = [
+        b for b, v in antwoord.items() if not any(k.startswith("2") for k in v["codes"])
+    ]
+    eis(not ontbreekt, "Geen positieve controle voor " + ", ".join(ontbreekt))
+    return list(antwoord.values())
+
+
+def statistiek(data, rijen, proeven, api):
+    telling = Counter(r["oordeel"] for r in rijen)
+    return {
+        "criteria": len(rijen),
+        **telling,
+        "functies": len(proeven),
+        "api": len(api),
+        "antwoorden": sum(sum(r["codes"].values()) for r in api),
+        "niet_gecontroleerd": sum(sum(r["niet_gecontroleerd"].values()) for r in api),
+        "stappen": len(data["stappen"]),
+        "browsertests": sum(s.get("browsertests", 0) for s in data["stappen"]),
+        "beelden": sum(
+            p["bestand"].endswith(".png") for s in data["stappen"] for p in s["stukken"]
+        ),
+    }
+
+
+def lijst(counter):
+    return " · ".join(f"{key} × {n}" for key, n in sorted(counter.items())) or "—"
+
+
+def maak_tabellen(root, proeven, api):
+    with (root / "API.csv").open("w", encoding="utf-8-sig", newline="") as bestand:
+        w = csv.writer(bestand, delimiter=";")
+        w.writerow(
+            [
+                "Bewerking",
+                "Doel",
+                "Statuscodes",
+                "Controles",
+                "Niet gelezen",
+                "Meetstappen",
+            ]
+        )
+        for r in api:
+            w.writerow(
+                [
+                    r["bewerking"],
+                    r["doel"],
+                    lijst(r["codes"]),
+                    lijst(r["getoetst"]),
+                    lijst(r["niet_gecontroleerd"]),
+                    ", ".join(r["stappen"]),
+                ]
+            )
+    regels = [
+        "# Uitgevoerde functiecontroles",
+        "",
+        "| Nr. | Gecontroleerde handeling | Meetstappen |",
+        "|---|---|---|",
+    ]
+    for f in proeven:
+        regels.append(
+            "| {} | {} | {} |".format(
+                f["id"], f["beschrijving"].replace("|", r"\|"), ", ".join(f["stappen"])
+            )
+        )
+    (root / "FUNCTIES.md").write_text("\n".join(regels) + "\n")
+    schrijf(root / "functies.json", proeven)
+    schrijf(root / "api.json", api)
+
+
+def overzicht(data, samenvatting, rijen):
+    n = samenvatting
+    regels = [
+        "# Leon Development Studio · lokaal testrapport",
+        "",
+        "**Experimentele uitgave 0.1.0 voor Linux x86-64.** De uitgave omvat een eigen webdienst, afzonderlijke workers, PostgreSQL, Forgejo en testprogramma’s. Er is geen vrijgave voor productie.",
+        "",
+        f"Broncommit `{data['commit']}`. Meetreeks in UTC van {data['begin']} tot {data['einde']}. De bron was schoon aan begin en einde. Gebruikte controleprogramma’s staan per stap bij het commando.",
+        "",
+        "## Wat is uitgevoerd",
+        "",
+        f"* {n['functies']} genummerde functiecontroles in {n['stappen']} lokale opdrachten. In de JUnit-bestanden staan {n['browsertests']} Playwright-tests. Afzonderlijke browserprogramma’s en emulatorproeven zijn buiten dat JUnit-aantal gehouden.",
+        f"* Voor elk van de {n['api']} HTTP-bewerkingen in het openbare contract is een reactie met een 2xx-status gemeten. In totaal zijn {n['antwoorden']} antwoorden geregistreerd. De negen taakgereedschappen zijn apart getoetst.",
+        f"* {n['beelden']} genummerde schermbeelden. De videoproef toont de officiële installatiewizard met gesimuleerde middleware. De registratie van de runner gebruikt een echte lokale Forgejo.",
+        f"* Van de {n['criteria']} criteria zijn er {n['LOKAAL']} lokaal aangetoond, {n['DEELS']} gedeeltelijk getoetst en {n['BLOCKED']} geblokkeerd. Eén criterium kan meerdere proeven nodig hebben.",
+        "",
+        "De normale start, de uitgepakte gebruiksversie, het pakket met één worker per rol, de virtuele werkgast en de upgrade zijn apart benaderd. De browser heeft onder meer een eis gekozen uit een testdocument, de webapp bediend, de uitgave beoordeeld en de werkelijke download gecontroleerd. De aanvullende tests voeren ook de gedownloade webapp in een afzonderlijke container uit.",
+        "",
+        "Zie [alle functiecontroles](bewijs/FUNCTIES.md), [de API-telling](bewijs/API.csv), [de bewijsindex](bewijs/manifest.json) en [de omgevingen](bron/COMPATIBILITY.md). De meetstappen in de tabellen verwijzen naar dezelfde namen in de bewijsindex en de logbestanden. Het HTML-rapport kan ook als los bestand worden bekeken.",
+        "",
+        "## Acceptatie per criterium",
+        "",
+        "| ID | Beoordeling | Meetstappen | Bereik |",
+        "|---|---|---|---|",
+    ]
+    for r in rijen:
+        regels.append(
+            f"| {r['id']} | {uitleg[r['oordeel']]} | {', '.join(r['stappen']) or '—'} | {r['waarneming']} |"
+        )
+    regels.extend(
+        [
+            "",
+            "## Bevindingen en herhaling",
+            "",
+            "Bij de ontwikkeling liepen eerdere metingen vast. De onderstaande bevindingen geven aan waarom aanvullende controles zijn opgenomen. De cijfers hierboven komen alleen uit de volledige herhaling op de genoemde commit.",
+            "",
+            "* Na een Git-schrijfactie kon een eerste terugleesverzoek te vroeg komen. De synchronisatie wacht begrensd op de verwachte verwijzing. Een andere versie wordt geweigerd. De onderbrekingsproef stopt het eigen proces tussen Git en databasecommit en controleert één synchronisatie en één uitgave.",
+            "* Er bleek een tijdelijk leesrecht van een eerdere taak te blijven bestaan na annulering. De dienst trekt ook dat recht in. Een extra proef vraagt de oude identiteit na intrekking opnieuw om toegang.",
+            "* Het identificatienummer van een beoordeling ontbrak in het eigen bewijsbestand. Het nummer wordt nu vóór het opslaan toegekend. De test vergelijkt de opgeslagen beoordeling met de versie die bij vrijgave is gebruikt.",
+            "* De eerdere opstartproef met Ctrl+C gaf een fout terug terwijl de testgegevens al waren verwijderd. De gewone start en de uitgepakte uitgave controleren afsluiting, processtatus en verwijdering.",
+            "* Een download verscheen niet altijd als browserrespons. De browser leest dezelfde workeruitnodiging ook rechtstreeks via HTTPS en vergelijkt de bytes. Downloads en afgebroken navigaties worden afzonderlijk geteld.",
+            "* De Android-proef zonder versnelling overschreed de opstarttijd. De herhaling gebruikt een aparte virtuele omgeving met KVM. Bij de UEFI-proef zijn opstarten, grafische uitvoer en toetsbediening afzonderlijk nagelopen.",
+            "* Onregelmatige uitvoer van de lokale tekstprogramma’s werd afgewezen. De tekstproef controleert nu de vorm van het ontwerp en drie afzonderlijke beoordelingen. De proef onderbouwt geen algemene inhoudelijke kwaliteit.",
+            "* De geheimencontrole bekeek de volledige Git-geschiedenis en een afzonderlijke bronexport. Er zijn geen uitzonderingsregels aan de scanconfiguratie toegevoegd. In de eindmeting is geen treffer op een synthetische testwaarde aangetroffen.",
+            "",
+            "## Commando’s, exitcodes en laatste uitvoerregel",
+            "",
+            "De overkoepelende opdracht is `bash studio.sh testen --alles`. De onderstaande opdrachten draaien met de lokale testomgeving uit [TESTEN.md](bron/TESTEN.md). De meetbestanden bevatten tijdstippen, de hash van de oorspronkelijke uitvoer en de controle van de verspreide weergave.",
+            "",
+            "| Meetstap | Opdracht | Exitcode | Laatste niet-lege regel |",
+            "|---|---|---:|---|",
+        ]
+    )
+    for s in data["stappen"]:
+
+        def veld(tekst):
+            return tekst.replace("|", r"\|").replace("\n", " ").replace("`", "′")
+
+        regels.append(
+            f"| [{s['naam']}](bewijs/logs/{s['naam']}.txt) | `{veld(s['commando'])}` | {s['exitcode']} | {veld(s['slotregel'])} |"
+        )
+    regels.extend(
+        [
+            "",
+            "## niet_gecontroleerd",
+            "",
+            f"De automatische contractcontrole heeft {n['niet_gecontroleerd']} reacties zonder volledig uitgelezen inhoud geregistreerd. De kolom *Niet gelezen* van de API-telling laat per bewerking de aantallen zien. Een ontvangen HTTP-status alleen bewijst de inhoud van een bestand niet. De afzonderlijke functionele downloadcontroles staan in het functieoverzicht.",
+            "",
+            "De volledige native Windows-installatie, fysieke apparaten, een afzonderlijke herstelmachine, productiebelasting en werkelijke accountaanmeldingen zijn niet onderzocht. De werkelijke installatie en verwijdering via NAS-middleware en de complete update in die interface zijn onbevestigd. Er zijn geen pullrequests, externe publicaties of externe CI-runs uitgevoerd. De Git-bundel en lokale meting vormen de afgesproken overdracht.",
+            "",
+            "De testrollen en automatische controles geven geen onafhankelijke menselijke risicoacceptatie. Raadpleeg [alle beperkingen](bron/KNOWN_LIMITATIONS.md) en [de acceptatiematrix](bron/REQUIREMENTS.md) voor de precieze afbakening.",
+        ]
+    )
+    return "\n".join(regels) + "\n"
+
+
+def maak_html(root, data, n, rijen, proeven, api):
+    from base64 import b64encode
+    from hashlib import sha256
+    from datetime import datetime, timezone
+
+    template = Path("packaging/rapport")
+    html = (template / "weergave.html").read_text()
+    script = (template / "bediening.js").read_text().replace("\r\n", "\n")
+    stijl = (template / "stijl.css").read_text()
+    menu = {
+        "eisen": "Acceptatie",
+        "functies": "Functies",
+        "beelden": "Schermbeelden",
+        "api": "API",
+        "stappen": "Commando’s",
+    }
+    nav = "".join(f'<button data-kies="{k}">{v}</button>' for k, v in menu.items())
+    vakken = "".join(
+        f'<button data-kies="{k}" data-select="{status}">{titel}<strong>{getal}</strong></button>'
+        for k, status, titel, getal in [
+            ("functies", "", "Functiecontroles", n["functies"]),
+            ("eisen", "LOKAAL", "Lokaal aangetoond", n["LOKAAL"]),
+            ("eisen", "DEELS", "Gedeeltelijk getoetst", n["DEELS"]),
+            ("eisen", "BLOCKED", "Geblokkeerd", n["BLOCKED"]),
+        ]
+    )
+    inhoud = []
+
+    def sectie(naam, beschrijving, regels, klasse="paneel"):
+        inhoud.append(
+            f'<section id="{naam}" aria-label="{menu[naam]}" hidden><p>{escape(beschrijving)}</p><div class="{klasse}">{"".join(regels)}</div></section>'
+        )
+
+    def rij(nr, titel, tekst, subtitel, status=""):
+        pil = f'<span class="pil {status}">{uitleg[status]}</span>' if status else ""
+        return (
+            f'<div class="rij" data-rij data-status="{status}"><span class="nr">{escape(nr)}</span>'
+            f'<div><div class="labelrij"><b>{escape(titel)}</b>{pil}</div>'
+            + (f"<p>{escape(tekst)}</p>" if tekst else "")
+            + f"<small>{escape(subtitel)}</small></div></div>"
+        )
+
+    def meting(r):
+        return (
+            " · ".join(groepen[k] + " (" + k + ")" for k in r["stappen"])
+            or "Geen toegestane praktijkopstelling voor deze proef"
+        )
+
+    sectie(
+        "eisen",
+        f"De {n['criteria']} criteria uit het bouwplan. Een lokale test geldt alleen voor de omschreven omgeving.",
+        [
+            rij(r["id"], r["titel"], r["waarneming"], meting(r), r["oordeel"])
+            for r in rijen
+        ],
+    )
+    sectie(
+        "functies",
+        f"Elke regel verwijst naar een uitgevoerde controle. De Playwright-rapporten bevatten {n['browsertests']} tests. Eén test kan meerdere handelingen bevatten. Er zijn ook afzonderlijke browser-, proces- en emulatorproeven.",
+        [rij(r["id"], r["beschrijving"], "", meting(r)) for r in proeven],
+    )
+    sectie(
+        "api",
+        f"{n['api']} bewerkingen met een positieve respons. Van de {n['antwoorden']} geregistreerde antwoorden zijn {n['niet_gecontroleerd']} lichamen niet volledig gelezen door de contractcontrole. Downloads hebben daarnaast hun eigen bestandscontroles.",
+        [
+            rij(
+                r["bewerking"].split()[0],
+                r["doel"],
+                r["bewerking"].split()[1],
+                "Statuscodes "
+                + lijst(r["codes"])
+                + " · Gecontroleerd "
+                + lijst(r["getoetst"])
+                + " · Niet uitgelezen "
+                + lijst(r["niet_gecontroleerd"]),
+            )
+            for r in api
+        ],
+    )
+    opdrachten = []
+    media = []
+    video = None
+    volgorde = [
+        "browser",
+        "functies",
+        "ondertekening",
+        "workerwissel",
+        "werkvm",
+        "herstel",
+        "wizard",
+        "ontwerp",
+        "import",
+        "webimage",
+        "webdienst",
+        "incident",
+        "gitstoring",
+        "cli-browser",
+        "chromium",
+        "firefox",
+        "webkit",
+        "media",
+        "emulator",
+        "opstartbeeld",
+    ]
+    for s in data["stappen"]:
+        naam = s["naam"]
+        opdrachten.append(
+            f'<details data-rij><summary>{groepen[naam]} · {naam}<span class="pil LOKAAL">Exitcode {s["exitcode"]}</span></summary>'
+            f"<div><p>{escape(s['begin'])} tot {escape(s['einde'])}</p><pre>{escape(s['commando'])}</pre>"
+            f"<p>Laatste regel</p><pre>{escape(s['slotregel'])}</pre>"
+            f"<p>SHA-256 van het oorspronkelijke logbestand</p><code>{s['sha256']}</code></div></details>"
+        )
+        for bestand in s["stukken"]:
+            path = root / "bewijs" / bestand["bestand"]
+            if path.suffix == ".png":
+                content = b64encode(path.read_bytes()).decode()
+                nr, titel = path.stem.split("-", 1)
+                titel = titel.replace("-", " ").capitalize()
+                uitlegbeeld = groepen[naam] + " · " + titel
+                media.append(
+                    (
+                        volgorde.index(naam),
+                        int(nr.lstrip("F")),
+                        f'<button class="beeld" data-rij data-zoek="{naam} {nr}">'
+                        f'<img alt="{escape(uitlegbeeld)}" loading="lazy" src="data:image/png;base64,{content}">'
+                        f"<span>{escape(titel)}</span><small>{groepen[naam]} · {nr}</small></button>",
+                    )
+                )
+            if path.name == "wizard.webm":
+                video = b64encode(path.read_bytes()).decode()
+    sectie(
+        "stappen",
+        f"Alle {n['stappen']} opdrachten draaiden op dezelfde commit. Klap een opdracht open voor de exacte aanroep, de meettijd in UTC en de laatste uitvoerregel.",
+        opdrachten,
+        "opdrachten",
+    )
+    eis(len(media) == n["beelden"] and video, "Ontbrekend beeldmateriaal")
+    sectie(
+        "beelden",
+        "Open een beeld om details te bekijken. Gebruik de pijltjestoetsen om te bladeren en Escape om te sluiten.",
+        [v[2] for v in sorted(media)],
+        "galerij",
+    )
+    film = (
+        '<details class="film"><summary>Bekijk de wizardproef met gesimuleerde middleware</summary>'
+        "<div><p>De video toont het invullen van de officiële interface en stopt bij de lokaal onderschepte aanvraag. De video heeft geen geluid.</p>"
+        f'<video aria-label="Ingevuld formulier in het lokale testlab" controls preload="none" src="data:video/webm;base64,{video}"></video></div></details>'
+    )
+    inhoud[-1] = inhoud[-1].replace(
+        '<div class="galerij">', film + '<div class="galerij">', 1
+    )
+    moment = datetime.fromisoformat(data["einde"]).astimezone(timezone.utc)
+    vervang = {
+        "SCRIPT_HASH": b64encode(sha256(script.encode()).digest()).decode(),
+        "CSS": stijl,
+        "SCRIPT": script,
+        "VAKKEN": vakken,
+        "NAV": nav,
+        "KORT": escape(data["commit"][:12]),
+        "COMMIT": escape(data["commit"]),
+        "DATUM": moment.strftime("%d-%m-%Y %H:%M UTC"),
+        "SECTIES": "".join(inhoud),
+    }
+    html = re.sub("@([A-Z_]+)@", lambda m: vervang[m[1]], html)
+    (root / "RAPPORT.html").write_text(html, encoding="utf-8", newline="\n")
