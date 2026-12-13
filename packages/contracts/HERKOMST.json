@@ -1,0 +1,11 @@
+{
+  "bron": "ai-server-manager",
+  "commit": "e062ef0bb4636ef4f77c0d32876d9c29387500fc",
+  "versie": "1.5",
+  "sha256": {
+    "docs/platform-v2/PLATFORM_CONTRACTEN.md": "4570077db47f1f50a609458eca01ba7b87a316eedf1765e6a0581965cacd0aa4",
+    "docs/platform-v2/CONTRACT_1.5_CONFORMITEIT.md": "57cfbe1029527359aa5acd2743081c656667f36452c0b2d63ea24577f632679a",
+    "docs/platform-v3/contracts-1.5/MANIFEST.json": "4a4ee4ca79b7e4e5e1ac5a3a2c7b75d1b6b166d4ee11f32944bc755c01637319",
+    "design/ontwerptaal/ontwerptaal.css": "a69a46d2ccd2eb499511734529d551946844ea00a9d9996fe2acd6bf76cdf0c8"
+  }
+}

@@ -5101,3 +5101,36 @@ test('Afgewezen code, tweede factor en noodstop', async ({ page: p }) => {
   })
   safe()
 })
+
+test('Koppelingen blijven optioneel op smalle en brede schermen', async ({ page }) => {
+  const safe = await boundary(page)
+  await login(page)
+  await nav(page, 'Integraties')
+  const region = page.getByRole('region', { name: 'Koppelingen' })
+  await expect(region.getByText('Uitgeschakeld')).toHaveCount(3)
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await noOverflow(page)
+      const minimum = await region.locator('button,input').evaluateAll(nodes =>
+        Math.min(...nodes.map(node => {
+          const box = node.getBoundingClientRect()
+          return Math.min(box.width, box.height)
+        })),
+      )
+      expect(minimum).toBeGreaterThanOrEqual(44)
+    }
+  }
+  const proxy = region.getByLabel('Vertrouwd proxyadres')
+  await proxy.fill('onbekend')
+  await proxy.press('Enter')
+  await expect(region.getByRole('status')).toContainText('Controleer')
+  await proxy.clear()
+  await btn(region, 'Leon Gateway opslaan').click()
+  await expect(region.getByRole('status')).toContainText('opgeslagen')
+  await btn(region, 'Nu controleren').click()
+  await expect(region.getByRole('status')).toContainText('Controle afgerond')
+  await makeProject(page, 'Zonder koppelingen')
+  safe()
+})

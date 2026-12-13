@@ -28,22 +28,25 @@ import (
 )
 
 type Service struct {
-	workbench  *workbench
-	WorkerKit  *workerkit.Kit
-	Guard      *capacity.Gauge
-	Programs   map[string]contract.Program
-	hookKey    []byte
-	hookOrigin string
-	Examples   examples.Catalog
-	Imports    upstream.Catalog
-	Trust      ed25519.PublicKey
-	Seal       cipher.AEAD
-	DB         *pgxpool.Pool
-	Git        gitstore.Store
-	Forge      *forge.Client
-	Data       string
-	Now        func() time.Time
-	Lab        bool
+	Wizard       bool
+	Installation string
+	platform     integrations
+	workbench    *workbench
+	WorkerKit    *workerkit.Kit
+	Guard        *capacity.Gauge
+	Programs     map[string]contract.Program
+	hookKey      []byte
+	hookOrigin   string
+	Examples     examples.Catalog
+	Imports      upstream.Catalog
+	Trust        ed25519.PublicKey
+	Seal         cipher.AEAD
+	DB           *pgxpool.Pool
+	Git          gitstore.Store
+	Forge        *forge.Client
+	Data         string
+	Now          func() time.Time
+	Lab          bool
 }
 
 func Open(ctx context.Context, dsn, data string, c *forge.Client, lab bool) (*Service, error) {

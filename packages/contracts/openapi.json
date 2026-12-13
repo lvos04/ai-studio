@@ -1979,6 +1979,12 @@
         "name": "X-LDS-CSRF",
         "type": "apiKey"
       },
+      "hub": {
+        "bearerFormat": "JWT",
+        "description": "Alleen de gekoppelde Hub met een ondertekende dienstmachtiging.",
+        "scheme": "bearer",
+        "type": "http"
+      },
       "sessie": {
         "in": "cookie",
         "name": "__Host-lds",
@@ -2003,6 +2009,167 @@
   },
   "openapi": "3.1.1",
   "paths": {
+    "/connector/v1/discover": {
+      "get": {
+        "operationId": "get_connector_v1_discover",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "hub": []
+          }
+        ],
+        "summary": "Lees de mogelijkheden van Studio",
+        "x-lds-access": "hub"
+      }
+    },
+    "/connector/v1/health": {
+      "get": {
+        "operationId": "get_connector_v1_health",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "hub": []
+          }
+        ],
+        "summary": "Lees de gezondheid van kerndiensten",
+        "x-lds-access": "hub"
+      }
+    },
+    "/connector/v1/hub-link": {
+      "get": {
+        "operationId": "get_connector_v1_hub_link",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "hub": []
+          }
+        ],
+        "summary": "Lees de koppelstatus",
+        "x-lds-access": "hub"
+      }
+    },
+    "/connector/v1/hub-link/unlink": {
+      "post": {
+        "operationId": "post_connector_v1_hub_link_unlink",
+        "parameters": [
+          {
+            "description": "Gebruik per handeling één unieke waarde en bij een herhaling exact dezelfde aanvraag. Voor hulpmiddelen verplicht bij schrijfacties.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "hub": []
+          }
+        ],
+        "summary": "Beëindig het Hub-vertrouwen",
+        "x-lds-access": "hub"
+      }
+    },
     "/healthz": {
       "get": {
         "operationId": "get_healthz",
@@ -2043,6 +2210,91 @@
         },
         "security": [],
         "summary": "Controleer de verbinding met de database",
+        "x-lds-access": "open"
+      }
+    },
+    "/lifecycle/v1/status": {
+      "get": {
+        "operationId": "get_lifecycle_v1_status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [],
+        "summary": "Lees de openbare appstatus",
+        "x-lds-access": "open"
+      }
+    },
+    "/readyz": {
+      "get": {
+        "operationId": "get_readyz",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "last_error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
+                      "type": "object"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "version"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [],
+        "summary": "Controleer database, Git en opslag",
         "x-lds-access": "open"
       }
     },
@@ -3734,6 +3986,102 @@
         "x-lds-access": "owner"
       }
     },
+    "/v1/integrations": {
+      "get": {
+        "operationId": "get_integrations",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Lees lokale koppelingen",
+        "x-lds-access": "owner"
+      },
+      "post": {
+        "operationId": "post_integrations",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "fingerprint": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "action"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Wijzig of controleer een koppeling",
+        "x-lds-access": "owner"
+      }
+    },
     "/v1/issues": {
       "post": {
         "operationId": "post_issues",
@@ -4473,6 +4821,68 @@
           }
         ],
         "summary": "Open of sluit de leesmodus of geef de toegewezen worker een leesopdracht",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/local-ai": {
+      "post": {
+        "operationId": "post_local_ai",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "commit": {
+                    "type": "string"
+                  },
+                  "project": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "project",
+                  "commit",
+                  "text"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Stel een tijdelijke lokale tekstvraag",
         "x-lds-access": "owner"
       }
     },
@@ -6756,6 +7166,9 @@
                   "properties": {
                     "bootstrap": {
                       "type": "boolean"
+                    },
+                    "installation": {
+                      "type": "string"
                     },
                     "user": {
                       "additionalProperties": false,

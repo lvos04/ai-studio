@@ -77,6 +77,23 @@ func (s *Service) Bootstrap(ctx context.Context) error {
 		os.Remove(file)
 		return nil
 	}
+	if s.Wizard {
+		// De browser bewaart de eenmalige code. Alleen de controlewaarde komt uit het formulier.
+		digest := os.Getenv("LDS_ACTIVATION_SHA256")
+		if digest == "" {
+			_, e = tx.Exec(ctx, "DELETE FROM bootstrap WHERE id=1")
+		} else if regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(digest) {
+			_, e = tx.Exec(ctx, `INSERT INTO bootstrap(id,digest,expires_at) VALUES(1,$1,now()+interval '30 minutes')
+              ON CONFLICT(id) DO UPDATE SET digest=excluded.digest,expires_at=excluded.expires_at
+              WHERE bootstrap.digest<>excluded.digest`, digest)
+		} else {
+			return errors.New("ongeldige controlewaarde voor activering")
+		}
+		if e != nil {
+			return e
+		}
+		return tx.Commit(ctx)
+	}
 	var digest string
 	e = tx.QueryRow(ctx, "SELECT digest FROM bootstrap WHERE id=1 AND expires_at>now()").Scan(&digest)
 	if e == nil {
@@ -133,7 +150,12 @@ func (s *Service) createFirst(ctx context.Context, in Login) error {
 		return denied
 	}
 	_, e := s.change(ctx, "eerste-start", once{}, func(m *change) (Result, error) {
-		tag, e := m.tx.Exec(ctx, `DELETE FROM bootstrap WHERE id=1 AND digest=$1 AND expires_at>now() AND NOT EXISTS(SELECT 1 FROM accounts)`, scopeHash("start", strings.TrimSpace(in.Code)))
+		code := strings.TrimSpace(in.Code)
+		digest := scopeHash("start", code)
+		if s.Wizard {
+			digest = scopeHash("start", s.Installation, code)
+		}
+		tag, e := m.tx.Exec(ctx, `DELETE FROM bootstrap WHERE id=1 AND digest=$1 AND expires_at>now() AND NOT EXISTS(SELECT 1 FROM accounts)`, digest)
 		if e != nil {
 			return nil, e
 		}

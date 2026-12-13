@@ -57,6 +57,15 @@ export function Auth({ session, refresh }: { session: Session; refresh: () => Pr
     [error, setError] = useState(''),
     [show, setShow] = useState(false)
   const start = session.bootstrap
+  const [activation, setActivation] = useState('')
+  const [code, setCode] = useState('')
+  async function generate() {
+    const hex = (b: Uint8Array) => Array.from(b, n => n.toString(16).padStart(2, '0')).join('')
+    const value = hex(crypto.getRandomValues(new Uint8Array(32)))
+    const bytes = new TextEncoder().encode(JSON.stringify(['start', session.installation, value]))
+    setActivation(hex(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))))
+    setCode(value)
+  }
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setWorking(true)
@@ -103,6 +112,23 @@ export function Auth({ session, refresh }: { session: Session; refresh: () => Pr
               ? 'Maak het eerste beheerdersaccount met de eenmalige startcode.'
               : 'Meld je aan bij je eigen werkplaats.'}
           </p>
+          {start && session.installation && (
+            <details>
+              <summary>Activeren via TrueNAS Apps</summary>
+              <p>Vergelijk eerst de SHA-256 van het certificaat met het app-log. Maak de code alleen in je eigen browser.</p>
+              <button type="button" onClick={generate}>Nieuwe startcode maken</button>
+              {activation && <>
+                <label>Privéstartcode · bewaar tijdelijk in je wachtwoordkluis
+                  <input readOnly type="password" autoComplete="off" value={code} onFocus={e=>e.target.select()} />
+                </label>
+                <button type="button" onClick={()=>navigator.clipboard.writeText(code)}>Startcode kopiëren</button>
+                <label>Controlewaarde voor LDS_ACTIVATION_SHA256
+                  <input readOnly value={activation} onFocus={e=>e.target.select()} />
+                </label>
+                <p>Bewaar alleen de controlewaarde in Apps → Edit. Open na de herstart de portal en gebruik binnen 30 minuten de privéstartcode.</p>
+              </>}
+            </details>
+          )}
           <form onSubmit={send} className="stack">
             {start && (
               <label>
@@ -114,7 +140,7 @@ export function Auth({ session, refresh }: { session: Session; refresh: () => Pr
                   name="code"
                   placeholder="Eenmalige code"
                 />
-                <small>Je vindt de code in het bestand startcode in de gegevensmap van de studio.</small>
+                <small>{session.installation ? 'Gebruik je privéstartcode na het opslaan van de controlewaarde.' : 'Je vindt de code in het bestand startcode in de gegevensmap van de studio.'}</small>
               </label>
             )}
             <label>

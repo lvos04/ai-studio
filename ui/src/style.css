@@ -3645,3 +3645,76 @@ dialog:has(.proposal) {
   .installation details dl{grid-template-columns:minmax(0,1fr);gap:3px;padding:10px}
   .installation details dt:not(:first-child){margin-top:7px}
 }
+
+/* Peil 1.1.1, kleuren van de integratiekaarten volgen het systeemthema. */
+.peilSettings {
+  --surface: #fff;
+  --text: #0b0f14;
+  --hint: #353e4a;
+  --stroke: #5b6575;
+  --action: #123da3;
+  --on-action: #fff;
+  --good: #0f6b33;
+  --attention: #8f4b00;
+  margin-block: 20px;
+  padding: clamp(14px, 2vw, 24px);
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+@media (prefers-color-scheme: dark) {
+  .peilSettings {
+    --surface: #10141a;
+    --text: #f2f5f8;
+    --hint: #c2cad5;
+    --stroke: #8e99a8;
+    --action: #8db6ff;
+    --on-action: #06101f;
+    --good: #6fd394;
+    --attention: #f7c26a;
+  }
+}
+.peilGrid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+.peilSettings .pair { flex-wrap: wrap; gap: 10px }
+.peilSettings form {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-top: 1px solid var(--stroke);
+  padding-top: 18px;
+}
+.peilSettings h3, .peilSettings summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 650;
+}
+.peilSettings summary { cursor: pointer; min-height: 44px }
+.peilSettings summary::before { content: '+' }
+.peilSettings[open] summary::before { content: '−' }
+.peilSettings :is(label, h2, h3, output) { color: var(--text) }
+.peilSettings output { white-space: pre-wrap }
+.peilSettings p { color: var(--hint); line-height: 1.55 }
+.peilSettings > p { margin-block: 12px }
+.peilSettings .reading { color: var(--attention); font-weight: 600 }
+.peilSettings .reading[data-ok=true] { color: var(--good) }
+.peilSettings :is(input, textarea, button) {
+  min-height: 44px;
+  min-width: 44px;
+  white-space: normal;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--stroke);
+}
+.peilSettings :is(input,textarea)::placeholder { color: var(--hint) }
+.peilSettings button { background: var(--action); color: var(--on-action); border: none }
+.peilSettings button:hover { filter: brightness(1.1) }
+.peilSettings :focus-visible { outline: 3px solid var(--action); outline-offset: 3px }

@@ -1,3 +1,4 @@
+import { PlatformSettings } from './integrations'
 import { UsagePanel } from './usage'
 import { CapacityPanel } from './capacity'
 import { RuntimeChecks } from './runtimes'
@@ -1255,6 +1256,7 @@ export function Integrations({ w }: Props) {
           </button>
         }
       />
+      {w.owner && <PlatformSettings />}
       <div className="grid">
         {records.map(([name, state, desc]) => (
           <Panel key={name} className="profile">

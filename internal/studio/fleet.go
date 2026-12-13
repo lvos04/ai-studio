@@ -295,6 +295,14 @@ func (m *change) releaseLease(j *Job) {
 }
 func (m *change) Emergency(stop bool) (Result, error) {
 	if stop {
+		if m.service != nil {
+			p := &m.service.platform
+			p.mu.Lock()
+			if p.active != nil {
+				p.active()
+			}
+			p.mu.Unlock()
+		}
 		m.Stopped = true
 		for _, j := range m.Jobs {
 			if !j.Terminal() {

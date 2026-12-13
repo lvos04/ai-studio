@@ -1,6 +1,7 @@
 package vault
 
 import (
+	"archive/tar"
 	"bytes"
 	"crypto/rand"
 	"os"
@@ -62,5 +63,25 @@ func TestHerstel(t *testing.T) {
 	}
 	if e := Backup(data, &buf, key); e == nil {
 		t.Fatal("acceptatie actieve database")
+	}
+}
+
+func TestWizardeigenaars(t *testing.T) {
+	h := &tar.Header{Name: "pgpass", Uid: 568, Gid: 568, Typeflag: tar.TypeReg, Mode: 0600}
+	if !allowedEntry(h, true) || allowedEntry(h, false) {
+		t.Fatal("databasebestand niet profielgebonden")
+	}
+	h.Mode = 0644
+	if allowedEntry(h, true) {
+		t.Fatal("te ruim bestand")
+	}
+	h.Name = "studio/secrets/hub-link.json"
+	if allowedEntry(h, true) || allowedEntry(h, false) {
+		t.Fatal("oud vertrouwen in herstel")
+	}
+	h.Name = "studio/db.url"
+	h.Uid = 16321
+	if allowedEntry(h, true) {
+		t.Fatal("oude eigenaar aanvaard")
 	}
 }

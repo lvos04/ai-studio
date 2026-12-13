@@ -3,6 +3,9 @@
 # Verklein die set vóór tini en alle dienstprocessen. Het startscript controleert het resultaat.
 set -euo pipefail
 export PATH=/usr/bin:/bin
+if [[ $$ == 1 && $EUID == 568 && $(id -g) == 568 && $# == 0 ]]; then
+  exec /bin/setpriv --no-new-privs -- /sbin/tini -- /usr/local/lib/lds/starten.sh
+fi
 [[ $$ == 1 && $EUID == 0 && $# == 0 ]] || {
   echo "Gebruik de standaardstart van dit image, zonder host-PID of extra argumenten." >&2
   exit 78

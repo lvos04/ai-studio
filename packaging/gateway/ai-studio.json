@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "name": "ai-studio",
+  "upstream": "https://studio-intern.invalid:8443",
+  "kind": "admin",
+  "access_mode": "local_only",
+  "hostname": "studio.invalid"
+}

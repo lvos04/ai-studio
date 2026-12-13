@@ -1,5 +1,7 @@
 # Beveiliging en incidenten
 
+Bij de [nieuwe installatie](CUSTOM_APP.md) delen de drie kerndiensten UID en GID 568. Dit beperkt hun onderlinge bestandsisolatie. Koppel alleen een private dataset aan dit profiel. De webinterface gebruikt een eenmalige, certificaatgebonden startcode. [Integraties](docs/INTEGRATIES.md) blijven optioneel en krijgen geen projectrechten.
+
 **Vrijgavegrens** is een persoonlijk, afgeschermd testlab met synthetische gegevens. Er is geen onafhankelijke productiebeoordeling van deze versie. Maak de beheerpoort niet publiek bereikbaar. Verbind de proef niet met eigen productieaccounts, apparaten, opslag of mediabibliotheken.
 
 ## Wie mag wat doen

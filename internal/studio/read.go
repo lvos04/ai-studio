@@ -52,6 +52,13 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 		writeJSON(w, 200, data)
 		return nil
 	}
+	if path == "integrations" {
+		if !u.Owner() {
+			return denied
+		}
+		writeJSON(w, 200, a.integrationStatus())
+		return nil
+	}
 	if path == "health" {
 		if !u.Owner() {
 			return denied

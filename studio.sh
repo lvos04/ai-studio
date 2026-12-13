@@ -54,6 +54,9 @@ case ${1:-hulp} in
         shift
         exec python3 scripts/controle.py "$@"
         ;;
+    wizard-image)
+        exec flock "$LDS_STACK_LOCK" bash packaging/truenas/maak-image.sh wizard
+        ;;
     image)
         exec flock "$LDS_STACK_LOCK" bash packaging/truenas/maak-image.sh
         ;;
@@ -66,6 +69,7 @@ bash studio.sh proberen      Alleen het tijdelijke lab starten met drie gekoppel
 bash studio.sh bewaren       Testsessies bewaren in de eigen werkplaats met vaste lokale poorten
 bash studio.sh browser       De volledige eerste gebruikersroute in Chromium doorlopen
 bash studio.sh testen        Lokale controles met bewijs. Zie ook testen --help
+bash studio.sh wizard-image  Eén beheerimage met UID/GID 568 voor de nieuwe wizard
 bash studio.sh image         Drie lokale images bouwen met de eigen tag uit LDS_IMAGE
 GEBRUIK
         ;;

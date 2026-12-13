@@ -1,6 +1,6 @@
 export type Actor = { id: string; name: string; role: string; project: string }
 export type User = Actor & { csrf: string; mfa: boolean }
-export type Session = { user?: User; bootstrap: boolean; version: string }
+export type Session = { installation?: string; user?: User; bootstrap: boolean; version: string }
 export type Entry = { id: string; project: string; created: string }
 export type Field = { label: string; kind: string }
 export type Starter = {

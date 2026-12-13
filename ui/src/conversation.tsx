@@ -1,3 +1,4 @@
+import { LocalHelp } from './integrations'
 import { useEffect, useState, useRef, type FormEvent } from 'react'
 import { ArrowUp, Download, MessagesSquare, Paperclip, Search, X, BookOpen } from 'lucide-react'
 import { api, href, fmt, short, type Project, type Work, type Program, programName } from './model'
@@ -130,6 +131,7 @@ export function Conversation({ p, w }: { p: Project; w: Work }) {
   return (
     <div className="conversation">
       <div className="stack large">
+        {w.owner && <LocalHelp key={p.id+p.sha} project={p}/>}
         {w.owner && (
           <form className="panel chatForm" onSubmit={submit}>
             <div className="pair">

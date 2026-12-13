@@ -1,4 +1,21 @@
-# Studio installeren via Custom App
+# Studio installeren op TrueNAS
+
+**Nieuw profiel voor V2/V3** · Gebruik de [volledige Custom App-handleiding](CUSTOM_APP.md). Het formulier gebruikt Custom User 568:568, een eigen Apps-dataset op `/appdata`, HTTPS en een eerste aanmelding via de browser. Bewaar bestaande installaties met `/data` afzonderlijk.
+
+### Voor de bouwer
+
+Maak op de afgeschermde bouwmachine met de vastgelegde gereedschappen alleen het nieuwe beheerimage. De beheerder die het formulier invult heeft hiervoor geen terminal nodig.
+
+```bash
+bash studio.sh voorbereiden
+LDS_IMAGE=ai-studio:v3-test bash studio.sh wizard-image
+```
+
+De laatste inspectieregel moet eindigen op `568:568`. Het standaarddoel van de Dockerfile heet `wizard`. De oude opdracht `image` kiest expliciet het eerdere doel `beheer` en bouwt ook de twee losse uitvoerders.
+
+## Bestaand profiel voor het oorspronkelijke VM-lab
+
+De volgende historische metingen en bouwinstructies gelden voor het gescheiden profiel met `/data`. De uitkomsten zijn niet overdraagbaar op 568.
 
 **Doelomgeving voor de proef** is TrueNAS SCALE 25.10.8 met `stable/ix-app` 1.4.11 op x86-64. De webinterface uit de officiële distributie is lokaal doorlopen met Playwright. De aanvraag aan `app.create` is opgevangen in een simulator. Het catalogussjabloon is met de aanvraag gerenderd. Het resulterende containerprofiel is apart gestart en herstart op een lokale Docker-testmachine.
 
@@ -25,44 +42,11 @@ De aanvullende proef [met het lokale register](tests/integratie/register.py) geb
 
 ## 2. Het formulier
 
-Open **Apps → Discover Apps → Custom App**. De [beschrijving van het formulier](https://www.truenas.com/docs/scale/apps/installcustomappscreens/) en de [versie van het sjabloon](https://github.com/truenas/apps/tree/ca83c6a5a95b0825d1431d02cde121bfaedeb645/trains/stable/ix-app/1.4.11) horen bij de gekozen route. Controleer bij een andere versie de velden opnieuw. De kolom hieronder geeft de lokaal ingevulde waarden. Vervang de twee aangewezen voorbeeldnamen en de digest.
-
-| Veld | Invullen of controleren |
-|---|---|
-| Application Name | `leon-studio` |
-| Repository | `register.invalid:5443/ontwikkeling/leon-studio` vervangen door de eigen proefrepository |
-| Tag | `0.1.0@sha256:<64 hextekens>` met de werkelijke registerdigest |
-| Pull Policy | Alleen ophalen als het image ontbreekt, waarde `missing` |
-| Hostname, Entrypoint, Command | Leeg laten |
-| Timezone | `Europe/Amsterdam` |
-| Add Environment Variables | Name `LDS_ORIGIN`, Value `https://studio.invalid:8443`. Vervang de hostnaam door de TLS-naam van het lab. Geen slash achteraan. |
-| Restart Policy | `Unless Stopped` |
-| Disable Builtin Healthcheck, TTY en STDIN | Alle drie uit |
-| Devices, Privileged, Capabilities | Geen apparaat, geen extra bevoegdheden, privileged uit |
-| Run As Custom User | Uit. De init wisselt zelf van identiteit. |
-| Host Network | Uit |
-| Add Ports | `Published`, Host Port `8443`, Container Port `8443`, Protocol `TCP`. Host IPs bleef in de offline proef leeg. |
-| Networks, DNS en Labels | Geen extra waarden |
-| Portal Configuration → Add | Name `Web UI`, Protocol `HTTPS`, Use Node IP uit, Host dezelfde TLS-hostnaam, Port `8443`, Path `/` |
-| Add Storage | Type `ixVolume`, Read Only uit, Mount Path `/data`, Dataset Name `studio`, ACL uit |
-| Enable Resource Limits | Aan, CPUs `2`, Memory (in MB) `4096` |
-| GPU | Geen toewijzing |
-
-Kies een vrije hostpoort en een eigen DNS-naam vóór de eerste start. Wijzig bij een andere hostpoort ook de URL in `LDS_ORIGIN` en de portalpoort. Houd de containerpoort op 8443. Beperk bereikbaarheid van de beheerpoort vooraf tot het testsegment. Een leeg hostadresveld garandeert geen netwerkgrens. Publiceer PostgreSQL, Forgejo, de webhook en hostbeheer nergens. Er is geen afzonderlijke Git-SSH-poort. Het gecontroleerde sjabloon zet het beheerde ixVolume intern om in een padkoppeling. Kies zelf geen hostpad.
-
-Kies **Install** alleen in een gemachtigde testomgeving. De formulierproef stopt bij de aanvraag. In de VM haalt de middleware het image zelf op en publiceert de poort in het afgeschermde testnet. Wacht daar op **Running** en controleer de portal.
-
-De interface kan waarschuwen dat de beveiligingsoptie `no-new-privileges` ontbreekt. Het formulier stelt dit niet voor de hele container in. Studio beperkt de eigen processen bij het starten. In de container toonde de controle `NoNewPrivs: 1` voor PID 1 en de drie diensten. Dat resultaat dekt geen apart geopende consoleprocessen of losse gezondheidscontrole. Beperk ook de beheerrechten in het lab.
+Volg voor een nieuwe installatie de [velden voor Custom App](CUSTOM_APP.md). Gebruik alleen de beheerlaag. Laat de drie workerrollen buiten de app. De oude VM-proef gebruikte een ixVolume op `/data`, zonder Custom User. Het image ondersteunt dit oude startpad afzonderlijk. Geef een bestaand ixVolume nooit een nieuwe identiteit via Edit.
 
 ## 3. Eerste start
 
-1. Controleer de healthcheck in **Apps → Installed**. Init controleert de procesrechten, het opslagpad, de databaseversie en de beschikbare ruimte. PostgreSQL draait als `postgres`, Forgejo als `smid` en de beheerlaag als `studio`. Het startproces heeft beperkte rechten voor mappen, identiteiten en afsluiting. De drie diensten hebben geen effectieve Linux-capabilities.
-2. Open via de [containerknop Shell](https://www.truenas.com/docs/scale/25.10/scaleuireference/apps/) uitsluitend de console **in de app**. Kies bij voorkeur de identiteit `studio` als het scherm dat toelaat. Gebruik geen hostterminal. Zorg dat niemand meekijkt of de sessie opneemt.
-3. Voer `lds-studio vingerafdruk` uit. Vergelijk de getoonde SHA-256 met het openbare certificaat in de browser. Controleer ook hostnaam en einddatum. Stop bij verschil. Het lokaal aangemaakte certificaat geldt drie maanden. Plan vervanging vóór de vervaldatum.
-4. Lees in dezelfde afgeschermde containerconsole de initiële code met `cat /data/studio/startcode`. Zet hem nooit in een ticket, opdracht, logboek of screenshot. Open de portal en kies een beheerlogin van 3 tot 40 tekens die begint met een kleine letter. Toegestaan zijn kleine letters, cijfers, punt, liggend streepje en lage streep. Gebruik een unieke wachtzin van minstens 14 tekens.
-5. Activeer binnen 30 minuten. Na activatie verdwijnt het codebestand. Bij verlopen van een ongebruikte code geeft een herstart zonder bestaand eigenaarsaccount een nieuwe code. Dezelfde route kan een bestaande eigenaar niet vervangen.
-6. Ga onder **Instellingen** de versie, opslag, synchronisatie en capaciteit na. **Runners → Worker koppelen** levert het afzonderlijke [workerpakket](RUNNERS.md). Voor een project zijn ten minste de rollen maker, bouw en audit nodig. De installatiewizard maakt geen VM aan.
-7. Maak één proefproject en vergelijk na een gecontroleerde herstart de projectversie, opdracht en sessie. Test daarna [bewaren en herstellen](BACKUP_RESTORE.md) op een apart leeg volume. Zet de installatie bij een onbewezen herstelpad niet in voor belangrijk werk.
+Controleer het publieke certificaat, maak in de browser een privéstartcode en sla uitsluitend de controlewaarde in **Apps → Edit** op. De [activeringsstappen](CUSTOM_APP.md#3-eerste-eigenaar-zonder-console) gelden voor het profiel met 568. De SHA-256 van het publieke certificaat verschijnt in het app-log. De controles staan op `/healthz`, `/readyz` en `/lifecycle/v1/status`.
 
 ## 4. Optionele beheerdersbestanden
 

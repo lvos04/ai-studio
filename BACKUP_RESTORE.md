@@ -1,5 +1,7 @@
 # Bewaren, herstellen en terugkeren na een update
 
+Voor het [wizardprofiel](CUSTOM_APP.md) gebruikt de kluis onder 568:568 de map `/appdata/lds`, inclusief het afgeschermde databasebestand. Het doel moet een lege dataset zijn. De nieuwe koppelingen in `/appdata/secrets` blijven buiten het archief. Het hulpprogramma weigert een omzetting van het oude profiel naar 568. De opdrachten hieronder gelden alleen voor het oude profiel.
+
 **Kies eerst het juiste scenario.** Een gewone herstart gebruikt hetzelfde gegevensvolume en behoudt de sessies. Een herstel uit de kluis begint met uitgeschakelde planning, ingetrokken sessies en oude workeridentiteiten die niet meer geldig zijn. Een terugkeer naar een oude softwareversie gebruikt de kopie van vóór de migratie.
 
 De onderstaande commando’s gelden alleen voor de lokale Docker-testopstelling. Het wegwerplab van `studio.sh starten` heeft geen blijvend volume. De standaardwizard is beproefd met een gesimuleerde opslagaanvraag. Herstel van een echt ixVolume via de TrueNAS-interface is een open validatie. Verbind dit hulpprogramma nooit met de beheeromgeving van een NAS.

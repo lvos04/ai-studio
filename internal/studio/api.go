@@ -97,8 +97,20 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, Result{"status": "ok", "version": contract.Version})
 		return
 	}
+	if r.Method == "GET" && (r.URL.Path == "/readyz" || r.URL.Path == "/lifecycle/v1/status") {
+		a.lifecycle(w, r)
+		return
+	}
+	if !a.forwarded(r) {
+		fail(w, denied)
+		return
+	}
 	if a.Origin != "" && "https://"+r.Host != a.Origin {
 		fail(w, denied)
+		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/connector/v1/") {
+		a.connector(w, r)
 		return
 	}
 	if !strings.HasPrefix(r.URL.Path, "/v1/") {
@@ -166,6 +178,9 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		u, e := a.auth(r)
 		res := Result{"bootstrap": !exists, "version": contract.Version}
+		if a.Wizard && !exists {
+			res["installation"] = a.Installation
+		}
 		if e == nil {
 			res["user"] = u
 		}
@@ -342,6 +357,17 @@ func (a *API) post(w http.ResponseWriter, r *http.Request, path, peer string, b 
 			return nil, 0, invalid("Herhaalsleutel vereist")
 		}
 	}
+	if path == "integrations" || path == "local-ai" {
+		if !a.rate("integrations:"+u.ID, 12) {
+			return nil, 0, &Fault{429, "Wacht een minuut voor een nieuwe poging"}
+		}
+		if path == "local-ai" {
+			out, err := a.question(r, u, b)
+			return out, 200, err
+		}
+		out, err := a.configure(r, b)
+		return out, 200, err
+	}
 	if bits := strings.Split(path, "/"); len(bits) == 3 && bits[0] == "workers" && bits[2] == "replace-local" {
 		var v struct{ Confirm string }
 		if err := strict(b, &v); err != nil {
@@ -382,7 +408,7 @@ func RequiresKey(path string) bool {
 		return true
 	}
 	switch path {
-	case "runtime-checks", "projects/import", "goals", "builds", "runners/provision", "reviews", "issues", "releases", "deployments/request", "deployments":
+	case "connector/v1/hub-link/unlink", "runtime-checks", "projects/import", "goals", "builds", "runners/provision", "reviews", "issues", "releases", "deployments/request", "deployments":
 		return true
 	}
 	return false

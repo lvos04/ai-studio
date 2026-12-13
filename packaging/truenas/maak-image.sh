@@ -21,15 +21,20 @@ for item in studio kluis; do
   if [[ $item == studio && ${LDS_VOORBEELDEN:-0} == 1 ]]; then tags=(-tags voorbeelden); fi
   CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=readonly -p 2 -trimpath "${tags[@]}" -ldflags="-s -w" -o "$ctx/lds-$item" "./cmd/$item"
 done
-CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=readonly -p 2 -tags acties -trimpath -ldflags="-s -w" -o "$ctx/lds-proefworker" ./cmd/worker
-python3 scripts/haal-gereedschap.py forgejo-runner
-printf '%s  %s\n' '6c0811d438454fa1bad41a4e354fd564a28e7764dba37f4a67ea820f99d6d14f' "$KETEN/bin/forgejo-runner" | sha256sum -c
-cp "$KETEN/bin/forgejo-runner" "$ctx/forgejo-runner"
 cp "$KETEN/bin/forgejo" "$ctx/forgejo"
 python3 scripts/haal-gereedschap.py postgres-bron
 cp "$KETEN/downloads/postgresql-18.7.tar.bz2" "$ctx/"
 cp packaging/truenas/{Dockerfile,Worker.Dockerfile,Proef.Dockerfile,beperk.sh,controle.sh,starten.sh} "$ctx/"
-docker build --build-arg REVISION="$sha" -t "$LDS_IMAGE" "$ctx"
+if [[ ${1:-} == wizard ]]; then
+  docker build --target wizard --build-arg REVISION="$sha" -t "$LDS_IMAGE" "$ctx"
+  docker image inspect "$LDS_IMAGE" --format '{{.Id}} {{.Config.User}}'
+  exit 0
+fi
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=readonly -p 2 -tags acties -trimpath -ldflags="-s -w" -o "$ctx/lds-proefworker" ./cmd/worker
+python3 scripts/haal-gereedschap.py forgejo-runner
+printf '%s  %s\n' '6c0811d438454fa1bad41a4e354fd564a28e7764dba37f4a67ea820f99d6d14f' "$KETEN/bin/forgejo-runner" | sha256sum -c
+cp "$KETEN/bin/forgejo-runner" "$ctx/forgejo-runner"
+docker build --target beheer --build-arg REVISION="$sha" -t "$LDS_IMAGE" "$ctx"
 docker build --build-arg REVISION="$sha" -t "$LDS_IMAGE-worker" -f "$ctx/Worker.Dockerfile" "$ctx"
 docker build --build-arg REVISION="$sha" -t "$LDS_IMAGE-proef" -f "$ctx/Proef.Dockerfile" "$ctx"
 docker image inspect "$LDS_IMAGE" "$LDS_IMAGE-worker" "$LDS_IMAGE-proef" --format '{{.Id}}'

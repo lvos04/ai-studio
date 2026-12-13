@@ -184,6 +184,8 @@ func (c catalog) body(r route) M {
 func (c catalog) reply(r route) M {
 	if r.body == nil {
 		switch r.path {
+		case "readyz":
+			return object(M{"status": text(), "version": text(), "last_error": object(M{"code": text()}, "code")}, "status version")
 		case "healthz":
 			return object(M{"status": text(), "version": text()}, "status version")
 		case "accounts":
@@ -206,7 +208,7 @@ func (c catalog) reply(r route) M {
 			user := c.properties(reflect.TypeOf(studio.Actor{}))
 			user["csrf"] = text()
 			user["mfa"] = yes()
-			return object(M{"bootstrap": yes(), "version": text(), "user": object(user, "id name role project csrf mfa")}, "bootstrap version")
+			return object(M{"installation": text(), "bootstrap": yes(), "version": text(), "user": object(user, "id name role project csrf mfa")}, "bootstrap version")
 		case "projects/{id}/messages":
 			return object(M{"items": array(c.typ(reflect.TypeOf(studio.Answer{}))), "before": number()}, "items before")
 		}

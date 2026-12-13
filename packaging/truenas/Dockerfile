@@ -22,7 +22,7 @@ RUN --mount=type=tmpfs,target=/sleutel --network=none set -eu; \
       --info arch:x86_64 --info license:PostgreSQL --info description:'Database voor de lokale proef' --output /bouw/database.apk; \
     apk --keys-dir /bouw/vertrouwd verify /bouw/database.apk
 
-FROM docker.io/library/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+FROM docker.io/library/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS beheer
 ARG REVISION
 LABEL org.opencontainers.image.title="Leon Development Studio" \
       org.opencontainers.image.version="0.1.0" \
@@ -36,6 +36,8 @@ RUN --network=none --mount=type=bind,from=databank,source=/bouw,target=/bouw \
     bestanden="$(find /usr /bin /sbin -group ping -print)"; test -z "$bestanden"; \
     delgroup ping; addgroup -S -g 16324 ping; \
     addgroup -S -g 999 postgres; adduser -S -D -H -u 999 -G postgres -h /data/db -s /sbin/nologin postgres; \
+    addgroup -S -g 568 apps; adduser -S -D -H -u 568 -G apps -h /appdata/lds/studio -s /sbin/nologin apps; \
+    install -d -m 0700 -o apps -g apps /appdata; \
     addgroup -S -g 16321 studio; adduser -S -D -H -u 16321 -G studio -h /data/studio -s /sbin/nologin studio; \
     addgroup -S -g 16322 smid; adduser -S -D -H -u 16322 -G smid -h /data/smid -s /sbin/nologin smid; \
     install -d -m 0750 -o postgres -g postgres /var/run/postgresql; \
@@ -52,3 +54,9 @@ STOPSIGNAL SIGTERM
 HEALTHCHECK --interval=30s --timeout=8s --start-period=75s --retries=3 CMD ["/usr/local/lib/lds/controle.sh"]
 ENTRYPOINT ["/usr/local/lib/lds/beperk.sh"]
 CMD []
+
+# Het standaarddoel voor nieuwe installaties. Het oude /data-profiel wordt
+# door het oorspronkelijke bouwcommando expliciet als doel gekozen.
+FROM beheer AS wizard
+ENV LDS_DATA=/appdata/lds/studio
+USER 568:568

@@ -1,5 +1,7 @@
 # Leon Development Studio
 
+**TrueNAS V2/V3** · Start met het [Custom App-formulier](CUSTOM_APP.md). Onder [Integraties](docs/INTEGRATIES.md) beheer je de optionele Hub, Leon Gateway, lokale teksthulp en hardwareadapter. Bekijk het [lokale bewijs en de open grenzen](docs/VALIDATIE.md).
+
 **0.1.0 · Experimentele lokale uitgave voor Linux x86-64**
 
 In Studio maak je een webproject, geef je een opdracht, volg je het werk op een taakbord en open je een werkende preview. De uitgave vermeldt de Git-versie, de eisen, de uitgevoerde controles en de SHA-256 van het downloadbare pakket. Je kunt op een telefoon beoordelen en op een desktop verder werken.

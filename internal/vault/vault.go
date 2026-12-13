@@ -133,14 +133,36 @@ func safe(name string) bool {
 	if root != "studio" && root != "smid" && root != "db" && name != ".geconfigureerd" {
 		return false
 	}
-	for _, prefix := range []string{"studio/tmp", "smid/tmp", "db/postmaster.pid", "studio/startcode", "studio/nieuw-herstel"} {
+	// Een teruggezette database mag geen oud Hub-vertrouwen activeren.
+	for _, prefix := range []string{"studio/secrets", "studio/tmp", "smid/tmp", "db/postmaster.pid", "studio/startcode", "studio/nieuw-herstel"} {
 		if name == prefix || strings.HasPrefix(name, prefix+"/") {
 			return false
 		}
 	}
 	return true
 }
+
+// Houd de twee volumetypen gescheiden. Het wizardprofiel mag uitsluitend
+// bestanden van zijn eigen gebruiker herstellen. Geen impliciete omzetting.
+func allowedEntry(h *tar.Header, wizard bool) bool {
+	if wizard {
+		if h.Uid != 568 || h.Gid != 568 {
+			return false
+		}
+		if h.Name == "pgpass" {
+			return h.Typeflag == tar.TypeReg && h.Mode == 0600
+		}
+	}
+	return safe(h.Name)
+}
+
 func Cold(data string) error {
+	if os.Geteuid() == 568 {
+		info, err := os.Lstat(filepath.Join(data, "pgpass"))
+		if err != nil || !info.Mode().IsRegular() || info.Mode().Perm() != 0600 || info.Size() == 0 {
+			return errors.New("afgeschermd databasebestand ontbreekt")
+		}
+	}
 	for _, file := range []string{"db/PG_VERSION", ".geconfigureerd", "smid/app.ini", "studio/db.url"} {
 		fi, e := os.Lstat(filepath.Join(data, file))
 		if e != nil || !fi.Mode().IsRegular() {
@@ -180,7 +202,7 @@ func Backup(data string, dest io.Writer, key []byte) error {
 			return nil
 		}
 		name = filepath.ToSlash(name)
-		if !safe(name) {
+		if !safe(name) && !(name == "pgpass" && os.Geteuid() == 568) {
 			if d.IsDir() {
 				return filepath.SkipDir
 			}
@@ -203,6 +225,9 @@ func Backup(data string, dest io.Writer, key []byte) error {
 			return e
 		}
 		h.Name = name
+		if !allowedEntry(h, os.Geteuid() == 568) {
+			return invalid
+		}
 		h.Uname = ""
 		h.Gname = ""
 		if e = tw.WriteHeader(h); e != nil {
@@ -274,7 +299,7 @@ func Restore(data string, src io.Reader, key []byte, maxBytes int64) error {
 			return invalid
 		}
 		count++
-		if !safe(h.Name) || h.Size < 0 || h.Size > maxBytes-total || count > 300000 || h.Mode&07000 != 0 {
+		if !allowedEntry(h, os.Geteuid() == 568) || h.Size < 0 || h.Size > maxBytes-total || count > 300000 || h.Mode&07000 != 0 {
 			return invalid
 		}
 		total += h.Size
@@ -330,7 +355,11 @@ func Restore(data string, src io.Reader, key []byte, maxBytes int64) error {
 		}
 	}
 	// De markering van een volledige installatie wordt als laatste gepubliceerd.
-	for _, name := range []string{"db", "smid", "studio", ".geconfigureerd"} {
+	names := []string{"db", "smid", "studio"}
+	if os.Geteuid() == 568 {
+		names = append(names, "pgpass")
+	}
+	for _, name := range append(names, ".geconfigureerd") {
 		if err = os.Rename(filepath.Join(staging, name), filepath.Join(data, name)); err != nil {
 			return fmt.Errorf("herstel niet volledig, houd de dienst gestopt: %w", err)
 		}

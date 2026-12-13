@@ -45,6 +45,8 @@ func security(r route) []M {
 	switch r.access {
 	case "open", "pair":
 		return []M{}
+	case "hub":
+		return []M{{"hub": []string{}}}
 	case "worker", "ci":
 		return []M{{"worker": []string{}}}
 	case "grant":
@@ -96,8 +98,8 @@ func documents() map[string]any {
 	c := catalog{"Fout": object(M{"error": text()}, "error")}
 	for _, r := range routes {
 		path := "/v1/" + r.path
-		if r.path == "healthz" {
-			path = "/healthz"
+		if r.path == "healthz" || r.path == "readyz" || strings.HasPrefix(r.path, "connector/") || strings.HasPrefix(r.path, "lifecycle/") {
+			path = "/" + r.path
 		}
 		method := "get"
 		if r.body != nil {
@@ -122,6 +124,7 @@ func documents() map[string]any {
 	auth := M{
 		"sessie": M{"type": "apiKey", "in": "cookie", "name": "__Host-lds"},
 		"csrf":   M{"type": "apiKey", "in": "header", "name": "X-LDS-CSRF"},
+		"hub":    M{"type": "http", "scheme": "bearer", "bearerFormat": "JWT", "description": "Alleen de gekoppelde Hub met een ondertekende dienstmachtiging."},
 		"worker": M{"type": "http", "scheme": "bearer", "description": "Alleen de gekoppelde worker."},
 		"taak":   M{"type": "http", "scheme": "bearer", "description": "Tijdelijk recht van de actieve toewijzing."},
 	}

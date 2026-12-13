@@ -134,9 +134,6 @@ func run() error {
 		}
 		defer closeHooks()
 	}
-	if e = s.Bootstrap(ctx); e != nil {
-		return e
-	}
 	cert := env("LDS_TLS_CERT", filepath.Join(data, "tls.crt"))
 	key := env("LDS_TLS_KEY", filepath.Join(data, "tls.key"))
 	if os.Getenv("LDS_TLS_CERT") == "" && os.Getenv("LDS_TLS_KEY") == "" {
@@ -148,6 +145,14 @@ func run() error {
 	pair, e := tls.LoadX509KeyPair(cert, key)
 	if e != nil {
 		return errors.New("TLS-sleutelpaar onleesbaar")
+	}
+	s.Wizard = os.Getenv("LDS_WIZARD") == "1"
+	if s.Wizard {
+		s.Installation = artifact.Hash(pair.Certificate[0])
+		slog.Info("Controleer het publieke TLS-certificaat in de browser", "sha256", s.Installation)
+	}
+	if e = s.Bootstrap(ctx); e != nil {
+		return e
 	}
 	s.WorkerKit, e = workerkit.New(origin, pair.Certificate[0], time.Now())
 	if e != nil {
@@ -164,6 +169,7 @@ func run() error {
 	if os.Getenv("LDS_CONTAINER_GUARD") == "1" {
 		s.StartGuard(ctx, os.Getenv("LDS_HEALTH_FILE"))
 	}
+	s.StartIntegrations(ctx)
 	go s.Loop(ctx)
 	done := make(chan error, 1)
 	go func() { done <- srv.ListenAndServeTLS("", "") }()

@@ -25,7 +25,7 @@ type Target struct {
 var Targets = []Target{
 	{"web", "Webapp", "linux-docker-amd64", "EXPERIMENTAL", "Statische HTML, CSS en JavaScript. Alleen het vastgelegde webrecept.", []string{"html", "koppelingen", "herbouw", "review"}},
 	{"windows", "Windows", "windows-x64", "BLOCKED", "Een gelicentieerde, interactieve Windows-test-VM ontbreekt.", []string{"installatie", "start", "ui", "upgrade", "verwijderen"}},
-	{"truenas", "TrueNAS-app", "truenas-lab", "BLOCKED", "Een afzonderlijk testlab met virtuele opslag ontbreekt.", []string{"wizard", "upgrade", "herstel", "verwijderen"}},
+	{"truenas", "TrueNAS-app", "truenas-lab", "BLOCKED", "De installatieproef in een VM levert geen algemene bouwwerker voor TrueNAS-projecten.", []string{"wizard", "upgrade", "herstel", "verwijderen"}},
 	{"os", "House TV OS", "linux-os", "EXTERNAL_REQUIRED", "Volledige besturingssysteemtest en aparte beeld- en geluidsmetingen vereist.", []string{"uefi", "rollback", "cec", "hdr", "av1", "stand-by"}},
 	{"android", "Android", "android", "BLOCKED", "Voor eigen projecten is een afzonderlijke Android-bouwwerker met emulator vereist.", []string{"apk", "emulator"}},
 	{"macos", "iOS en macOS", "external-macos", "EXTERNAL_REQUIRED", "Externe Apple-hardware met Xcode en ondertekening vereist.", []string{"xcode", "simulator", "apparaat"}},

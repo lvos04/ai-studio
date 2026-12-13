@@ -26,6 +26,15 @@ type removal struct{ Confirm, Digest string }
 
 var routes = []route{
 	{"healthz", "Controleer de verbinding met de database", "open", nil, ""},
+	{"readyz", "Controleer database, Git en opslag", "open", nil, ""},
+	{"lifecycle/v1/status", "Lees de openbare appstatus", "open", nil, ""},
+	{"connector/v1/discover", "Lees de mogelijkheden van Studio", "hub", nil, ""},
+	{"connector/v1/health", "Lees de gezondheid van kerndiensten", "hub", nil, ""},
+	{"connector/v1/hub-link", "Lees de koppelstatus", "hub", nil, ""},
+	{"connector/v1/hub-link/unlink", "Beëindig het Hub-vertrouwen", "hub", empty{}, ""},
+	{"integrations", "Lees lokale koppelingen", "owner", nil, ""},
+	{"integrations", "Wijzig of controleer een koppeling", "owner", studio.IntegrationRequest{}, "action"},
+	{"local-ai", "Stel een tijdelijke lokale tekstvraag", "owner", studio.LocalQuestion{}, "project commit text"},
 	{"session", "Lees de huidige aanmelding of startstatus", "open", nil, ""},
 	{"bootstrap", "Maak de eerste eigenaar aan met een eenmalige startcode", "open", studio.Login{}, "login password code"},
 	{"login", "Meld een lokaal account aan", "open", studio.Login{}, "login password"},

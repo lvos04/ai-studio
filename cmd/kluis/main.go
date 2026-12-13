@@ -24,11 +24,27 @@ func run() error {
 	if err != nil {
 		return errors.New("ongeldige sleutelindeling")
 	}
+	root := "/data"
+	if os.Geteuid() == 568 {
+		if os.Getegid() != 568 {
+			return errors.New("ongeldig wizardprofiel")
+		}
+		root = "/appdata/lds"
+		if os.Args[1] == "herstel" {
+			entries, err := os.ReadDir("/appdata")
+			if err != nil || len(entries) != 0 {
+				return errors.New("herstel vereist een lege appdataset")
+			}
+			if err = os.Mkdir(root, 0700); err != nil {
+				return err
+			}
+		}
+	}
 	switch os.Args[1] {
 	case "bewaar":
-		return vault.Backup("/data", os.Stdout, key)
+		return vault.Backup(root, os.Stdout, key)
 	case "herstel":
-		return vault.Restore("/data", in, key, vault.MaxRestore)
+		return vault.Restore(root, in, key, vault.MaxRestore)
 	default:
 		return errors.New("onbekende opdracht")
 	}

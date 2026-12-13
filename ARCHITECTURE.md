@@ -1,5 +1,7 @@
 # Architectuur van de lokale Studio
 
+Het [wizardprofiel](CUSTOM_APP.md) gebruikt één Linux-identiteit 568:568 met afzonderlijke databaserollen, `/appdata/lds` voor de beheerlaag en `/appdata/secrets` voor de [optionele koppelingen](docs/INTEGRATIES.md). Verwijzingen naar `/data` gelden voor het oudere profiel. De webserver bedient beide profielen.
+
 De beheerlaag beslist **wie** met **welke versie** **welk werk** mag doen. Een geïsoleerd proces haalt één taak op, meldt voortgang en levert een resultaat aan. De beheerlaag controleert het antwoord voordat de volgende stap kan beginnen. Projecten en opdrachten zijn na een herstart terug te vinden in PostgreSQL en in de lokale Git-opslag.
 
 ```text
