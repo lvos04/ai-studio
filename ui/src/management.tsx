@@ -1284,12 +1284,27 @@ export function Integrations({ w }: Props) {
 export function Preferences({ w }: Props) {
   const [users, setUsers] = useState<Actor[]>([])
   const h = w.health
+  const [accountsError, setAccountsError] = useState(false)
+  const [attempt, retry] = useState(0)
   useEffect(() => {
-    if (w.owner && !w.busy)
-      void api<Actor[]>('accounts')
-        .then(setUsers)
-        .catch(() => {})
-  }, [w.busy, w.owner])
+    if (!w.owner || w.busy) return
+    const controller = new AbortController()
+    const { signal } = controller
+    void api<Actor[]>('accounts', undefined, signal)
+      .then((accounts) => {
+        if (!signal.aborted) {
+          setUsers(accounts)
+          setAccountsError(false)
+        }
+      })
+      .catch(() => {
+        if (!signal.aborted) {
+          setUsers([])
+          setAccountsError(true)
+        }
+      })
+    return () => controller.abort()
+  }, [w.busy, w.owner, attempt])
   return (
     <>
       <Header title="Instellingen" sub="Lokale toegang, versiegegevens en opslag." />
@@ -1333,6 +1348,14 @@ export function Preferences({ w }: Props) {
                 </button>
               }
             >
+              {accountsError && (
+                <Note kind="warn">
+                  <p role="alert">De lijst met projectrechten is niet beschikbaar.</p>
+                  <button className="link" onClick={() => retry((n) => n + 1)}>
+                    Projecttoegang opnieuw ophalen
+                  </button>
+                </Note>
+              )}
               {users.map((u) => (
                 <div className="resource" key={u.id}>
                   <div className="pair">
@@ -1364,6 +1387,14 @@ export function Preferences({ w }: Props) {
         </div>
         <div className="stack large">
           <Panel title="Installatie">
+            {w.owner && w.healthError && (
+              <Note kind="warn">
+                <p role="alert">De actuele systeemstatus is niet beschikbaar.</p>
+                <button className="link" onClick={w.retryHealth}>
+                  Systeemstatus opnieuw ophalen
+                </button>
+              </Note>
+            )}
             <div className="facts">
               <div>
                 <span>Studioversie</span>

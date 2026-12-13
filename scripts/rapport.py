@@ -215,7 +215,7 @@ def functies(data):
             )
             f["stappen"].append(naam)
     gesorteerd = sorted(gevonden.values(), key=lambda entry: int(entry["id"][1:]))
-    verwacht = {f"F{i:02}" for i in range(1, 138)}
+    verwacht = {f"F{i:02}" for i in range(1, 146)}
     eis(
         gevonden.keys() == verwacht,
         "Onverwachte functienummers " + ", ".join(sorted(gevonden.keys() ^ verwacht)),
@@ -372,6 +372,8 @@ def overzicht(data, samenvatting, rijen):
             "* Na een Git-schrijfactie kon een eerste terugleesverzoek te vroeg komen. De synchronisatie wacht begrensd op de verwachte verwijzing. Een andere versie wordt geweigerd. De onderbrekingsproef stopt het eigen proces tussen Git en databasecommit en controleert één synchronisatie en één uitgave.",
             "* Er bleek een tijdelijk leesrecht van een eerdere taak te blijven bestaan na annulering. De dienst trekt ook dat recht in. Een extra proef vraagt de oude identiteit na intrekking opnieuw om toegang.",
             "* Het identificatienummer van een beoordeling ontbrak in het eigen bewijsbestand. Het nummer wordt nu vóór het opslaan toegekend. De test vergelijkt de opgeslagen beoordeling met de versie die bij vrijgave is gebruikt.",
+            "* De projectzoeker kon na Enter opnieuw openen en de volgende klik tegenhouden. De bediening sluit nu ook bij toetsenbordinvoer. Uitval van de status- en rechtenaanvragen geeft een eigen herstelactie.",
+            "* Bij de invoering van de versiekeuze kon een pakket met een mislukte regelcontrole nog in de preview verschijnen. Webinterface en dienst toetsen nu beide het project, de versie en het bewijs van de afzonderlijke taken. F145 controleert ook het directe adres.",
             "* Het scherm Uitgaven kon vóór het verversen nog de download van een ander project tonen. De nieuwe versie opent de vrijgegeven uitgave op haar eigen identificatienummer. Een ontbrekende versie toont geen oudere download.",
             "* Bij de eerste herstelproeven in een lege VM bleek de programmaboom te groot voor de geheugenmarge. Ook de toegang tot de submappen en de naam voor de lokale verbinding verschilden van de werkende installatie. De gast controleert nu de eigen lus, gebruikt afgeschermde submappen en krijgt 3.072 MiB.",
             "* Aanvankelijk kon de toetsenbordfocus buiten een open dialoog komen. De terugkeer van de focus, de namen van de bedieningselementen en de kopniveaus worden nu met het toetsenbord en de automatische schermcontrole getoetst. Kleurverloop en frame-inhoud hebben een afzonderlijke controle.",

@@ -677,6 +677,23 @@ test('Broneditor, gelijktijdige wijzigingen en echte herbeoordeling', async ({ p
     await expect(p.locator('.pipeline')).toContainText('4 van 5 stappen')
     await expect(btn(p, 'Beoordelen')).toHaveCount(0)
     await shot(p, '27-regelcontrole')
+    await check(
+      'F145',
+      'Een pakket met een mislukte regelcontrole nergens als preview aanbieden',
+      async () => {
+        await expect(btn(p, 'Bekijk preview')).toHaveCount(0)
+        await expect(btn(p, 'Bekijk deze versie')).toHaveCount(0)
+        const doc = JSON.parse((await download(p, 'Rapport')).toString())
+        const goals = Object.values(doc.studio.goals) as { id: string; artifact: string; state: string }[]
+        expect(goals).toHaveLength(1)
+        expect(goals[0].artifact).toBeTruthy()
+        expect(goals[0].state).toBe('FAILED')
+        expect((await p.request.get('/v1/goals/' + goals[0].id + '/preview')).status()).toBe(404)
+        await btn(p, 'Preview').click()
+        await head(p, 'Geen getoetste preview')
+        await expect(p.locator('iframe')).toHaveCount(0)
+      },
+    )
   })
   await btn(p, 'Broncode').click()
   const content = () => dialog(p).getByLabel('Bestandsinhoud')
@@ -697,6 +714,21 @@ test('Broneditor, gelijktijdige wijzigingen en echte herbeoordeling', async ({ p
     await btn(p, 'Nieuw bestand').click()
     await dialog(p).getByLabel('Bestandspad').fill('../test.txt')
     await content().fill('Een proefbestand')
+    await check(
+      'F141',
+      'Een navigatie met onopgeslagen bron afbreken en met dezelfde inhoud verder werken',
+      async () => {
+        await content().click()
+        const warning = p.waitForEvent('dialog')
+        const navigation = p.evaluate(() => window.location.reload())
+        const d = await warning
+        expect(d.type()).toBe('beforeunload')
+        await d.dismiss()
+        await navigation
+        await expect(content()).toHaveValue('Een proefbestand')
+        await expect(dialog(p).getByLabel('Bestandspad')).toHaveValue('../test.txt')
+      },
+    )
     await btn(dialog(p), 'Versie opslaan').click()
     await expect(dialog(p).locator('.error')).toContainText('Onvoldoende rechten')
     await dialog(p).getByLabel('Bestandspad').fill('toelichting/route.txt')
@@ -852,6 +884,26 @@ test('Afzonderlijk oordeel per eis, bindend voor de getoetste commit', async ({ 
     }
     await check('F33', 'Een functionele afwijzing houdt de uitgifte tegen', async () => {
       await begin('Eerste uitvoering')
+      await check(
+        'F142',
+        'Vanuit een beoordeling het opgeslagen plan raadplegen en een conceptoordeel sluiten zonder het te versturen',
+        async () => {
+          const toets = reviewer.getByRole('dialog', { name: 'Toets E1' })
+          const plan = reviewer.getByRole('dialog', { name: 'Uitvoeringsplan' })
+          await btn(toets, 'Uitvoeringsplan').click()
+          await expect(plan).toContainText(statement)
+          await btn(plan, 'Terug').click()
+          await expect(plan).toHaveCount(0)
+          await expect(toets.getByLabel('Uitgevoerde proef')).toHaveValue(
+            'Verhoog vanuit nul en lees het resultaat af.',
+          )
+          await btn(toets, 'Sluiten').click()
+          await expect(toets).toHaveCount(0)
+          await btn(reviewer, 'Toets E1').click()
+          await expect(toets.getByLabel('Uitgevoerde proef')).toHaveValue('')
+          await toets.getByLabel('Uitgevoerde proef').fill('Verhoog vanuit nul en lees het resultaat af.')
+        },
+      )
       await confirmReview('REJECTED', 'Waarde één gezien. Afwijzing voor de blokkadeproef.')
       await expect(p.locator('.pipeline .sectionTop .badge').first()).toHaveText('Geblokkeerd')
       await expect(p.locator('.pipeline').first()).toContainText('E1 afgewezen')
@@ -991,6 +1043,23 @@ test('Testomgeving via versiebeheer, terugzetten en weghalen', async ({ page: p 
   })
   await check('F37', 'Plaatsen na naamcontrole, zichtbare teller bedienen en status herladen', async () => {
     await request(1, 'Plaats in testomgeving')
+    await check(
+      'F143',
+      'Een lopend voorstel terugvinden vanuit de uitgave zonder een tweede aanvraag te maken',
+      async () => {
+        await btn(dialog(p), 'Sluiten').click()
+        await nav(p, 'Uitgaven')
+        await btn(rel(1), 'Naar het voorstel').click()
+        await head(p, 'Goedkeuringen')
+        const proposals = p
+          .locator('.approval')
+          .filter({ hasText: name })
+          .filter({ has: p.getByRole('button', { name: 'Beoordelen' }) })
+        await expect(proposals).toHaveCount(1)
+        await btn(proposals, 'Beoordelen').click()
+        await expect(dialog(p).locator('.digest code')).toHaveText(d1)
+      },
+    )
     await execute('Versie plaatsen', d1)
     await btn(rel(1), 'Testomgeving openen').click()
     const frame = p.frameLocator('iframe[title="Lokale testomgeving"]')
@@ -1022,6 +1091,40 @@ test('Testomgeving via versiebeheer, terugzetten en weghalen', async ({ page: p 
       await expect(frame.locator('#info')).toBeVisible()
       await expect(frame.locator('output')).toHaveCount(0)
       await shot(p, '38-testomgeving')
+    },
+  )
+  await check(
+    'F144',
+    'Versies in de preview kiezen en controleren dat de geplaatste versie ongewijzigd blijft',
+    async () => {
+      await openProject(p, name)
+      const eerste = p.locator('.pipeline').filter({ hasText: 'Versie 1' })
+      await btn(eerste, 'Bekijk deze versie').click()
+      const frame = p.frameLocator('iframe[title="Voorbeeld van het webpakket"]')
+      const select = p.getByLabel('Getoetste versie')
+      await expect(select.locator('option')).toHaveCount(2)
+      await expect(select.locator('option:checked')).toContainText('Versie 1')
+      await frame.getByRole('button', { name: 'Verhoog' }).click()
+      await expect(frame.locator('output')).toHaveText('1')
+      await expect(p.locator('.afterPreview .pipeline h2')).toHaveText('Versie 1')
+      await expect(btn(p, 'Beoordelen')).toHaveCount(0)
+      await p.setViewportSize({ width: 390, height: 844 })
+      await select.selectOption({ index: 0 })
+      await expect(select.locator('option:checked')).toContainText('Nieuwste')
+      await frame.getByRole('button', { name: 'Meer informatie' }).click()
+      await expect(frame.locator('#info')).toBeVisible()
+      await expect(p.locator('.afterPreview .pipeline h2')).toHaveText('Versie 2')
+      await noOverflow(p)
+      await shot(p, '144-versies')
+      await select.selectOption({ index: 1 })
+      await expect(frame.locator('output')).toHaveText('0')
+      await p.setViewportSize({ width: 1440, height: 960 })
+      await btn(p, 'Terug naar werkruimte').click()
+      await expect(p.locator('.compose')).toBeVisible()
+      await btn(p, 'Preview').click()
+      await expect(select.locator('option:checked')).toContainText('Versie 2')
+      expect((await p.request.get(slot)).headers()['x-lds-digest']).toBe(d2)
+      await nav(p, 'Uitgaven')
     },
   )
   await check('F39', 'Met een nieuw akkoord terug naar de oude digest en hetzelfde gedrag', async () => {
@@ -3168,6 +3271,96 @@ if (process.env.LDS_TEST_TOEGANG === '1') {
     )
   })
 }
+
+test('Onderbroken aanvragen, verversen en snel wisselen van project', async ({ page: p }) => {
+  const safe = await boundary(p)
+  const uitval = async (route: string) => p.route('**/v1/' + route, (r) => r.abort(), { times: 1 })
+  await check(
+    'F138',
+    'Uitval van systeemstatus, projecttoegang en gebruik herkennen en afzonderlijk herstellen',
+    async () => {
+      await uitval('health')
+      await login(p)
+      await head(p, 'Overzicht')
+      await expect(p.getByText('Status onbekend', { exact: true })).toBeVisible()
+      await uitval('accounts')
+      await nav(p, 'Instellingen')
+      const rights = p.locator('.panel').filter({ hasText: 'Projecttoegang' })
+      await expect(rights.getByRole('alert')).toContainText('projectrechten')
+      await expect(p.getByText('De actuele systeemstatus is niet beschikbaar.')).toBeVisible()
+      await expect(p.getByText('Databaseschema', { exact: true })).toHaveCount(0)
+      await shot(p, '138-onderbreking')
+      await btn(p, 'Projecttoegang opnieuw ophalen').click()
+      await expect(rights.locator('.resource').first()).toBeVisible()
+      await expect(rights.getByRole('alert')).toHaveCount(0)
+      await btn(p, 'Systeemstatus opnieuw ophalen').click()
+      await expect(p.getByText('Databaseschema', { exact: true })).toBeVisible()
+      await expect(p.getByRole('alert')).toHaveCount(0)
+      await uitval('usage')
+      await nav(p, 'Integraties')
+      const panel = p.locator('.usagePanel')
+      await expect(panel).toContainText('Geen verbinding met Studio')
+      await panel.getByTitle('Gebruik vernieuwen').click()
+      await expect(panel.getByLabel('Gebruik per project')).toBeVisible()
+    },
+  )
+  await check(
+    'F139',
+    'Sluitknop, tik naast het menu, wissel naar desktop en alfabetisch zoeken tussen projecten',
+    async () => {
+      const open = btn(p, 'Menu openen')
+      await p.setViewportSize({ width: 390, height: 844 })
+      await open.click()
+      await btn(dialog(p), 'Sluiten').click()
+      await expect(open).toBeFocused()
+      await open.click()
+      await btn(p, 'Menu sluiten').click({ position: { x: 366, y: 322 } })
+      await expect(open).toBeFocused()
+      await open.click()
+      await p.setViewportSize({ width: 1280, height: 880 })
+      await expect(dialog(p)).toHaveCount(0)
+      await expect(p.locator('.shell')).not.toHaveClass(/mobileMenu/)
+      await makeProject(p, 'Kiosk West')
+      await makeProject(p, 'Kiosk Noord')
+      await nav(p, 'Overzicht')
+      await btn(p, 'Alles bekijken').click()
+      await head(p, 'Projecten')
+      await btn(p, 'Zoeken').click()
+      await dialog(p).getByRole('textbox').fill('kiosk')
+      await expect(dialog(p).locator('.finder button')).toHaveText(['Kiosk Noord', 'Kiosk West'])
+      await btn(dialog(p), 'Kiosk Noord').click()
+      await head(p, 'Kiosk Noord')
+      await p.getByRole('button', { name: /^Projecten .*Web/i }).click()
+      await head(p, 'Projecten')
+      await btn(p, 'Zoeken').click()
+      await dialog(p).getByRole('textbox').fill('kiosk west')
+      await p.keyboard.press('Enter')
+      await head(p, 'Kiosk West')
+      await expect(dialog(p)).toHaveCount(0)
+    },
+  )
+  await check(
+    'F140',
+    'Na verbindingsverlies de Git-status ophalen en een nieuwe melding sluiten zonder deze op te slaan',
+    async () => {
+      await uitval('projects/*/repository')
+      await btn(p, 'Git').click()
+      await expect(p.locator('.repo')).toContainText('Geen verbinding met Studio')
+      await expect(btn(p, 'Nieuwe melding')).toHaveCount(0)
+      await btn(p, 'Git-status vernieuwen').click()
+      await expect(p.locator('.repo')).toContainText('Privé in Forgejo')
+      await btn(p, 'Nieuwe melding').click()
+      await dialog(p).locator('[name=title]').fill('Alleen een concept')
+      await p.keyboard.press('Escape')
+      await expect(dialog(p)).toHaveCount(0)
+      await head(p, 'Nog geen meldingen')
+      await btn(p, 'Nieuwe melding').click()
+      await expect(dialog(p).locator('[name=title]')).toHaveValue('')
+      await btn(dialog(p), 'Sluiten').click()
+    },
+  )
+  safe()
+})
 
 test('Afgewezen code, tweede factor en noodstop', async ({ page: p }) => {
   const safe = await boundary(p)

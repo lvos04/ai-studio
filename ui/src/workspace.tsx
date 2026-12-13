@@ -242,9 +242,11 @@ export function Home({ w }: Props) {
                 <b>
                   {!w.state.forgejo
                     ? 'Lokale Git'
-                    : w.health?.forgejo === 'BLOCKED'
-                      ? 'Niet bereikbaar'
-                      : 'Forgejo'}
+                    : w.healthError
+                      ? 'Status onbekend'
+                      : w.health?.forgejo === 'BLOCKED'
+                        ? 'Niet bereikbaar'
+                        : 'Forgejo'}
                 </b>
               </div>
               {w.owner && (
@@ -948,7 +950,17 @@ function JobDetail({ j }: { j: Job }) {
     </details>
   )
 }
-function Pipeline({ w, g, review }: { w: Work; g: Goal; review?: () => void }) {
+function Pipeline({
+  w,
+  g,
+  review,
+  inPreview = false,
+}: {
+  w: Work
+  g: Goal
+  review: () => void
+  inPreview?: boolean
+}) {
   const s = w.state.studio
   const jobs = [...(g.extra ?? []), ...(g.plan ?? [])].map((id) => s.jobs[id])
   function withAdvice(j: Job): Job[] {
@@ -1034,13 +1046,17 @@ function Pipeline({ w, g, review }: { w: Work; g: Goal; review?: () => void }) {
           <StopGoal w={w} g={g} />
         </div>
       )}
-      {['WAITING_APPROVAL', 'WAITING_REVIEW'].includes(g.state) && (
+      {hasPreview(w, g) && (
         <div className="panelFoot actions">
-          <button onClick={review ?? (() => w.go('project', g.project))}>
-            <MonitorPlay size={16} />
-            Bekijk preview
+          <button onClick={review}>
+            {inPreview ? <FolderGit2 size={16} /> : <MonitorPlay size={16} />}
+            {inPreview
+              ? 'Terug naar werkruimte'
+              : g.state === 'SUCCEEDED'
+                ? 'Bekijk deze versie'
+                : 'Bekijk preview'}
           </button>
-          {w.owner && g.approval && (
+          {w.owner && g.state === 'WAITING_APPROVAL' && g.approval && (
             <button className="primary" onClick={() => w.open('controle', g.approval)}>
               <ShieldCheck size={16} />
               Beoordelen
@@ -1051,7 +1067,33 @@ function Pipeline({ w, g, review }: { w: Work; g: Goal; review?: () => void }) {
     </Panel>
   )
 }
-function Preview({ g }: { g: Goal }) {
+function hasPreview(w: Work, g: Goal) {
+  const s = w.state.studio
+  if (
+    s.stopped ||
+    !g.artifact ||
+    !g.digest ||
+    g.plan?.length !== 5 ||
+    !['WAITING_REVIEW', 'WAITING_APPROVAL', 'SUCCEEDED'].includes(g.state)
+  )
+    return false
+  const jobs = g.plan.map((id) => s.jobs[id])
+  return (
+    jobs.every(
+      (j, i) =>
+        j?.goal === g.id &&
+        j.project === g.project &&
+        j.state === 'SUCCEEDED' &&
+        j.evidence &&
+        (i === 0 || j.sha === g.sha),
+    ) &&
+    !!jobs[4].worker &&
+    jobs[4].worker !== jobs[1].worker &&
+    jobs[4].worker !== jobs[2].worker
+  )
+}
+
+function Preview({ g, versions, select }: { g: Goal; versions: Goal[]; select: (id: string) => void }) {
   const [mobile, setMobile] = useState(false)
   return (
     <Panel
@@ -1062,8 +1104,26 @@ function Preview({ g }: { g: Goal }) {
         </button>
       }
     >
+      <div className="previewChoice">
+        <label>
+          Getoetste versie
+          <select value={g.id} onChange={(e) => select(e.target.value)}>
+            {versions.map((item, index) => (
+              <option value={item.id} key={item.id}>
+                {index === 0 ? 'Nieuwste · ' : ''}
+                {short(item.sha)} · {item.prompt.slice(0, 84)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <span className="meta">
+          <Commit sha={g.sha} />
+          <Badge state={g.state} />
+        </span>
+      </div>
       <div className={'preview ' + (mobile ? 'narrow' : '')}>
         <iframe
+          key={g.id}
           title="Voorbeeld van het webpakket"
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"
@@ -1082,6 +1142,7 @@ function Preview({ g }: { g: Goal }) {
 }
 export function Workspace({ w }: Props) {
   const [tab, setTab] = useState('werk')
+  const [selectedVersion, selectVersion] = useState('')
   const s = w.state.studio,
     p = s.projects[w.selection]
   if (!p)
@@ -1097,11 +1158,13 @@ export function Workspace({ w }: Props) {
     .filter((g) => g.project === p.id)
     .sort(byDate)
   const active = goals.some((g) => running(g) || g.state === 'WAITING_APPROVAL')
-  const preview = goals.find((g) => g.plan?.[3] && s.jobs[g.plan[3]]?.state === 'SUCCEEDED' && g.artifact)
+  const previews = goals.filter((g) => hasPreview(w, g))
+  const preview = selectedVersion ? previews.find((g) => g.id === selectedVersion) : previews[0]
   const can = Object.values(s.runners).filter(
     (r) => r.project === p.id && ['READY', 'BUSY', 'VERIFYING'].includes(r.state),
   ).length
-  const plan = () => {
+  const plan = (item: Goal) => {
+    selectVersion(item.id)
     setTab('preview')
     window.scrollTo(0, 0)
   }
@@ -1161,7 +1224,10 @@ export function Workspace({ w }: Props) {
       )}
       <Tabs
         value={tab}
-        set={setTab}
+        set={(next) => {
+          if (next === 'preview' && tab !== 'preview') selectVersion(previews[0]?.id || '')
+          setTab(next)
+        }}
         items={{
           werk: 'Werkruimte',
           taken: 'Taakbord',
@@ -1179,7 +1245,7 @@ export function Workspace({ w }: Props) {
           <div className="stack large">
             {w.owner && <Composer p={p} w={w} pending={active} />}
             {goals.map((g) => (
-              <Pipeline key={g.id} g={g} w={w} review={plan} />
+              <Pipeline key={g.id} g={g} w={w} review={() => plan(g)} />
             ))}
           </div>
           <div className="stack large">
@@ -1242,15 +1308,24 @@ export function Workspace({ w }: Props) {
       {tab === 'preview' &&
         (preview ? (
           <>
-            <Preview g={preview} />
+            <Preview g={preview} versions={previews} select={selectVersion} />
             <div className="afterPreview">
-              <Pipeline g={preview} w={w} review={() => setTab('werk')} />
+              <Pipeline
+                key={preview.id}
+                g={preview}
+                w={w}
+                inPreview
+                review={() => {
+                  setTab('werk')
+                  window.scrollTo(0, 0)
+                }}
+              />
             </div>
           </>
         ) : (
           <Panel>
             <Empty title="Geen getoetste preview" icon={MonitorPlay}>
-              Na verificatie verschijnt hier het webpakket.
+              Na de technische controle en de onafhankelijke regelcontrole verschijnt hier het webpakket.
             </Empty>
           </Panel>
         ))}

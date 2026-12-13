@@ -367,18 +367,24 @@ export async function api<T = Record<string, string>>(
   data?: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
-  const res = await fetch('/v1/' + path, {
-    method: data === undefined ? 'GET' : 'POST',
-    body: data === undefined ? undefined : JSON.stringify(data),
-    headers: {
-      'Content-Type': 'application/json',
-      'X-LDS-CSRF': csrf,
-      'Idempotency-Key': crypto.randomUUID(),
-    },
-    signal,
-    credentials: 'same-origin',
-    cache: 'no-store',
-  })
+  let res: Response
+  try {
+    res = await fetch('/v1/' + path, {
+      method: data === undefined ? 'GET' : 'POST',
+      body: data === undefined ? undefined : JSON.stringify(data),
+      headers: {
+        'Content-Type': 'application/json',
+        'X-LDS-CSRF': csrf,
+        'Idempotency-Key': crypto.randomUUID(),
+      },
+      signal,
+      credentials: 'same-origin',
+      cache: 'no-store',
+    })
+  } catch (e) {
+    if (signal?.aborted) throw e
+    throw new ApiError('Geen verbinding met Studio. Controleer de verbinding en probeer het opnieuw.', 0)
+  }
   if (!res.ok) {
     const msg = await res.json().catch(() => ({}))
     throw new ApiError(msg.error ?? 'De aanvraag kon niet worden verwerkt.', res.status)
@@ -391,6 +397,8 @@ export interface Work {
   owner: boolean
   events: StudioEvent[]
   health: Health | null
+  healthError: boolean
+  retryHealth: () => void
   selection: string
   page: Page
   go: (page: Page, id?: string) => void

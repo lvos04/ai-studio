@@ -278,7 +278,7 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 			w.Header().Set("X-LDS-Digest", release.Digest)
 		}
 		g := s.Goals[id]
-		if g == nil || !u.Can(g.Project) || g.Digest == "" || g.Artifact == "" || len(g.Plan) != len(plan) || s.Jobs[g.Plan[3]].State != "SUCCEEDED" {
+		if g == nil || !u.Can(g.Project) || !s.previewAllowed(g) {
 			return missing
 		}
 		var b []byte
@@ -309,6 +309,28 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 	}
 	return missing
 }
+
+// Het bestaan van een webpakket bewijst nog niet dat de aparte
+// regelcontrole klaar is. Bind ook de preview aan dezelfde bronversie.
+func (s *State) previewAllowed(g *Goal) bool {
+	if s.Stopped || g == nil || g.SHA == "" || g.Digest == "" || g.Artifact == "" || len(g.Plan) != len(plan) {
+		return false
+	}
+	switch g.State {
+	case "WAITING_REVIEW", "WAITING_APPROVAL", "SUCCEEDED":
+	default:
+		return false
+	}
+	for i, id := range g.Plan {
+		j := s.Jobs[id]
+		if j == nil || j.Project != g.Project || j.Goal != g.ID || j.Kind != plan[i].kind || j.State != "SUCCEEDED" || j.Evidence == "" || (i > 0 && j.SHA != g.SHA) {
+			return false
+		}
+	}
+	reviewer := s.Jobs[g.Plan[4]].Worker
+	return reviewer != "" && reviewer != s.Jobs[g.Plan[1]].Worker && reviewer != s.Jobs[g.Plan[2]].Worker
+}
+
 func download(w http.ResponseWriter, name, typ string, b []byte) {
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, name))
 	w.Header().Set("X-Content-SHA256", artifact.Hash(b))

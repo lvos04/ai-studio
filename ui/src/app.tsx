@@ -106,7 +106,9 @@ function Shell({ user, refreshSession }: { user: User; refreshSession: () => Pro
   const [route, setRoute] = useState(parseHash),
     [state, setState] = useState<State | null>(null),
     [events, setEvents] = useState<StudioEvent[]>([]),
-    [health, setHealth] = useState<Health | null>(null)
+    [health, setHealth] = useState<Health | null>(null),
+    [healthError, setHealthError] = useState(false),
+    [healthAttempt, retryHealth] = useState(0)
   const [dialog, setDialog] = useState<{ name: Dialog; id: string } | null>(null),
     [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null),
     [busy, setBusy] = useState(false),
@@ -199,17 +201,6 @@ function Shell({ user, refreshSession }: { user: User; refreshSession: () => Pro
       }
     }
     void connect()
-    let h = 0
-    if (owner) {
-      const check = () =>
-        api<Health>('health')
-          .then((data) => {
-            if (running) setHealth(data)
-          })
-          .catch(() => {})
-      void check()
-      h = window.setInterval(check, 20000)
-    }
     const task = window.setInterval(() => {
       if (document.visibilityState === 'visible') void refresh()
     }, 6000)
@@ -217,10 +208,35 @@ function Shell({ user, refreshSession }: { user: User; refreshSession: () => Pro
       running = false
       source?.close()
       clearInterval(task)
-      clearInterval(h)
       window.clearTimeout(timer)
     }
-  }, [owner, refresh, message])
+  }, [refresh, message])
+  useEffect(() => {
+    if (!owner) return
+    const controller = new AbortController()
+    const { signal } = controller
+    let timer = 0
+    async function check() {
+      try {
+        const sample = await api<Health>('health', undefined, signal)
+        if (!signal.aborted) {
+          setHealth(sample)
+          setHealthError(false)
+        }
+      } catch {
+        if (!signal.aborted) {
+          setHealth(null)
+          setHealthError(true)
+        }
+      }
+      if (!signal.aborted) timer = window.setTimeout(check, 20000)
+    }
+    void check()
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+    }
+  }, [owner, healthAttempt])
   useEffect(() => {
     if (!notice || notice.error) return
     const t = setTimeout(() => setNotice(null), 4500)
@@ -272,6 +288,8 @@ function Shell({ user, refreshSession }: { user: User; refreshSession: () => Pro
     owner,
     events,
     health,
+    healthError,
+    retryHealth: () => retryHealth((n) => n + 1),
     selection: route.id,
     page,
     go,
@@ -483,7 +501,10 @@ function Finder({ close, w }: { close: () => void; w: Work }) {
           placeholder="Project of scherm zoeken…"
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && found[0]) w.go(found[0].page, found[0].id)
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing && found[0]) {
+              e.preventDefault()
+              w.go(found[0].page, found[0].id)
+            }
           }}
         />
         <div className="finder">
