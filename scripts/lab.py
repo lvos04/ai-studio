@@ -178,6 +178,21 @@ LEVEL = Warn
             stop(proc)
 
 
+def interactief():
+    # Alleen het lab ontvangt de toetsaanslag. Laat de webdienst en workers zelf stoppen.
+    proc = sp.Popen(sys.argv[1:], start_new_session=True)
+    try:
+        try:
+            code = proc.wait()
+        except KeyboardInterrupt:
+            proc.send_signal(signal.SIGINT)
+            code = proc.wait(40)
+        if code:
+            raise RuntimeError(f"Het tijdelijke lab stopte met {code}")
+    finally:
+        stop(proc)
+
+
 def main():
     os.umask(0o077)
     keten = Path(os.environ["KETEN"]).resolve()
@@ -194,7 +209,9 @@ def main():
                 os.environ.update(LDS_DB_FILE=str(root / "db.url"), LDS_FORGE_URL=base,
                                   LDS_FORGE_TOKEN_FILE=str(root / "forge.token"), LDS_FORGE_USER="werkplaats",
                                   LDS_DATA=str(root / "studio"), LDS_LAB="1", LDS_TEST_ROOT=str(root))
-                if len(sys.argv) > 1:
+                if sys.argv[1:] == ["python3", "scripts/demolab.py"]:
+                    interactief()
+                elif len(sys.argv) > 1:
                     uitvoeren(sys.argv[1:])
                 else:
                     print("Lokale opstartproef voltooid", flush=True)

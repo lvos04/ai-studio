@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Start de gewone lokale gebruiksroute en stuur Ctrl+C naar uitsluitend deze proefgroep."""
+
+from hashlib import sha256
+import os
+from pathlib import Path
+import re
+import signal
+import ssl
+import subprocess as sp
+import threading
+import tempfile
+import urllib.parse
+
+keten = Path(os.environ["KETEN"]).resolve()
+if not __debug__ or os.getuid() == 0:
+    raise SystemExit("Gebruik een gewone gebruiker zonder Python-optimalisatie.")
+
+
+def controleer():
+    einde = threading.Event()
+    vast = {}
+
+    def regels():
+        for regel in proc.stdout:
+            if regel.startswith("Open https://localhost:"):
+                vast["url"] = regel.split()[1]
+            if regel.startswith("SHA-256 "):
+                vast["hash"] = regel.split()[1]
+            if regel.startswith("Het tijdelijke wachtwoord staat afgeschermd in "):
+                vast["pad"] = Path(
+                    regel.removeprefix(
+                        "Het tijdelijke wachtwoord staat afgeschermd in "
+                    ).strip()
+                )
+                einde.set()
+            if "Testlab gestopt en opgeruimd" in regel:
+                vast["opgeruimd"] = True
+        einde.set()
+
+    with tempfile.TemporaryFile(dir=keten / "tmp") as errors:
+        proc = sp.Popen(
+            ["bash", "studio.sh", "starten"],
+            text=True,
+            start_new_session=True,
+            stdout=sp.PIPE,
+            stderr=errors,
+        )
+        lezer = threading.Thread(target=regels)
+        lezer.start()
+        try:
+            if not einde.wait(140) or "pad" not in vast:
+                raise RuntimeError("De interactieve start is niet bereikbaar.")
+            url = vast["url"]
+            assert re.fullmatch(r"https://localhost:[0-9]{1,5}", url)
+            port = urllib.parse.urlparse(url).port
+            pad = vast["pad"].resolve()
+            assert pad.name == "aanmelding" and pad.parent.parent == keten / "tmp"
+            assert (
+                pad.parent.name.startswith("lab-") and pad.stat().st_mode & 0o077 == 0
+            )
+            crt = pad.parent / "studio" / "tls.crt"
+            cert = ssl.get_server_certificate(
+                ("localhost", port), ca_certs=str(crt), timeout=5
+            )
+            assert sha256(ssl.PEM_cert_to_DER_cert(cert)).hexdigest() == vast["hash"]
+            sp.run(["node", "tests/e2e/start.mjs", url, pad], check=True, timeout=65)
+            print(
+                "F107 PASS Gewone start, onafhankelijke TLS-controle, aanmelden en drie beschikbare workers",
+                flush=True,
+            )
+            assert proc.poll() is None
+        finally:
+            if proc.poll() is None:
+                os.killpg(proc.pid, signal.SIGINT)
+                try:
+                    proc.wait(40)
+                except sp.TimeoutExpired:
+                    os.killpg(proc.pid, signal.SIGTERM)
+                    proc.wait(30)
+            lezer.join(5)
+        errors.seek(0)
+        alsnog = bool(errors.read().strip())
+    assert not lezer.is_alive() and not pad.parent.exists()
+    assert proc.returncode == 0 and vast.get("opgeruimd"), (
+        "De proef sloot niet schoon af"
+    )
+    assert not alsnog, "Onverwachte melding bij stoppen"
+    print(
+        "F108 PASS Ctrl+C sluit het lab met exitcode nul en verwijdert de tijdelijke gegevens"
+    )
+
+
+if __name__ == "__main__":
+    controleer()

@@ -60,6 +60,7 @@ add(
     timeout=1200,
 )
 add("aanroepen", demo + "python3 tests/integratie/aanroepen.py", "aanroepen")
+add("gebruik", "python3 tests/integratie/start.py")
 add("browser", demo + "npm run test:e2e", "browser")
 add("functies", browser, "functies", 900)
 functies("ondertekening", "LDS_TEST_SIGN=1", "Losse ondertekening")
@@ -119,6 +120,7 @@ basis = [
     "invoer",
     "browser",
     "aanroepen",
+    "gebruik",
 ]
 uitgebreid = [
     "schema",

@@ -11,7 +11,7 @@ lokale_proef() {
     # Een proef mag geen ingestelde diensten, sleutelpaden of foutinjecties overnemen.
     unset LDS_IMPORTS_FILE LDS_LOCAL_RUNTIME_FILE LDS_TRUST_FILE LDS_TLS_CERT LDS_TLS_KEY LDS_HEALTH_FILE
     unset LDS_CONTAINER_GUARD LDS_TEST_OFFLINE LDS_TEST_IMPORT LDS_TEST_SIGN LDS_TEST_INCIDENT LDS_TEST_GITSTORING
-    exec flock "$LDS_STACK_LOCK" python3 scripts/lab.py python3 scripts/demolab.py "$@"
+    exec flock --no-fork "$LDS_STACK_LOCK" python3 scripts/lab.py python3 scripts/demolab.py "$@"
 }
 
 bouwen() {
