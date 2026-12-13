@@ -1,0 +1,622 @@
+[
+  {
+    "bron": "go",
+    "naam": "github.com/davecgh/go-spew",
+    "versie": "v1.1.1",
+    "licentie": "ISC",
+    "controle": "h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=",
+    "bereik": "modulegraaf",
+    "licentiebestand": "1b93a317849ee09d3d7e4f1d20c2b78ddb230b4becb12d7c224c927b9d470251"
+  },
+  {
+    "bron": "go",
+    "naam": "github.com/jackc/pgpassfile",
+    "versie": "v1.0.0",
+    "licentie": "MIT",
+    "controle": "h1:/6Hmqy13Ss2zCq62VdNG8tM1wchn8zjSGOBJ6icpsIM=",
+    "bereik": "programma",
+    "licentiebestand": "adb1663fda031df8f4344aa68f299fd87d80353e31339406742ded21dae65702"
+  },
+  {
+    "bron": "go",
+    "naam": "github.com/jackc/pgservicefile",
+    "versie": "v0.0.0-20240606120523-5a60cdf6a761",
+    "licentie": "MIT",
+    "controle": "h1:iCEnooe7UlwOQYpKFhBabPMi4aNAfoODPEFNiAnClxo=",
+    "bereik": "programma",
+    "licentiebestand": "fc505773403fe869ed64cc2235cdd13988a427bb7e3a7e7004a3f4b27420f8fc"
+  },
+  {
+    "bron": "go",
+    "naam": "github.com/jackc/pgx/v5",
+    "versie": "v5.13.0",
+    "licentie": "MIT",
+    "controle": "h1:Hl08k64maU0nrRyVUEbwCnK6/gT0EhMrtAqBHz9/gA4=",
+    "bereik": "programma",
+    "licentiebestand": "467f95e074fe23079a5623ed652619682692041b8551da27e3c2ddb9659a1507"
+  },
+  {
+    "bron": "go",
+    "naam": "github.com/jackc/puddle/v2",
+    "versie": "v2.2.3",
+    "licentie": "MIT",
+    "controle": "h1:f8HoREISb3l5eO9coPgK7U3hKLhWGokOFVcThl5jrao=",
+    "bereik": "programma",
+    "licentiebestand": "2d50e98a4900b4d6457a38d39c1432fdc156fc2f7b365f2e33ec9344acbb0057"
+  },
+  {
+    "bron": "go",
+    "naam": "github.com/kr/pretty",
+    "versie": "v0.3.0",
+    "licentie": "MIT",
+    "controle": "h1:WgNl7dwNpEZ6jJ9k1snq4pZsg7DOEN8hP9Xw0Tsjwk0=",
+    "bereik": "modulegraaf",
+    "licentiebestand": "283c28b781bc7487bd7bcaf453cbd811f5ee8d7ce625cfcf8dcacae6ba1f4bb5"
+  },
+  {
+    "bron": "go",
+    "naam": "github.com/pmezard/go-difflib",
+    "versie": "v1.0.0",
+    "licentie": "BSD-3-Clause",
+    "controle": "h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=",
+    "bereik": "modulegraaf",
+    "licentiebestand": "2eb550be6801c1ea434feba53bf6d12e7c71c90253e0a9de4a4f46cf88b56477"
+  },
+  {
+    "bron": "go",
+    "naam": "github.com/stretchr/objx",
+    "versie": "v0.1.0",
+    "licentie": "MIT",
+    "controle": "h1:4G4v2dO3VZwixGIRoQ5Lfboy6nUhCyYzaqnIAPPhYs4=",
+    "bereik": "modulegraaf",
+    "licentiebestand": "b2663894033a05fd80261176cd8da1d72546e25842d5c1abcc852ca23b6b61b0"
+  },
+  {
+    "bron": "go",
+    "naam": "github.com/stretchr/testify",
+    "versie": "v1.11.1",
+    "licentie": "MIT",
+    "controle": "h1:7s2iGBzp5EwR7/aIZr8ao5+dra3wiQyKjjFuvgVKu7U=",
+    "bereik": "modulegraaf",
+    "licentiebestand": "f8e536c1c7b695810427095dc85f5f80d44ff7c10535e8a9486cf393e2599189"
+  },
+  {
+    "bron": "go",
+    "naam": "golang.org/x/crypto",
+    "versie": "v0.61.0",
+    "licentie": "BSD-3-Clause",
+    "controle": "h1:+NM0C+V6ik1W6g+IfnOCluS/oMe9xRcsUPWL5QRmLqU=",
+    "bereik": "programma",
+    "licentiebestand": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+  },
+  {
+    "bron": "go",
+    "naam": "golang.org/x/image",
+    "versie": "v0.49.0",
+    "licentie": "BSD-3-Clause",
+    "controle": "h1:Qtqdy1fMtVp/Lg1555q6Xv/m6KmImY62ehi5b+qsbxI=",
+    "bereik": "modulegraaf",
+    "licentiebestand": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+  },
+  {
+    "bron": "go",
+    "naam": "golang.org/x/mod",
+    "versie": "v0.43.0",
+    "licentie": "BSD-3-Clause",
+    "controle": "h1:MFuq5J6s35W9D3IjkwyWc9vHh0nENOrt5K8Iof4ofmg=",
+    "bereik": "modulegraaf",
+    "licentiebestand": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+  },
+  {
+    "bron": "go",
+    "naam": "golang.org/x/net",
+    "versie": "v0.65.0",
+    "licentie": "BSD-3-Clause",
+    "controle": "h1:NiZK95UyWpPSIeZVsl5H2z+a8qIkbdgqW0FklA2Bpmw=",
+    "bereik": "programma",
+    "licentiebestand": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+  },
+  {
+    "bron": "go",
+    "naam": "golang.org/x/sync",
+    "versie": "v0.25.0",
+    "licentie": "BSD-3-Clause",
+    "controle": "h1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=",
+    "bereik": "programma",
+    "licentiebestand": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+  },
+  {
+    "bron": "go",
+    "naam": "golang.org/x/sys",
+    "versie": "v0.51.0",
+    "licentie": "BSD-3-Clause",
+    "controle": "h1:GiQbI5SIsPK6ijvHbEJTccHfVpu1NeUOzk2I0ojkU/s=",
+    "bereik": "programma",
+    "licentiebestand": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+  },
+  {
+    "bron": "go",
+    "naam": "golang.org/x/term",
+    "versie": "v0.49.0",
+    "licentie": "BSD-3-Clause",
+    "controle": "h1:oW3KVlANijdXEC55bgoaNdUeP5RwPj3Wlfc+I41q3+U=",
+    "bereik": "modulegraaf",
+    "licentiebestand": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+  },
+  {
+    "bron": "go",
+    "naam": "golang.org/x/text",
+    "versie": "v0.45.0",
+    "licentie": "BSD-3-Clause",
+    "controle": "h1:cld7bVBlRl50y3P0xk8sJHwwJGrV9w1Nl2dBJV9SHvs=",
+    "bereik": "programma",
+    "licentiebestand": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+  },
+  {
+    "bron": "go",
+    "naam": "golang.org/x/tools",
+    "versie": "v0.53.0",
+    "licentie": "BSD-3-Clause",
+    "controle": "h1:T3bIVp3zjHG9/aEiFk6BXxFh5/Vcbk7JA5hRq1cG8IU=",
+    "bereik": "modulegraaf",
+    "licentiebestand": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+  },
+  {
+    "bron": "go",
+    "naam": "gopkg.in/check.v1",
+    "versie": "v1.0.0-20201130134442-10cb98267c6c",
+    "licentie": "BSD-2-Clause",
+    "controle": "h1:Hei/4ADfdWqJk1ZMxUNpqntNwaWcugrBjAiHlqqRiVk=",
+    "bereik": "modulegraaf",
+    "licentiebestand": "69ce77f2b1c9c608d27f2d749b0e7d0c13960ed3b0dc07b973ac940e362e5d9c"
+  },
+  {
+    "bron": "go",
+    "naam": "gopkg.in/yaml.v3",
+    "versie": "v3.0.1",
+    "licentie": "MIT AND Apache-2.0",
+    "controle": "h1:fxVm/GzAzEWqLHuvctI91KS9hhNmmWOoWu0XTYJS7CA=",
+    "bereik": "modulegraaf",
+    "licentiebestand": "d18f6323b71b0b768bb5e9616e36da390fbd39369a81807cca352de4e4e6aa0b"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/aix-ppc64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/android-arm",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-kXXoiPVVGQcnIYGOeaovwOURpniDBpSq4A03qkQ+BMQqtGG6HYap3xne9C1O1yo4TR3qxlCX5IqqmX6fFo2Lqg==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/android-arm64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-5YfKeeI8qWfBZIX+u2xZC3Zlb3Os/gLS2sbEKM+I4ZOcsWmHS2WLysCcQZDAFRslDUU5Oiq44gf6PYN1vGwG5A==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/android-x64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-O387ite7SzUyCcy3JQX4P4bLtEA7bLLkx+esve5JHnyYfNTxcVpXZo9jhdB0lTKN44gztELTdU7nS8Nr16Fs1Q==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/darwin-arm64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-n4KqkOQrraxHJcgjM1RvwbigfQKIKJVpM7xp+KsxiyUSrRdIXnt73VhrPAx0fV44hgfmIVKjxMN9J1t5jySVkw==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/darwin-x64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-uq6suIWYP37qzGddBKPw5QEQPi6HiLGsO7UmkpfyaYNQ3D+rN6w6WfwH+nuqcGXWvawGwxOEroO4YGnFh95azw==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/freebsd-arm64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-n+I0BTSRIoy+d6RPKnEVwql5UwBJolytvY4mAOIEJorKlqgPII8ix6slVVrfZ5Tnj7glIZvloylbB/EJPMWEXw==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/freebsd-x64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-78XJTJkvPs0kz2w61301PJjXl4g7q3JqiYMZ/M/yVI73EHBrCRTgkhu9oqG7vPqq+a/yadEW8aD+agKlk5xrmg==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/linux-arm",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-XlDnu2q5yoqems+xay6wSAcg9DDD7K9RLKZEBOMZm3ckNpJBvOX20tSfby8KfrrhINDyv9V2YVZKY/SpoGJI8w==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/linux-arm64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-pW4AC0P3it8c7do9MVM4p51FzHzdM/TZrerurgRcHJ2WTa1VQ1CIq18xncfpBJw4ojkiZZrKW2yIBWBP92j6Ug==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/linux-ia32",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-CYbnj78HsIeA+DhgUKgFCfvNsTHFhMMrinUrMZpDXJXKN8T3XViTZ/+wtHeVxEWY8ewSzTFN+nRmSwO2tZaLUQ==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/linux-loong64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-buwkd8nsph4R+ajRvw0qM5Hja/TXQow3ptzWO2EbG/cqcIkHloRrdlBtQlshyYGTNFvfkfJ5tpPLVkY4DtsPfQ==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/linux-mips64el",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-ZVykbDyk7519VwiNb9Lcj9m8XM6v5V9uKPvrEMkkEedVewf+0itkhahp4HDpgERXhwLRpWFypsGbG/J8s0QjJA==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/linux-ppc64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-CAXl+Dtd9UUuJd8pKKdwh6MLm3MUMiqMPmhZ3tTSXPqfyQ3vDl6R5hZdZ/kYojK4ofXtdfSv1tFq8XzWx3heNQ==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/linux-riscv64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-GeXCej4IQtU1B+QlDV8W/RRvbzI3O/Stss+/bCXv4lZls5WGRtu2a+3JkA3i4qIUlMXpcHebWpF8AkJhATowuA==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/linux-s390x",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-3H1weTYZPxt/WOhByszQZybS9w5lKzUn1FDMsgEChbHWQwHYQQRfBxgCcZvPhjHfKyJjIievvMmEUawJrdY9Dg==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/linux-x64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-4xTZr1FUmSoQW4XIWmit3tzQrUTZM+N3P0XV8xROKYF50XfI7xeO90+1bZvNwxIufQ9hDQVRJH5YhgPVF8A/HQ==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/netbsd-arm64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-sSATRjPeDBg3pdgHoQfoYBob11Kk1FGa9lui5RIHZCoCkJa9QKlvl3/vKz2usCmYYjs7ymJR/2Nnsqe+Hjt5nw==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/netbsd-x64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-lqnzCV+mM0gIADaKihiCg6ifgfU2L3h5E33rNQBN1Y4MaVGnzryzmvvf7UHxprpQdE8hpqLolJ9Rl+SkIRDpyw==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/openbsd-arm64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-AL2qJILH7lNjrDmCQDvdxMfAUIv8KMNZOvrwAQ8i8//ntL9FflhOyMJ8OZSMBb8/AWXe3/5v5S20y3zCoZWKoQ==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/openbsd-x64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-QtiuPytchRyC4rwUKhexJdQKvDuZ6hWloi3igqPQNUJCS1/v9EiO3UTOXR6A3FoMo4fnAKbWJdqaIwhOzh8qEw==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/openharmony-arm64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-WkhYDmpTjLvGlScA1rwjRUmhl4k8oXR3cIbtqWmELgU/dFeHHlEllxDvdWcNJV9rbzCexB5vz8gtNewWLgCT7Q==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/sunos-x64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-GPMSkTOtMnv2U2F8gxe4Io6qmVs+YKyp832Etqqxr0hFngmXQ3rzwytelm3GIn7T4VviRUlf3sOgBOiTdvaf7g==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/win32-arm64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-PIhhEkE9uPBleRBrQEJpUn7MBnibZzbGzYWPmY3x+YoVg/95zbjB4CxPPOQ8l5tYYM4mMaCthF8/1DIfBQQyWQ==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/win32-ia32",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-YmJbfTlvU7Sdn9BB+4PRES4oB6pxgS37MAONj+hBr/cpXS1aBPKXxNnDbu+QCWPj0o9dgyxeq79g6c5P8KeuYA==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@esbuild/win32-x64",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@fontsource-variable/inter",
+    "versie": "5.3.2",
+    "licentie": "OFL-1.1",
+    "controle": "sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==",
+    "bereik": "web",
+    "licentiebestand": "3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345"
+  },
+  {
+    "bron": "npm",
+    "naam": "@fontsource-variable/jetbrains-mono",
+    "versie": "5.3.1",
+    "licentie": "OFL-1.1",
+    "controle": "sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==",
+    "bereik": "web",
+    "licentiebestand": "403581b69dac5cff4079205e01c6b467e56af449ecbd7247693ddb1baafa005b"
+  },
+  {
+    "bron": "npm",
+    "naam": "@napi-rs/canvas",
+    "versie": "1.2.1",
+    "licentie": "MIT",
+    "controle": "sha512-dTFJYKi4eE9Yr9FlLi7hN/Q+15VVmpnA1HrKkTzGQuWiVw5MWBL2reLXAaXUMENmzKxtlqYCtCp1NIeQqx+uEA==",
+    "bereik": "optioneel",
+    "licentiebestand": "0b8e3b4f0042f33677406344854c1dcce3a2878eb3a3f6baee58c6f5752655ce"
+  },
+  {
+    "bron": "npm",
+    "naam": "@napi-rs/canvas-android-arm64",
+    "versie": "1.2.1",
+    "licentie": "MIT",
+    "controle": "sha512-CtM+0Xieqc8jMyIm6sPLbnvDut4/BmSAP+HQnbbwPcw3ZG+bY1NhwndtpOzAPcNbIPyWuiShSF99/Ja7vYeXbw==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@napi-rs/canvas-darwin-arm64",
+    "versie": "1.2.1",
+    "licentie": "MIT",
+    "controle": "sha512-DazlaWwTa1xIdROpA8e95ttU4yNedl6brXbqBm+upoQ/1WIpmDu4zwanYp6ftGIbrjMld/OjJK15kFrDPWLoEQ==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@napi-rs/canvas-darwin-x64",
+    "versie": "1.2.1",
+    "licentie": "MIT",
+    "controle": "sha512-XU9zFjeRusfeP49/Dk4CNqvMzxOiBtrl6Qoyndp2Wxk0LhJxgiUhhSMGLIripipZZKfKJOo1h/k8FswMVk0PuA==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@napi-rs/canvas-linux-arm-gnueabihf",
+    "versie": "1.2.1",
+    "licentie": "MIT",
+    "controle": "sha512-24R1MI8ZcWSrqU5rD+hRelWsoExMc4Bo8vRbIIge4f5X97P4pvrPMIMV0e5szSyU9y5aF8gA+CCXwWWRwFthYg==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@napi-rs/canvas-linux-arm64-gnu",
+    "versie": "1.2.1",
+    "licentie": "MIT",
+    "controle": "sha512-2pxxAlQ3wTYxqZnuqXhQbE4sTvLC1/dYkuPpudggCgvQXRb6KYm6K01UAL2kWqpkTqFmy6kHfIjLJ/86vQhOnQ==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@napi-rs/canvas-linux-arm64-musl",
+    "versie": "1.2.1",
+    "licentie": "MIT",
+    "controle": "sha512-+Ksk8ilbmbA4oMu+BfOL/WZMeDY0Z40TblthqS8Ssr6K7MFXh9707O1H3uJcVx3H7plXWsDuycGai20FBRO0sg==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@napi-rs/canvas-linux-riscv64-gnu",
+    "versie": "1.2.1",
+    "licentie": "MIT",
+    "controle": "sha512-B7Y0cljUn/kTmDiSJ7q94axEvQMJLoJZX8FDf8+JdvAkQiUR2tHnDomGIxtHsvXGmzf3UE736YdtvNLEfCDjdg==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@napi-rs/canvas-linux-x64-gnu",
+    "versie": "1.2.1",
+    "licentie": "MIT",
+    "controle": "sha512-1/7y8Yx589PcQE8Xuvc0ZLRwEsjA1FonfV+ZWUS4s+pwI6Aa5i+VHUhAv+pR1692A+mIjuaH5FpH89+CFK0Nng==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@napi-rs/canvas-linux-x64-musl",
+    "versie": "1.2.1",
+    "licentie": "MIT",
+    "controle": "sha512-fiO90vFdt9Kq3v+sPHSczzbpRi2CTMx6NQdfD31zfJFeouXVR8EeiGyHpXuV5wwE6ui7IQLmVTHq7Uz3V0xq/w==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@napi-rs/canvas-win32-arm64-msvc",
+    "versie": "1.2.1",
+    "licentie": "MIT",
+    "controle": "sha512-COZrzxhGGpWwP+3xMtppDz3J7ycLKsIZfClKxAmJRZFR5sVmiujy+ShnMyzmQtzTzpFInxkzQ35maAxYjR88kA==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@napi-rs/canvas-win32-x64-msvc",
+    "versie": "1.2.1",
+    "licentie": "MIT",
+    "controle": "sha512-oPzPLrFlox/NAcqVVT8mHaXF0FsQ2XXX3nWy/l5yV/NksxBf9V/nnCes+O5fz+xzzwDNVjL5EOk7+siz5HmfCA==",
+    "bereik": "optioneel"
+  },
+  {
+    "bron": "npm",
+    "naam": "@playwright/test",
+    "versie": "1.66.0",
+    "licentie": "Apache-2.0",
+    "controle": "sha512-P+EWb/ZNUIcVi5ohPAEZaNk1udV7Q+aW+AuQ4P2QKKOrU90AGjBL4TV0zZKNTON7KkEX6i7OQJisgwIqfozbAw==",
+    "bereik": "ontwikkeling",
+    "licentiebestand": "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb"
+  },
+  {
+    "bron": "npm",
+    "naam": "@types/react",
+    "versie": "19.3.3",
+    "licentie": "MIT",
+    "controle": "sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog==",
+    "bereik": "web",
+    "licentiebestand": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+  },
+  {
+    "bron": "npm",
+    "naam": "@types/react-dom",
+    "versie": "19.3.0",
+    "licentie": "MIT",
+    "controle": "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==",
+    "bereik": "ontwikkeling",
+    "licentiebestand": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+  },
+  {
+    "bron": "npm",
+    "naam": "csstype",
+    "versie": "3.2.4",
+    "licentie": "MIT",
+    "controle": "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==",
+    "bereik": "web",
+    "licentiebestand": "11d55bd4541c75ee7879547ac49089c489163dae49551389713c3d026cab383e"
+  },
+  {
+    "bron": "npm",
+    "naam": "esbuild",
+    "versie": "0.28.2",
+    "licentie": "MIT",
+    "controle": "sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA==",
+    "bereik": "ontwikkeling",
+    "licentiebestand": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
+  },
+  {
+    "bron": "npm",
+    "naam": "lucide-react",
+    "versie": "1.91.0",
+    "licentie": "ISC AND MIT",
+    "controle": "sha512-v8ouIvdloBZ/EMVvyCNvQ9wipkMRlo0XKEotm8cQdquuZOwfhUdh8WFSdCJpejPrFGC6Pjv2PbFajRVH8oZ7Ug==",
+    "bereik": "web",
+    "licentiebestand": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57"
+  },
+  {
+    "bron": "npm",
+    "naam": "pdfjs-dist",
+    "versie": "6.5.438",
+    "licentie": "Apache-2.0",
+    "controle": "sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==",
+    "bereik": "web",
+    "licentiebestand": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+  },
+  {
+    "bron": "npm",
+    "naam": "playwright",
+    "versie": "1.66.0",
+    "licentie": "Apache-2.0",
+    "controle": "sha512-GG19jftmeefQi14e+ovv4xQP+ZSZubqV7ZMcszvP27vE9Ke2SX/RlwmToHvq+IWCTZnidHuEWgdG3j8tqgwTfg==",
+    "bereik": "ontwikkeling",
+    "licentiebestand": "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb"
+  },
+  {
+    "bron": "npm",
+    "naam": "playwright-core",
+    "versie": "1.66.0",
+    "licentie": "Apache-2.0",
+    "controle": "sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA==",
+    "bereik": "ontwikkeling",
+    "licentiebestand": "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb"
+  },
+  {
+    "bron": "npm",
+    "naam": "react",
+    "versie": "19.3.1",
+    "licentie": "MIT",
+    "controle": "sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==",
+    "bereik": "web",
+    "licentiebestand": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93"
+  },
+  {
+    "bron": "npm",
+    "naam": "react-dom",
+    "versie": "19.3.1",
+    "licentie": "MIT",
+    "controle": "sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==",
+    "bereik": "web",
+    "licentiebestand": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93"
+  },
+  {
+    "bron": "npm",
+    "naam": "scheduler",
+    "versie": "0.28.0",
+    "licentie": "MIT",
+    "controle": "sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==",
+    "bereik": "web",
+    "licentiebestand": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93"
+  },
+  {
+    "bron": "npm",
+    "naam": "typescript",
+    "versie": "6.0.3",
+    "licentie": "Apache-2.0",
+    "controle": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==",
+    "bereik": "ontwikkeling",
+    "licentiebestand": "a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47"
+  }
+]

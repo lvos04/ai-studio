@@ -33,6 +33,8 @@ def functies(name, env, pattern):
 
 
 add("bouwen", "bash studio.sh bouwen")
+add("onderdelen", "python3 scripts/afhankelijkheden.py")
+add("software", lock + "python3 scripts/software.py")
 add(
     "hulpmiddelen",
     "go version && node --version && npm --version && python3 --version && "
@@ -132,6 +134,7 @@ basis = [
 ]
 uitgebreid = [
     "schema",
+    "onderdelen",
     "race",
     "werkvm",
     "functies",
@@ -146,6 +149,7 @@ uitgebreid = [
 ]
 containers = [
     "image",
+    "software",
     "wizard",
     "afscherming",
     "herstel",
