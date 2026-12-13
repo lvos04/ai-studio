@@ -108,6 +108,18 @@ def controleer_programmas(pakket, stappen, commit):
         and register["onbekende_digest"] == "geweigerd",
         "De uitgave, aanvraag en het registerbewijs horen niet bij elkaar",
     )
+    sessies = json.loads((pakket / "bewijs/stukken/bewaren/meting.json").read_bytes())
+    eerste = sessies["nieuw"]
+    eis(
+        set(sessies) == {"nieuw", "terug", "ingetrokken"}
+        and eerste == sessies["terug"] == sessies["ingetrokken"]
+        and eerste["bytes"] > 0
+        and re.fullmatch(r"[a-f0-9]{40}", eerste["commit"])
+        and all(
+            re.fullmatch(r"[a-f0-9]{64}", eerste[n]) for n in ("zip", "sbom", "bewijs")
+        ),
+        "De uitgave is gewijzigd tussen twee starts van de werkplaats.",
+    )
     gesprekken = pakket / "bewijs/stukken/projectvraag"
     antwoorden = [
         json.loads((gesprekken / (n + ".json")).read_bytes())

@@ -4,6 +4,13 @@ set -euo pipefail
 umask 077
 cd -- "$(dirname -- "$0")"
 project=$(pwd -P)
+modus=proberen
+if [[ $# == 1 && $1 == --bewaren ]]; then
+    modus=bewaren
+elif (( $# != 0 )); then
+    echo "Gebruik bash Probeer.sh of bash Probeer.sh --bewaren." >&2
+    exit 2
+fi
 if [[ $EUID -eq 0 || $(uname -sm) != "Linux x86_64" ]]; then
     echo "De snelle proef vereist Linux x86-64 en een gebruiker zonder beheerdersrechten." >&2
     exit 2
@@ -29,4 +36,4 @@ for item in studio worker; do
 done
 echo "De eerste proef heeft de vastgelegde openbare uitgave van Forgejo nodig."
 python3 scripts/haal-gereedschap.py forgejo
-exec bash studio.sh proberen
+exec bash studio.sh "$modus"

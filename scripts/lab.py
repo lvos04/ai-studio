@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Leeg lokaal testlab. Alleen eigen subprocessen en eigen tijdelijke bestanden."""
+"""Een tijdelijk testlab of de afgeschermde lokale werkplaats."""
 import contextlib
 import json
 import os
@@ -14,6 +14,7 @@ import tempfile
 import time
 import threading
 import urllib.request
+from standplaats import Ongeldig, openen, poort, terug
 
 
 def vrij():
@@ -55,17 +56,22 @@ def uitvoeren_stil(*args):
 
 @contextlib.contextmanager
 def database(root):
-    port = vrij()
+    port = poort("postgres", vrij)
     password = secrets.token_hex(28)
     pgdata = root / "postgres"
-    passfile = root / "nieuw"
-    passfile.write_text(password)
-    uitvoeren_stil("initdb", "-D", pgdata, "--username", "beheer", "--encoding=UTF8",
-                   "--locale=C", "--auth=scram-sha-256", "--pwfile", passfile)
-    passfile.unlink()
+    if not terug():
+        passfile = root / "nieuw"
+        passfile.write_text(password)
+        uitvoeren_stil("initdb", "-D", pgdata, "--username", "beheer", "--encoding=UTF8",
+                       "--locale=C", "--auth=scram-sha-256", "--pwfile", passfile)
+        passfile.unlink()
     uitvoeren_stil("pg_ctl", "start", "-w", "-D", pgdata, "-l", root / "pg.log",
                    "-o", f"-k '' -h localhost -p {port} -c shared_buffers=24MB -c max_connections=30")
     try:
+        if terug():
+            print("Bestaande lokale databases actief", flush=True)
+            yield port, None
+            return
         env = dict(os.environ, PGPASSWORD=password, PGHOST="localhost", PGPORT=port, PGUSER="beheer")
         roles = {}
         for role in ("studio", "smid"):
@@ -86,12 +92,13 @@ def database(root):
 
 @contextlib.contextmanager
 def forge(root, pgport, pgpass):
-    port = vrij()
+    port = poort("smid", vrij)
     base = f"http://localhost:{port}"
     folder = root / "smid"
-    folder.mkdir()
+    folder.mkdir(exist_ok=terug())
     ini = folder / "app.ini"
-    ini.write_text(f"""APP_NAME = Studio Proef
+    if not terug():
+        ini.write_text(f"""APP_NAME = Studio Proef
 RUN_USER = {pwd.getpwuid(os.getuid()).pw_name}
 RUN_MODE = prod
 WORK_PATH = {folder}
@@ -130,11 +137,12 @@ LEVEL = Warn
 """)
     cmd = ["forgejo", "-w", folder, "-c", ini]
     uitvoeren_stil(*cmd, "migrate")
-    uitvoeren_stil(*cmd, "admin", "user", "create", "--username", "werkplaats",
-                   "--email", "werkplaats@lds.invalid", "--random-password", "--must-change-password=false")
-    pat = uitvoeren_stil(*cmd, "admin", "user", "generate-access-token", "--username", "werkplaats",
-                         "--token-name", "beheer-lokaal", "--scopes", "write:repository,write:user,write:issue", "--raw")
-    (root / "forge.token").write_text(pat.splitlines()[-1])
+    if not terug():
+        uitvoeren_stil(*cmd, "admin", "user", "create", "--username", "werkplaats",
+                       "--email", "werkplaats@lds.invalid", "--random-password", "--must-change-password=false")
+        pat = uitvoeren_stil(*cmd, "admin", "user", "generate-access-token", "--username", "werkplaats",
+                             "--token-name", "beheer-lokaal", "--scopes", "write:repository,write:user,write:issue", "--raw")
+        (root / "forge.token").write_text(pat.splitlines()[-1])
     with (root / "forge.log").open("w") as log:
         proc = sp.Popen([*cmd, "web"], stdout=log, stderr=log)
         try:
@@ -188,13 +196,20 @@ def interactief():
             proc.send_signal(signal.SIGINT)
             code = proc.wait(40)
         if code:
-            raise RuntimeError(f"Het tijdelijke lab stopte met {code}")
+            raise RuntimeError(f"Het lokale lab stopte met {code}")
     finally:
         stop(proc)
 
 
 def main():
     os.umask(0o077)
+    for k in ("LDS_STANDPLAATS", "LDS_POORTEN"):
+        os.environ.pop(k, None)
+    bewaren = sys.argv[1:2] == ["--bewaren"]
+    if bewaren:
+        sys.argv.pop(1)
+        if sys.argv[1:] != ["python3", "scripts/demolab.py"]:
+            sys.exit("Bewaren is alleen mogelijk tijdens een gewone lokale start.")
     if sys.argv[1:] == ["python3", "scripts/demolab.py"]:
         print("De lokale labproef start nu.", flush=True)
     keten = Path(os.environ["KETEN"]).resolve()
@@ -204,8 +219,9 @@ def main():
     os.environ.update({"TMPDIR": str(tmp), "HOME": str(keten / "home"), "NO_PROXY": "localhost",
                        "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0"})
     (keten / "home").mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="lab-", dir=tmp) as d:
-        root = Path(d)
+    with contextlib.ExitStack() as stack:
+        root = openen(keten) if bewaren else Path(stack.enter_context(
+            tempfile.TemporaryDirectory(prefix="lab-", dir=tmp)))
         try:
             with database(root) as db, forge(root, *db) as base:
                 os.environ.update(LDS_DB_FILE=str(root / "db.url"), LDS_FORGE_URL=base,
@@ -226,9 +242,12 @@ def main():
                     if mark in s:
                         print(f"{f.name} bevat diagnose {mark}", file=sys.stderr)
             raise
-    print("Testlab gestopt en opgeruimd", flush=True)
+    print("Werkplaats gestopt en bewaard" if bewaren else "Testlab gestopt en opgeruimd", flush=True)
 
 
 if __name__ == "__main__":
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
-    main()
+    try:
+        main()
+    except Ongeldig as exc:
+        sys.exit(str(exc))

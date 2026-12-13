@@ -78,6 +78,7 @@ groepen = {
     "aanroepen": "API en taakrechten",
     "gebruik": "Normale start",
     "pakket": "Uitpakken en starten",
+    "bewaren": "Lokale werkplaats heropenen",
     "schema": "Schemacontrole",
     "onderdelen": "Afhankelijkheden",
     "race": "Gelijktijdigheid",
@@ -293,7 +294,7 @@ def functies(data):
             )
             f["stappen"].append(naam)
     gesorteerd = sorted(gevonden.values(), key=lambda entry: int(entry["id"][1:]))
-    verwacht = {f"F{i:02}" for i in range(1, 176)}
+    verwacht = {f"F{i:02}" for i in range(1, 180)}
     eis(
         gevonden.keys() == verwacht,
         "Onverwachte functienummers " + ", ".join(sorted(gevonden.keys() ^ verwacht)),
@@ -467,7 +468,7 @@ def overzicht(data, samenvatting, rijen):
         f"* {n['beelden']} genummerde schermbeelden. De [opname van Studio](bewijs/stukken/rondleiding/Studio.webm) volgt de takenlijst van invoer tot vrijgave. Het HTML-rapport biedt Nederlandse ondertitels. De tweede video toont de officiële installatiewizard met gesimuleerde middleware. De registratie van de runner gebruikt een echte lokale Forgejo.",
         f"* Van de {n['criteria']} criteria zijn er {n['LOKAAL']} lokaal aangetoond, {n['DEELS']} gedeeltelijk getoetst en {n['BLOCKED']} geblokkeerd. Eén criterium kan meerdere proeven nodig hebben.",
         "",
-        "De normale start, de uitgepakte gebruiksversie, het pakket met één worker per rol, de virtuele werkgast en de upgrade zijn apart benaderd. De browser heeft onder meer een eis gekozen uit een testdocument, de webapp bediend, de uitgave beoordeeld en de werkelijke download gecontroleerd. De aanvullende tests voeren ook de gedownloade webapp in een afzonderlijke container uit.",
+        "De normale start, drie sessies van de uitgepakte werkplaats, het pakket met één worker per rol, de virtuele werkgast en de upgrade zijn apart benaderd. De browser heeft onder meer een eis gekozen uit een testdocument, de webapp bediend, de uitgave beoordeeld en de werkelijke download gecontroleerd. De aanvullende tests voeren ook de gedownloade webapp in een afzonderlijke container uit.",
         "",
         "Zie [alle functiecontroles](bewijs/FUNCTIES.md), [het bereik van de browser](bewijs/stukken/schermdekking/SCHERMDEKKING.md), [de API-telling](bewijs/API.csv), [de bewijsindex](bewijs/manifest.json) en [de omgevingen](bron/COMPATIBILITY.md). De meetstappen in de tabellen verwijzen naar dezelfde namen in de bewijsindex en de logbestanden. Het HTML-rapport kan ook als los bestand worden bekeken.",
         "",

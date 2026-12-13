@@ -27,7 +27,15 @@ bash studio.sh starten
 1. De eerste keer verifieert het script drie vastgelegde downloads en bouwt het de programma’s. Alle verdere proefgegevens staan in een eigen ketenmap. Standaard is dat `.lds` in het project. Een vooraf ingestelde absolute `KETEN` met rechten 0700 heeft voorrang.
 2. Open de getoonde lokale HTTPS-URL. Vergelijk in de certificaatdetails de SHA-256 met de vingerafdruk in de terminal. Stop bij verschil. Het tijdelijke installatiecertificaat is zelfondertekend.
 3. Meld aan als `beheer` met het eenmalig voor dit lab gegenereerde wachtwoord. De terminal noemt het afgeschermde bestand waarin het staat. Voer het wachtwoord alleen op de gecontroleerde lokale pagina in.
-4. Houd de terminal open. **Bij Ctrl+C worden de labdatabases, de Git-dienst en alle tijdelijke projecten verwijderd.** Download eerst de gewenste bestanden. Voor opslag over een herstart heen is er het [containerprofiel met een eigen gegevensvolume](INSTALL_TRUENAS.md).
+4. Houd de terminal open. **Bij Ctrl+C worden de labdatabases, de Git-dienst en alle tijdelijke projecten verwijderd.** Download eerst de gewenste bestanden. Voor de bewaaroptie gelden de afzonderlijke instructies hieronder.
+
+## Een lokaal testproject bewaren
+
+Start na de bouw met `bash studio.sh bewaren`. In de uitgepakte gebruiksversie kies je vanaf de eerste start `bash Probeer.sh --bewaren`. Stop met **Ctrl+C** en wacht op de melding dat de werkplaats is bewaard. Gebruik bij iedere volgende sessie dezelfde opdracht vanuit dezelfde map. De standaardproef blijft tijdelijk en opent een ander, leeg lab.
+
+Deze optie bewaart onder `$KETEN/werkplaats` de twee databases, Git, certificaten en drie workeridentiteiten. In de ZIP staat de werkplaats onder `.proef/werkplaats`. Het gebruikerswachtwoord uit het afgeschermde bestand blijft geldig. Zet hier uitsluitend verzonnen gegevens in en deel deze map met niemand. Gebruik een eigen account op het testsysteem. Geef een ingetrokken worker alleen via een nieuwe, bewuste koppeling toegang.
+
+Een ontbrekende of gewijzigde sleutel, een verplaatste map of een bezette poort stopt de start. Geef bij een poortconflict de eigen proef tijd om af te sluiten. Laat de bestaande map intact als de inrichting voortijdig is gestopt. Een nieuwe, lege uitpakmap geeft je een afzonderlijke werkplaats. Deze lokale optie vervangt geen back-up. Voor de afgescheiden container zie het [profiel met een eigen gegevensvolume](INSTALL_TRUENAS.md).
 
 ## Van opdracht tot download
 

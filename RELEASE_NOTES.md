@@ -26,7 +26,7 @@ De schermopname in het rapport toont de opdracht, de voortgang van de taken, de 
 
 Controleer eerst de externe controlesommen. Pak de ZIP alleen in een nieuwe map uit. Controleer binnen die map het tweede controlesombestand. Gebruik `bash Probeer.sh` voor een tijdelijke lokale installatie. Het script gebruikt de bijgeleverde Linux-programma’s en haalt zo nodig het gecontroleerde Forgejo-programma op. Git, PostgreSQL 16-servergereedschap, Python, GNU coreutils, Bash, util-linux en een geldig CA-pakket moeten al beschikbaar zijn. Om vanaf bron te bouwen volg je [README.md](README.md).
 
-Met Ctrl+C sluit de tijdelijke proef af en vervallen de labgegevens. Bewaar gewenste downloads vooraf. Voor een blijvende lokale proef is een eigen gegevensvolume nodig. Zie de [installatiehandleiding](INSTALL_TRUENAS.md) en [herstelprocedure](BACKUP_RESTORE.md).
+Met Ctrl+C sluit de tijdelijke proef af en vervallen de labgegevens. Bewaar gewenste downloads vooraf. Met `bash Probeer.sh --bewaren` vanaf de eerste start blijft een aparte lokale werkplaats behouden. Gebruik op iedere volgende dag dezelfde opdracht op dezelfde plek. Containerproeven bewaren de data in een eigen volume. Zie de [installatiehandleiding](INSTALL_TRUENAS.md) en [herstelprocedure](BACKUP_RESTORE.md).
 
 ## Containerexport
 

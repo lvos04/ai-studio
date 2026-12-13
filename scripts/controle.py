@@ -75,6 +75,11 @@ add(
 add("gebruik", "python3 tests/integratie/start.py", timeout=1500)
 add("pakket", "python3 scripts/pakket.py", timeout=1700)
 add(
+    "bewaren",
+    'PYTHONPATH="$PWD/scripts" python3 tests/integratie/bewaren.py',
+    timeout=2400,
+)
+add(
     "werkvm",
     'CGO_ENABLED=0 go build -p 2 -trimpath -buildvcs=false -ldflags="-s -w" '
     '-o "$KETEN/bin/lds-gast" ./tests/werkvm && LDS_TEST_WERKVM=1 '
@@ -184,6 +189,7 @@ uitgebreid = [
     "werkvm",
     "workerwissel",
     "pakket",
+    "bewaren",
     "functies",
     "browserworker",
     "browserjob",

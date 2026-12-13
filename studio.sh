@@ -12,7 +12,9 @@ lokale_proef() {
     unset LDS_IMPORTS_FILE LDS_LOCAL_RUNTIME_FILE LDS_TRUST_FILE LDS_TLS_CERT LDS_TLS_KEY LDS_HEALTH_FILE
     unset LDS_TEST_BROWSERJOB
     unset LDS_CONTAINER_GUARD LDS_TEST_OFFLINE LDS_TEST_IMPORT LDS_TEST_SIGN LDS_TEST_INCIDENT LDS_TEST_GITSTORING
-    exec flock --no-fork "$LDS_STACK_LOCK" python3 scripts/lab.py python3 scripts/demolab.py "$@"
+    local opslag=()
+    if [[ ${1:-} == --bewaren ]]; then opslag=(--bewaren); shift; fi
+    exec flock --no-fork "$LDS_STACK_LOCK" python3 scripts/lab.py "${opslag[@]}" python3 scripts/demolab.py "$@"
 }
 
 bouwen() {
@@ -36,6 +38,7 @@ case ${1:-hulp} in
         ;;
     bouwen) bouwen ;;
     proberen) lokale_proef ;;
+    bewaren) lokale_proef --bewaren ;;
     starten)
         if [[ ! -x $KETEN/bin/lds-studio || ! -x $KETEN/bin/lds-worker || ! -x $KETEN/bin/forgejo ]]; then
             bash "$REPO/studio.sh" voorbereiden
@@ -59,6 +62,7 @@ bash studio.sh starten       Eerste keer downloaden en bouwen, daarna tijdelijk 
 bash studio.sh voorbereiden  Vastgelegde hulpmiddelen ophalen en bron bouwen
 bash studio.sh bouwen        Schone webbouw en zes Linux-programma’s
 bash studio.sh proberen      Alleen het tijdelijke lab starten met drie gekoppelde workers
+bash studio.sh bewaren       Testsessies bewaren in de eigen werkplaats met vaste lokale poorten
 bash studio.sh browser       De volledige eerste gebruikersroute in Chromium doorlopen
 bash studio.sh testen        Lokale controles met bewijs. Zie ook testen --help
 bash studio.sh image         Drie lokale images bouwen met de eigen tag uit LDS_IMAGE

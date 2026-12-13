@@ -18,6 +18,12 @@ De basismeting bevat bouw, versies, statische controle, tekstprotocol, Go-tests,
 
 Voor uitsluitend de start-tot-uitgaveroute op de actuele lokale bouw gebruik je `bash studio.sh testen browser`. Voor de overige reguliere schermen gebruik je `bash studio.sh testen functies`. Aanvullende scenario's zoals een tijdelijk defecte Git-dienst draaien afzonderlijk. De actuele keuzelijst staat onder `bash studio.sh testen --help`. Bij een bronwijziging is eerst `bash studio.sh bouwen` nodig.
 
+## De werkplaats heropenen
+
+`bash studio.sh testen bouwen bewaren` maakt een uitgave uit de lokale Git-commit, pakt die in de ketenmap uit en start drie keer `bash Probeer.sh --bewaren` als gewone gebruiker. De lokale start houdt zelf de gedeelde vergrendeling vast. Tussen de fasen stopt de eigen procesgroep met Ctrl+C. Er worden geen diensten van de host gebruikt.
+
+Playwright opent in iedere fase een schone browser. De eerste sessie maakt het project Leesclub en een runner, bedient de webpreview en geeft de beoordeelde versie uit. Na de eerste herstart controleert de proef de digest van het webpakket, de SBOM, het uitgiftebewijs en de Git-commit. Dezelfde workers verwerken een nieuwe opdracht. Na intrekking van één worker wordt nogmaals gestart. De nieuwe sessie moet de intrekking en dezelfde uitgave tonen. Negatieve proeven controleren ook ontbrekende, gewijzigde en gelinkte bestanden, verplaatsing en een bezette proefpoort. De tijdelijke werkplaats wordt daarna verwijderd.
+
 ## Afzonderlijke controles
 
 | Onderwerp | Opdracht na voorbereiding | Benodigd |

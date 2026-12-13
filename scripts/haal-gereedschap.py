@@ -85,7 +85,19 @@ def main():
             with tarfile.open(dest, "r:gz") as archive:
                 archive.extract(name, root / "bin", filter="data")
         else:
-            shutil.copyfile(dest, out)
+            if out.is_symlink():
+                raise SystemExit("Geen koppelingen toegestaan voor " + name)
+            if out.is_file():
+                with out.open("rb") as bestand:
+                    if hashlib.file_digest(bestand, "sha256").hexdigest() == digest:
+                        out.chmod(0o700)
+                        print(f"{name} · bestaande uitgave gecontroleerd")
+                        continue
+            with tempfile.TemporaryDirectory(dir=root / "tmp") as pad:
+                nieuw = pathlib.Path(pad) / name
+                shutil.copyfile(dest, nieuw)
+                nieuw.chmod(0o700)
+                nieuw.replace(out)
         out.chmod(0o700)
         print(f"{name} · SHA-256 gecontroleerd")
 

@@ -8,9 +8,15 @@ Gebruik een eigen Linux-testomgeving en een gewone gebruiker. Benodigd zijn Pyth
 
 1. Pak de hele ZIP uit in een lege map. Controleer de externe controlesommen van de uitgave.
 2. Open een terminal in de uitgepakte map en voer `bash Probeer.sh` uit.
-3. Open de getoonde HTTPS-link. Controleer de certificaatvingerafdruk. Meld aan als `beheer` met het eenmalige wachtwoord uit het bestand dat de terminal aanwijst.
+3. Open de getoonde HTTPS-link. Vergelijk de SHA-256 van het certificaat met de vingerafdruk in de terminal. Meld aan als `beheer` met het wachtwoord uit het afgeschermde bestand dat de terminal aanwijst.
 4. Maak een project en een runner. Volg de [korte oefening](bron/README.md#van-opdracht-tot-download). Gebruik alleen verzonnen testgegevens.
 5. Download je resultaat vóór je afsluit. **Ctrl+C verwijdert de tijdelijke projecten, databases en accounts.**
+
+### Bewaren tussen twee sessies
+
+Wil je de volgende keer je proefproject terugzien? Kies dan **vanaf het begin** `bash Probeer.sh --bewaren`. Sluit af met Ctrl+C en wacht tot de werkplaats is bewaard. Herhaal voor elke sessie dezelfde opdracht in dezelfde map. De gewone start houdt zijn tijdelijke, lege lab.
+
+De map `.proef/werkplaats` bevat het wachtwoord, de sleutels en de projectgegevens. Houd die privé. Een eerder ingetrokken koppeling blijft ingetrokken. Zie [gebruik en herstelgrenzen](bron/README.md#een-lokaal-testproject-bewaren) voor een bezette poort, ontbrekende sleutel of gewijzigde locatie.
 
 In de opname is een aparte controleworker met Playwright beschikbaar. Voor dat onderdeel zijn de [extra stappen voor de browserproef](bron/RUNNERS.md) nodig. De gewone proef werkt met drie lokale workers.
 

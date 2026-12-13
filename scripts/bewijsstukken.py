@@ -9,6 +9,7 @@ import shutil
 # Alleen genummerde afbeeldingen van de gewone routes. Een foutbeeld of een
 # mislukt onderzoek mag niet stilzwijgend een plaats in een release krijgen.
 afbeeldingen = {
+    "bewaren": ("logs/bewaren", 3),
     "browser": ("logs/beelden", 11),
     "werkvm": ("logs/werkvm", 12),
     "workerwissel": ("logs/workerwissel", 2),
@@ -36,6 +37,7 @@ afbeeldingen = {
 }
 
 bestanden = {
+    "bewaren": ["logs/bewaren/meting.json"],
     "browser": ["logs/proefbewijs.json", "logs/proefpakket.zip"],
     "werkvm": ["logs/werkvm/meting.json", "logs/proefbewijs.json"],
     "afscherming": ["logs/grenzen.json"],
