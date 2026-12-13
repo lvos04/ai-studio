@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Start de gewone lokale gebruiksroute en stuur Ctrl+C naar uitsluitend deze proefgroep."""
 
+import argparse
 from hashlib import sha256
 import os
 from pathlib import Path
@@ -17,7 +18,26 @@ if not __debug__ or os.getuid() == 0:
     raise SystemExit("Gebruik een gewone gebruiker zonder Python-optimalisatie.")
 
 
-def controleer():
+def controleer(pakket=None):
+    werk = (pakket / ".proef") if pakket else keten
+    start = ["bash", "Probeer.sh"] if pakket else ["bash", "studio.sh", "starten"]
+    env = os.environ.copy()
+    if pakket:
+        if (
+            not pakket.is_relative_to(keten / "tmp")
+            or not (pakket / "Probeer.sh").is_file()
+            or werk.exists()
+        ):
+            raise RuntimeError(
+                "Gebruik een verse uitgave binnen de eigen tijdelijke ketenmap."
+            )
+        env = {
+            naam: waarde
+            for naam, waarde in env.items()
+            if not naam.startswith("LDS_") and naam not in ("KETEN", "REPO")
+        }
+        env["PATH"] = "/usr/lib/postgresql/16/bin:/usr/bin:/bin"
+
     toegang = threading.Event()
     einde = threading.Event()
     vast = {}
@@ -44,7 +64,9 @@ def controleer():
 
     with tempfile.TemporaryFile(dir=keten / "tmp") as errors:
         proc = sp.Popen(
-            ["bash", "studio.sh", "starten"],
+            start,
+            cwd=pakket,
+            env=env,
             text=True,
             start_new_session=True,
             stdout=sp.PIPE,
@@ -62,7 +84,7 @@ def controleer():
             assert re.fullmatch(r"https://localhost:[0-9]{1,5}", url)
             port = urllib.parse.urlparse(url).port
             pad = vast["pad"].resolve()
-            assert pad.name == "aanmelding" and pad.parent.parent == keten / "tmp"
+            assert pad.name == "aanmelding" and pad.parent.parent == werk / "tmp"
             assert (
                 pad.parent.name.startswith("lab-") and pad.stat().st_mode & 0o077 == 0
             )
@@ -73,7 +95,9 @@ def controleer():
             assert sha256(ssl.PEM_cert_to_DER_cert(cert)).hexdigest() == vast["hash"]
             sp.run(["node", "tests/e2e/start.mjs", url, pad], check=True, timeout=65)
             print(
-                "F107 PASS Gewone start, onafhankelijke TLS-controle, aanmelden en drie beschikbare workers",
+                "Uitgepakte ZIP · lokale HTTPS-start, beheerder en drie workers in de browser bevestigd"
+                if pakket
+                else "F107 PASS Gewone start, onafhankelijke TLS-controle, aanmelden en drie beschikbare workers",
                 flush=True,
             )
             assert proc.poll() is None
@@ -94,9 +118,14 @@ def controleer():
     )
     assert not alsnog, "Onverwachte melding bij stoppen"
     print(
-        "F108 PASS Ctrl+C sluit het lab met exitcode nul en verwijdert de tijdelijke gegevens"
+        "Uitgepakte ZIP · Ctrl+C met exitcode nul en tijdelijke projectgegevens verwijderd"
+        if pakket
+        else "F108 PASS Ctrl+C sluit het lab met exitcode nul en verwijdert de tijdelijke gegevens"
     )
 
 
 if __name__ == "__main__":
-    controleer()
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("--uitgepakt", type=Path)
+    opties = args.parse_args()
+    controleer(opties.uitgepakt.resolve() if opties.uitgepakt else None)

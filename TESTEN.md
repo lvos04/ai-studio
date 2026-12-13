@@ -28,6 +28,8 @@ Voor uitsluitend de start-tot-uitgaveroute op de actuele lokale bouw gebruik je 
 | Project, Git en gebruikersrechten | `bash studio.sh testen functies ondertekening import` | Tijdelijke gebruikers en sleutels worden binnen het lab gemaakt |
 | Fouten en herstel | `bash studio.sh testen incident gitstoring` | Alleen de eigen tijdelijke werkers en Git-dienst worden onderbroken |
 | Browserengines | `bash studio.sh testen chromium firefox webkit` | De drie geïnstalleerde browsers |
+| Uitgepakte proefuitgave | `bash studio.sh testen pakket` | Actuele programmabouw, een schone broncommit, Gitleaks en toegang tot de openbare Forgejo-download |
+| Overstappen naar de nieuwe worker | `bash studio.sh testen workerwissel` | Volledige Git-geschiedenis met de eerdere werkerversie |
 | Virtuele worker | `bash studio.sh testen werkvm` | Kernel en QEMU uit de eigen ketenmap |
 | Webimage | `bash studio.sh testen webimage webdienst` | Docker en Skopeo. De tweede test gebruikt de download uit de eerste |
 | Beheercontainer | `bash studio.sh testen image software wizard afscherming herstel signaal` | Eigen tag, Docker, gecontroleerde formulieren en softwarelijsten |

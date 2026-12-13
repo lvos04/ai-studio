@@ -1,0 +1,24 @@
+# Leon Development Studio
+
+**Lokale proefversie 0.1.0 voor Linux x86-64**
+
+## Probeer Studio
+
+Gebruik een eigen Linux-testomgeving en een gewone gebruiker. Benodigd zijn Python 3.12 of hoger, PostgreSQL 16-servergereedschap, Git, Bash, GNU coreutils, util-linux en een pakket met CA-certificaten. De eerste keer wordt het openbare Forgejo-programma gedownload en op SHA-256 gecontroleerd.
+
+1. Pak de hele ZIP uit in een lege map. Controleer de externe controlesommen van de uitgave.
+2. Open een terminal in de uitgepakte map en voer `bash Probeer.sh` uit.
+3. Open de getoonde HTTPS-link. Controleer de certificaatvingerafdruk. Meld aan als `beheer` met het eenmalige wachtwoord uit het bestand dat de terminal aanwijst.
+4. Maak een project en een runner. Volg de [korte oefening](bron/README.md#van-opdracht-tot-download). Gebruik alleen verzonnen testgegevens.
+5. Download je resultaat vóór je afsluit. **Ctrl+C verwijdert de tijdelijke projecten, databases en accounts.**
+
+Het script vervangt geen bestaande Studio-installatie. De hulpprogramma’s en de downloadcache van de proef staan hier in de map `.proef`. Voor een afzonderlijke container met herbruikbare opslag is er een [installatiehandleiding](bron/INSTALL_TRUENAS.md).
+
+## Bekijk wat werkt
+
+* [Rapport met filters en beeldmateriaal](RAPPORT.html) opent lokaal in een browser. Het bestand kan zonder internet worden gelezen.
+* [Tekstrapport](RAPPORT.md) bevat de meetopdrachten, uitkomsten en open controles.
+* [Alle getoetste functies](bewijs/FUNCTIES.md) en [API-telling](bewijs/API.csv) laten zien wat werkelijk is aangeroepen.
+* [Eisen en beperkingen](bron/REQUIREMENTS.md) en [uitgavenotities](bron/RELEASE_NOTES.md) geven het bereik van deze proef aan.
+
+Gebruik voor het opnieuw bouwen en testen de meegeleverde Git-bundel. De map `bron` is een export zonder Git-geschiedenis. De map `linux` bevat de bij deze uitgave gebouwde programma’s. Alle resultaten hebben betrekking op de commit in `BRONCOMMIT`.

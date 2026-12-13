@@ -14,6 +14,9 @@ import subprocess as sp
 import sys
 import time
 
+from bewijsstukken import verzamel
+from imagebewijs import gegevens
+
 root = Path(__file__).resolve().parents[1]
 k = Path(os.environ["KETEN"]).resolve()
 logs = k / "logs"
@@ -63,6 +66,7 @@ add(
 )
 add("aanroepen", demo + "python3 tests/integratie/aanroepen.py", "aanroepen")
 add("gebruik", "python3 tests/integratie/start.py", timeout=1500)
+add("pakket", "python3 scripts/pakket.py", timeout=1700)
 add(
     "werkvm",
     'CGO_ENABLED=0 go build -p 2 -trimpath -buildvcs=false -ldflags="-s -w" '
@@ -70,6 +74,13 @@ add(
     + demo
     + "npm run test:e2e",
     "werkvm",
+)
+add(
+    "workerwissel",
+    "python3 scripts/worker-voorganger.py && LDS_TEST_WISSEL=1 "
+    + browser
+    + " -- -g 'Worker naar een gecontroleerde opvolger'",
+    "workerwissel",
 )
 add("browser", demo + "npm run test:e2e", "browser")
 add("functies", browser, "functies", 900)
@@ -80,7 +91,11 @@ functies(
     "gitstoring", "LDS_TEST_GITSTORING=1", "Herstelbediening bij uitgevallen Git-dienst"
 )
 functies("webimage", "LDS_TEST_APP=1", "Webapp als container")
-functies("cli-browser", "LDS_TEST_CLI=1 LDS_TEST_KIRO=1 LDS_TEST_CURSOR=1", "Programmacontroles")
+functies(
+    "cli-browser",
+    "LDS_TEST_CLI=1 LDS_TEST_KIRO=1 LDS_TEST_CURSOR=1",
+    "Programmacontroles",
+)
 functies("ontwerp", "LDS_TEST_OFFLINE=1", "Twee lokale programma")
 for engine in ("chromium", "firefox", "webkit"):
     functies(engine, "LDS_TEST_BROWSER=" + engine, "Browsercontrole op tablet")
@@ -137,6 +152,8 @@ uitgebreid = [
     "onderdelen",
     "race",
     "werkvm",
+    "workerwissel",
+    "pakket",
     "functies",
     "ondertekening",
     "import",
@@ -252,6 +269,14 @@ def command(name, dest, env):
                     raise RuntimeError("Dubbel functienummer " + m[1])
                 summary["functies"][m[1]] = m[2]
         resultaten(meet, summary, initial)
+        summary["stukken"] = verzamel(k, dest, name, initial)
+        if name == "image":
+            summary["images"] = gegevens(git("rev-parse", "HEAD"))
+        if name == "bouwen":
+            summary["linux"] = {
+                f"lds-{deel}": sha(k / "bin" / f"lds-{deel}")
+                for deel in ("studio", "worker", "kluis", "koppeling", "attest", "mcp")
+            }
         if meet and meet != "aanroepen":
             xml = logs / (meet + ".xml")
             if xml.stat().st_mtime_ns < initial:

@@ -76,7 +76,7 @@ def uitvoer(dienst, programma, controle, proef):
 def main():
     os.umask(0o077)
     resultaat.mkdir(parents=True, exist_ok=True)
-    controle = bouw("lds-koppeling", ["build", "./cmd/koppeling"])
+    controle = bouw("lds-meetkoppeling", ["build", "./cmd/koppeling"])
     proef = bouw("lds-meetproef", ["test", "-c", "./internal/runtimecheck"])
     fouten = 0
     for dienst in sys.argv[1:] or diensten:
