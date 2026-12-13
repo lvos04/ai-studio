@@ -319,6 +319,18 @@ summary {
   font-weight: 550;
   color: var(--muted);
 }
+summary:not(:has(> svg))::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+  margin: 0 4px 0 2px;
+}
+details[open] > summary:not(:has(> svg))::before {
+  transform: rotate(135deg) translate(-1px, 1px);
+}
 summary::-webkit-details-marker {
   display: none;
 }

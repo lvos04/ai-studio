@@ -199,6 +199,7 @@ function New({ w, close, error }: FormProps) {
 }
 function Invite({ w, close, error, id }: FormProps) {
   const [result, setResult] = useState<{
+    id: string
     code: string
     expires: string
     role: string
@@ -207,11 +208,12 @@ function Invite({ w, close, error, id }: FormProps) {
   const [role, setRole] = useState('ci'),
     [program, setProgram] = useState('')
   const profiles = Object.values(w.state.local_programs || {})
+  const kit = w.state.worker_kit
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const data = Object.fromEntries(new FormData(e.currentTarget))
     await w.act(async () => {
-      const r = await api<{ code: string; expires: string }>('workers/invite', data)
+      const r = await api<{ id: string; code: string; expires: string }>('workers/invite', data)
       setResult({ ...r, role, program })
     })
   }
@@ -224,30 +226,59 @@ function Invite({ w, close, error, id }: FormProps) {
       {result ? (
         <div className="stack">
           <Note kind="warn">
-            De code is één keer bruikbaar tot {fmt(result.expires)}. Bewaar hem op de geïsoleerde worker in
-            het afgeschermde bestand koppelcode.
+            De code is één keer bruikbaar tot {fmt(result.expires)}. Deel hem alleen met de bedoelde worker.
           </Note>
           <div className="digest">
             <code>{result.code}</code>
             <CopyText text={result.code} label="Kopieer koppelcode" />
           </div>
-          <div>
-            <h3>Start op de worker</h3>
-            <p>Vervang het adres en controleer het certificaat eerst via een onafhankelijk kanaal.</p>
-          </div>
-          <pre className="command">
-            {result.program ? (
-              <>
-                python3 scripts/ontwerper.py werk --programma {result.program} --rol {result.role} --url{' '}
-                {location.origin} --ca tls.crt --identiteit identiteit --code koppelcode
-              </>
-            ) : (
-              <>
-                lds-worker -role {result.role} -url {location.origin} -ca tls.crt -state identiteit
-                -code-file koppelcode
-              </>
-            )}
-          </pre>
+          {kit && !result.program ? (
+            <>
+              <a className="button primary" href={`/v1/workers/${result.id}/package`} download>
+                <Download size={16} /> Download Linux-worker
+              </a>
+              <div>
+                <h3>Start op Linux x86-64</h3>
+                <p>
+                  Pak de ZIP uit als gewone gebruiker in een lege map met rechten 0700. Controleer het
+                  certificaat via een tweede kanaal. Start in deze map en voer de code in als erom wordt
+                  gevraagd.
+                </p>
+              </div>
+              <pre className="command">sha256sum -c SHA256SUMS{'\n'}bash koppel.sh</pre>
+              <details>
+                <summary>Vingerafdrukken controleren</summary>
+                <p>TLS-certificaat · SHA-256</p>
+                <pre data-testid="cert-hash" className="command">
+                  {kit.certificate_sha256}
+                </pre>
+                <p>lds-worker · SHA-256</p>
+                <pre data-testid="worker-hash" className="command">
+                  {kit.worker_sha256}
+                </pre>
+              </details>
+            </>
+          ) : null}
+          <details open={!!result.program || !kit}>
+            <summary>Handmatig starten</summary>
+            <p>
+              Controleer het certificaat via een tweede kanaal. Bewaar de code op de geïsoleerde worker in
+              het afgeschermde bestand koppelcode met rechten 0600.
+            </p>
+            <pre className="command">
+              {result.program ? (
+                <>
+                  python3 scripts/ontwerper.py werk --programma {result.program} --rol {result.role} --url{' '}
+                  {location.origin} --ca tls.crt --identiteit identiteit --code koppelcode
+                </>
+              ) : (
+                <>
+                  lds-worker -role {result.role} -url {location.origin} -ca tls.crt -state identiteit
+                  -code-file koppelcode -invitation {result.id}
+                </>
+              )}
+            </pre>
+          </details>
           <button className="primary" onClick={close}>
             Sluiten
           </button>

@@ -51,7 +51,7 @@ func (m *change) Pair(in contract.Pair) (Result, error) {
 		return nil, denied
 	}
 	for _, n := range m.Nodes {
-		if n.State != "PAIRING" || n.Role != in.Role || !n.Expires.After(m.now) || !same(m.Keys[n.ID], scopeHash("pair", in.Code)) {
+		if in.Invitation != "" && n.ID != in.Invitation || n.State != "PAIRING" || n.Role != in.Role || !n.Expires.After(m.now) || !same(m.Keys[n.ID], scopeHash("pair", in.Code)) {
 			continue
 		}
 		if (n.Program == nil) != (in.Program == nil) || n.Program != nil && (*in.Program != *n.Program || m.service.Programs[n.Program.ID] != *n.Program) {

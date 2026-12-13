@@ -5519,6 +5519,29 @@
                     },
                     "version": {
                       "type": "string"
+                    },
+                    "worker_kit": {
+                      "oneOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "certificate_sha256": {
+                              "type": "string"
+                            },
+                            "worker_sha256": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "worker_sha256",
+                            "certificate_sha256"
+                          ],
+                          "type": "object"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -6122,6 +6145,9 @@
                     "type": "string",
                     "writeOnly": true
                   },
+                  "invitation": {
+                    "type": "string"
+                  },
                   "native": {
                     "type": "string"
                   },
@@ -6392,6 +6418,61 @@
         ],
         "summary": "Lever het resultaat of een fout bij de actuele toewijzing in",
         "x-lds-access": "worker"
+      }
+    },
+    "/v1/workers/{id}/package": {
+      "get": {
+        "operationId": "get_workers_id_package",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
+            },
+            "description": "Verwerkt",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-SHA256": {
+                "schema": {
+                  "pattern": "^[a-f0-9]{64}$",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Download het Linux-pakket zonder code voor een open uitnodiging",
+        "x-lds-access": "owner"
       }
     },
     "/v1/workers/{id}/revoke": {

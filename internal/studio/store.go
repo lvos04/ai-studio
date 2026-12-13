@@ -23,10 +23,12 @@ import (
 	"studio.local/lds/internal/gitstore"
 	"studio.local/lds/internal/upstream"
 	"studio.local/lds/internal/webimage"
+	"studio.local/lds/internal/workerkit"
 	"studio.local/lds/migrations"
 )
 
 type Service struct {
+	WorkerKit  *workerkit.Kit
 	Guard      *capacity.Gauge
 	Programs   map[string]contract.Program
 	hookKey    []byte

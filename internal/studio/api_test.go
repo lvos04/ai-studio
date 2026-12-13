@@ -112,6 +112,11 @@ func TestWebrechten(t *testing.T) {
 	reader.request("projects/import", Result{}, 403)
 	reader.request("emergency", Result{}, 403)
 	reader.request("workers/claim", Result{}, 403)
+	invitation := owner.request("workers/invite", InviteRequest{Name: "Koppelproef", Role: "maker", Project: own}, 200)
+	reader.request("workers/"+invitation["id"].(string)+"/package", nil, 403)
+	if view["worker_kit"] != nil {
+		t.Fatal("pakketgegevens voor projectlezer")
+	}
 	reader.request("deployments", Result{}, 403)
 	owner.request("accounts/"+user["id"].(string)+"/revoke", Result{}, 200)
 	reader.request("state", nil, 401)

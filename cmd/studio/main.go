@@ -27,6 +27,7 @@ import (
 	"studio.local/lds/internal/examples"
 	"studio.local/lds/internal/forge"
 	"studio.local/lds/internal/studio"
+	"studio.local/lds/internal/workerkit"
 	"studio.local/lds/ui"
 )
 
@@ -133,6 +134,14 @@ func run() error {
 		}
 		slog.Info("Installatiecertificaat in gebruik. Controleer de vingerafdruk via een onafhankelijk kanaal.")
 	}
+	pair, e := tls.LoadX509KeyPair(cert, key)
+	if e != nil {
+		return errors.New("TLS-sleutelpaar onleesbaar")
+	}
+	s.WorkerKit, e = workerkit.New(origin, pair.Certificate[0], time.Now())
+	if e != nil {
+		return e
+	}
 	if _, e = fscheck(); e != nil {
 		return e
 	}
@@ -140,13 +149,13 @@ func run() error {
 	if lab && !strings.HasPrefix(addr, "localhost:") {
 		return errors.New("labbinding vereist localhost")
 	}
-	srv := &http.Server{Addr: addr, Handler: s.Handler(ui.FS(), origin), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 25 * time.Second, WriteTimeout: 45 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16384, TLSConfig: &tls.Config{MinVersion: tls.VersionTLS13}}
+	srv := &http.Server{Addr: addr, Handler: s.Handler(ui.FS(), origin), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 25 * time.Second, WriteTimeout: 45 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16384, TLSConfig: &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{pair}}}
 	if os.Getenv("LDS_CONTAINER_GUARD") == "1" {
 		s.StartGuard(ctx, os.Getenv("LDS_HEALTH_FILE"))
 	}
 	go s.Loop(ctx)
 	done := make(chan error, 1)
-	go func() { done <- srv.ListenAndServeTLS(cert, key) }()
+	go func() { done <- srv.ListenAndServeTLS("", "") }()
 	slog.Info("Lokale beheerlaag gestart", "versie", contract.Version)
 	select {
 	case <-ctx.Done():

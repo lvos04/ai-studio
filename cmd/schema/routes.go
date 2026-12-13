@@ -68,6 +68,7 @@ var routes = []route{
 	{"jobs/{id}/cancel", "Stop het bijbehorende doel en alle deeltaken", "owner", empty{}, ""},
 	{"jobs/delegate", "Vraag met een actieve toewijzing een begrensd bronadvies", "worker", studio.Delegate{}, "job_id fence grant task commit provider"},
 	{"tools/call", "Gebruik het beperkte taakgereedschap met een tijdelijk recht", "grant", broker.Call{}, "job_id fence name arguments"},
+	{"workers/{id}/package", "Download het Linux-pakket zonder code voor een open uitnodiging", "owner", nil, ""},
 	{"workers/invite", "Maak een eenmalige koppelcode voor de gekozen rol", "owner", studio.InviteRequest{}, "name role"},
 	{"workers/pair", "Wissel de eenmalige koppelcode in voor een workeridentiteit", "pair", contract.Pair{}, "code role schema version"},
 	{"workers/pulse", "Bevestig bereikbaarheid en verleng desgewenst een toewijzing", "worker", contract.Pulse{}, "ready schema"},

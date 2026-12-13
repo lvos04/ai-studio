@@ -58,12 +58,13 @@ type Probe struct {
 }
 
 type Pair struct {
-	Program *Program `json:"program,omitempty"`
-	Native  string   `json:"native,omitempty"`
-	Code    string   `json:"code"`
-	Role    string   `json:"role"`
-	Schema  string   `json:"schema"`
-	Version string   `json:"version"`
+	Invitation string   `json:"invitation,omitempty"`
+	Program    *Program `json:"program,omitempty"`
+	Native     string   `json:"native,omitempty"`
+	Code       string   `json:"code"`
+	Role       string   `json:"role"`
+	Schema     string   `json:"schema"`
+	Version    string   `json:"version"`
 }
 type Credential struct {
 	ID    string `json:"id"`

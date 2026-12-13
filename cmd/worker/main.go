@@ -29,12 +29,13 @@ import (
 )
 
 type client struct {
-	native string
-	probe  func(context.Context, *client) error
-	http   *http.Client
-	base   string
-	cred   contract.Credential
-	role   string
+	invitation string
+	native     string
+	probe      func(context.Context, *client) error
+	http       *http.Client
+	base       string
+	cred       contract.Credential
+	role       string
 }
 
 var revoked = errors.New("worker of lease geweigerd")
@@ -73,24 +74,33 @@ type saved struct {
 }
 
 func (c *client) pair(ctx context.Context, state, code string) error {
-	if b, e := os.ReadFile(state); e == nil {
-		st, e := os.Stat(state)
-		if e != nil || st.Mode().Perm()&0077 != 0 {
+	if st, e := os.Lstat(state); e == nil {
+		if !st.Mode().IsRegular() || st.Size() > 8192 || st.Mode().Perm()&0077 != 0 {
 			return errors.New("onveilige workerbestandsrechten")
 		}
+		b, e := os.ReadFile(state)
+		if e != nil {
+			return errors.New("identiteit onleesbaar")
+		}
 		var prev saved
-		if json.Unmarshal(b, &prev) != nil || prev.URL != c.base || prev.Role != c.role || prev.Credential.Token == "" {
+		if json.Unmarshal(b, &prev) != nil || prev.URL != c.base || prev.Role != c.role || prev.Credential.Token == "" || c.invitation != "" && c.invitation != prev.Credential.ID {
 			return errors.New("identiteit hoort bij een andere verbinding of rol")
 		}
 		c.cred = prev.Credential
 		return nil
 	}
-	st, e := os.Stat(code)
-	if e != nil || !st.Mode().IsRegular() || st.Mode().Perm()&0077 != 0 {
-		return errors.New("kies een afgeschermd bestand met een eenmalige code")
+	var body []byte
+	var e error
+	if code == "-" {
+		body, e = io.ReadAll(io.LimitReader(os.Stdin, 129))
+	} else {
+		st, err := os.Lstat(code)
+		if err != nil || !st.Mode().IsRegular() || st.Mode().Perm()&0077 != 0 || st.Size() > 128 {
+			return errors.New("kies een afgeschermd bestand met een eenmalige code")
+		}
+		body, e = os.ReadFile(code)
 	}
-	body, e := os.ReadFile(code)
-	if e != nil {
+	if e != nil || len(body) > 128 || len(body) == 0 {
 		return errors.New("koppelcode onleesbaar")
 	}
 	if e = os.MkdirAll(filepath.Dir(state), 0700); e != nil {
@@ -101,16 +111,23 @@ func (c *client) pair(ctx context.Context, state, code string) error {
 		return e
 	}
 	defer f.Close()
-	pair := contract.Pair{Native: c.native, Code: strings.TrimSpace(string(body)), Role: c.role, Schema: contract.Schema, Version: contract.Version}
+	pair := contract.Pair{Invitation: c.invitation, Native: c.native, Code: strings.TrimSpace(string(body)), Role: c.role, Schema: contract.Schema, Version: contract.Version}
 	if e = c.post(ctx, "pair", pair, &c.cred); e != nil {
 		os.Remove(state)
 		return e
+	}
+	if c.cred.ID == "" || c.cred.Token == "" || c.invitation != "" && c.cred.ID != c.invitation {
+		os.Remove(state)
+		return errors.New("onverwachte workeridentiteit")
 	}
 	if _, e = f.Write(artifact.JSON(saved{c.base, c.role, c.cred})); e != nil {
 		return e
 	}
 	if e = f.Sync(); e != nil {
 		return e
+	}
+	if code == "-" {
+		return nil
 	}
 	return os.Remove(code)
 }
@@ -201,7 +218,8 @@ func run() error {
 	base := flag.String("url", "https://localhost:8443", "TLS-adres van de beheerlaag")
 	ca := flag.String("ca", "", "PEM-bestand met gecontroleerd CA- of installatiecertificaat")
 	state := flag.String("state", "", "Afgeschermd bestand voor de workeridentiteit")
-	code := flag.String("code-file", "", "Bestand met eenmalige koppelcode, vervalt na gebruik")
+	invitation := flag.String("invitation", "", "Beperk een koppeling tot deze uitnodiging")
+	code := flag.String("code-file", "", "Afgeschermd codebestand of - voor standaardinvoer")
 	role := flag.String("role", "", "maker, ci of audit")
 	flag.Parse()
 	u, e := url.Parse(*base)
@@ -219,7 +237,7 @@ func run() error {
 			return errors.New("onbekend certificaat")
 		}
 	}
-	c := client{http: &http.Client{Transport: &http.Transport{TLSClientConfig: cfg, MaxConnsPerHost: 2}, Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, base: *base, role: *role}
+	c := client{invitation: *invitation, http: &http.Client{Transport: &http.Transport{TLSClientConfig: cfg, MaxConnsPerHost: 2}, Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, base: *base, role: *role}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	demo := artifact.Files{"lds.project.json": string(artifact.JSON(artifact.Recipe())), "index.html": "<title>Proef</title><h1>Proef</h1>"}

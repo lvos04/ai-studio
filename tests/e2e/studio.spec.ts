@@ -1,10 +1,10 @@
 import { test } from './contract'
 import { expect, type Page } from '@playwright/test'
-import { spawn, type ChildProcess } from 'node:child_process'
+import { spawn, spawnSync, execFileSync, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
 import { join } from 'node:path'
-import { readFileSync, writeFileSync, mkdirSync, existsSync, createWriteStream } from 'node:fs'
-import { createHash, randomBytes } from 'node:crypto'
+import { readFileSync, writeFileSync, mkdirSync, existsSync, createWriteStream, statSync } from 'node:fs'
+import { createHash, randomBytes, X509Certificate } from 'node:crypto'
 const root = process.env.LDS_TEST_ROOT!,
   keten = process.env.KETEN!,
   url = process.env.LDS_ORIGIN!
@@ -81,32 +81,86 @@ test('Lokaal webproject van eerste aanmelding tot proefpakket', async ({ page, c
       const code = await dialog.locator('.digest code').innerText()
       const work = join(root, role)
       mkdirSync(work, { mode: 0o700 })
-      writeFileSync(join(work, 'koppelcode'), code, { mode: 0o600 })
-      await dialog.getByRole('button', { name: 'Sluiten', exact: true }).last().click()
-      const proc = spawn(
-        join(keten, 'bin', 'lds-worker'),
-        [
-          '-role',
-          role,
-          '-ca',
-          join(root, 'studio', 'tls.crt'),
-          '-url',
-          url,
-          '-state',
-          join(work, 'identiteit'),
-          '-code-file',
-          join(work, 'koppelcode'),
-        ],
-        {
-          cwd: work,
-          env: { TMPDIR: work, HOME: work, GOMAXPROCS: '1' },
-          stdio: ['ignore', 'ignore', 'pipe'],
-        },
+      const link = dialog.getByRole('link', { name: 'Download Linux-worker' })
+      const path = await link.getAttribute('href')
+      const bundle = page.waitForEvent('download')
+      await link.click()
+      const zip = await bundle
+      expect(zip.suggestedFilename()).toBe('lds-worker-' + role + '-linux-amd64.zip')
+      const target = join(work, 'pakket.zip')
+      await zip.saveAs(target)
+      expect(readFileSync(target).includes(Buffer.from(code))).toBeFalsy()
+      await dialog.getByText('Vingerafdrukken controleren').click()
+      await dialog.getByText('Handmatig starten').click()
+      const env = { PATH: '/usr/bin:/bin', TMPDIR: work, HOME: work, GOMAXPROCS: '1' }
+      const opt = { cwd: work, env }
+      expect(execFileSync('unzip', ['-Z1', target], opt).toString().trim().split('\n')).toEqual([
+        'lds-worker',
+        'koppel.sh',
+        'tls.crt',
+        'doel',
+        'LEESMIJ.txt',
+        'SHA256SUMS',
+      ])
+      execFileSync('unzip', ['-q', target], opt)
+      const binary = readFileSync(join(work, 'lds-worker'))
+      const leaf = readFileSync(join(work, 'tls.crt'))
+      const expected = readFileSync(join(root, 'studio', 'tls.crt'))
+      expect(leaf.equals(expected)).toBeTruthy()
+      expect(await dialog.getByTestId('worker-hash').innerText()).toBe(
+        createHash('sha256').update(binary).digest('hex'),
       )
-      proc.stderr!.pipe(createWriteStream(join(work, 'worker.log'), { mode: 0o600 }))
-      processes.push(proc)
+      expect(await dialog.getByTestId('cert-hash').innerText()).toBe(
+        createHash('sha256').update(new X509Certificate(leaf).raw).digest('hex'),
+      )
+      if (role === 'maker') {
+        await dialog.getByText('Handmatig starten').click()
+        await dialog.getByText('Vingerafdrukken controleren').click()
+        await page.screenshot({
+          path: join(dest, '14-werkpakket.png'),
+          animations: 'disabled',
+          mask: [dialog.locator('.digest code')],
+          maskColor: '#354158',
+        })
+        const bad = spawnSync('bash', ['koppel.sh'], {
+          ...opt,
+          timeout: 14000,
+          input: randomBytes(32).toString('base64url') + '\n',
+        })
+        expect(bad.status).toBe(1)
+        expect(existsSync(join(work, 'identiteit'))).toBeFalsy()
+      }
+      await dialog.getByRole('button', { name: 'Sluiten', exact: true }).last().click()
+      function launch(first: boolean) {
+        const proc = spawn('bash', ['koppel.sh'], { ...opt, stdio: ['pipe', 'ignore', 'pipe'] })
+        proc.stderr.pipe(createWriteStream(join(work, 'worker.log'), { mode: 0o600, flags: 'a' }))
+        processes.push(proc)
+        proc.stdin.end(first ? code + '\n' : '')
+        return proc
+      }
+      const proc = launch(true)
       await expect(page.locator('.resource').filter({ hasText: title })).toContainText('Beschikbaar')
       expect(existsSync(join(work, 'koppelcode'))).toBeFalsy()
+      expect(statSync(join(work, 'identiteit')).mode & 0o777).toBe(0o600)
+      expect((await page.request.get(path!)).status()).toBe(404)
+      if (role === 'ci') {
+        const before = readFileSync(join(work, 'identiteit'))
+        const exit = once(proc, 'exit')
+        proc.kill('SIGTERM')
+        await exit
+        const resumed = launch(false)
+        await expect
+          .poll(() => readFileSync(join(work, 'worker.log'), 'utf8').split('Worker gekoppeld').length)
+          .toBe(3)
+        expect(resumed.exitCode).toBeNull()
+        expect(before.equals(readFileSync(join(work, 'identiteit')))).toBeTruthy()
+      }
+      if (role === 'audit') {
+        console.log('F105 PASS Drie pakketten gedownload, gecontroleerd en gekoppeld zonder code in de ZIP')
+        console.log(
+          'F106 PASS Onjuiste code en herhaald downloaden geweigerd, herstart met dezelfde identiteit',
+        )
+      }
     }
     await nav(page, 'Projecten')
     await button(page, 'Nieuw project').click()

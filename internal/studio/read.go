@@ -82,11 +82,13 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 		return e
 	}
 	if path == "state" {
+		var kit map[string]string
 		var programs map[string]contract.Program
 		var samples []examples.Info
 		var sources []Result
 		var checks map[string]runtimecheck.Record
 		if u.Owner() {
+			kit = a.WorkerKit.Info()
 			programs = a.Programs
 			samples = a.Examples.Items
 			checks = s.RuntimeChecks
@@ -94,7 +96,7 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 		}
 		view := s.View(u.Actor)
 		view.Pressure = a.pressure(view.Pressure, a.Now())
-		writeJSON(w, 200, Result{"local_programs": programs, "examples": samples, "image_available": webimage.Available(), "providers": runtimecheck.Catalog, "runtime_checks": checks, "tools": broker.Catalog(), "imports": sources, "revision": revision, "studio": view, "targets": contract.Targets, "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
+		writeJSON(w, 200, Result{"worker_kit": kit, "local_programs": programs, "examples": samples, "image_available": webimage.Available(), "providers": runtimecheck.Catalog, "runtime_checks": checks, "tools": broker.Catalog(), "imports": sources, "revision": revision, "studio": view, "targets": contract.Targets, "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
 		return nil
 	}
 	parts := strings.Split(path, "/")
@@ -111,6 +113,23 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 	}
 	id := parts[1]
 	switch parts[0] + "/" + parts[2] {
+	case "workers/package":
+		if !u.Owner() {
+			return denied
+		}
+		n := s.Nodes[id]
+		if a.WorkerKit == nil || s.Stopped || n == nil || n.State != "PAIRING" || n.Program != nil || !n.Expires.After(a.Now()) {
+			return missing
+		}
+		if !a.rate("workerpakket:"+u.ID, 8) {
+			return &Fault{429, "Wacht even voor de volgende download"}
+		}
+		b, err := a.WorkerKit.Archive(id, n.Role)
+		if err != nil {
+			return err
+		}
+		download(w, "lds-worker-"+n.Role+"-linux-amd64.zip", "application/zip", b)
+		return nil
 	case "examples/download":
 		if !u.Owner() {
 			return denied

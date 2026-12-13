@@ -71,8 +71,8 @@ func response(c catalog, r route) M {
 		content = M{"text/html": M{"schema": text()}}
 	case "events":
 		content["text/event-stream"] = M{"schema": text()}
-	case "projects/{id}/export", "examples/{id}/download", "releases/{id}/image", "releases/{id}/image-manual":
-		media := map[string]string{"projects/{id}/export": "application/zip", "examples/{id}/download": "application/octet-stream", "releases/{id}/image": "application/x-tar", "releases/{id}/image-manual": "text/markdown"}
+	case "workers/{id}/package", "projects/{id}/export", "examples/{id}/download", "releases/{id}/image", "releases/{id}/image-manual":
+		media := map[string]string{"workers/{id}/package": "application/zip", "projects/{id}/export": "application/zip", "examples/{id}/download": "application/octet-stream", "releases/{id}/image": "application/x-tar", "releases/{id}/image-manual": "text/markdown"}
 		content = M{media[r.path]: M{}}
 		download = true
 	case "projects/{id}/report", "projects/{id}/brief", "releases/{id}/image-sbom":

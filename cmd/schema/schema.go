@@ -178,7 +178,7 @@ func (c catalog) reply(r route) M {
 		case "usage":
 			return c.typ(reflect.TypeOf(studio.Usage{}))
 		case "state":
-			return M{"type": "object", "properties": M{"studio": c.typ(reflect.TypeOf(studio.Public{})), "revision": number(), "version": text(), "targets": array(c.typ(reflect.TypeOf(contract.Target{})))}, "required": []string{"studio", "version", "revision", "targets"}}
+			return M{"type": "object", "properties": M{"worker_kit": M{"oneOf": []M{{"type": "null"}, object(M{"worker_sha256": text(), "certificate_sha256": text()}, "worker_sha256 certificate_sha256")}}, "studio": c.typ(reflect.TypeOf(studio.Public{})), "revision": number(), "version": text(), "targets": array(c.typ(reflect.TypeOf(contract.Target{})))}, "required": []string{"studio", "version", "revision", "targets"}}
 		case "projects/{id}/source":
 			return object(M{"files": c.typ(reflect.TypeOf(artifact.Files{})), "commit": text()}, "files commit")
 		case "jobs/{id}":

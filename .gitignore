@@ -22,3 +22,4 @@ __pycache__/
 ui/web/assets/
 internal/webimage/runtime/lds-web
 internal/examples/pakket/
+internal/workerkit/runtime/lds-worker
