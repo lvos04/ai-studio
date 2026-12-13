@@ -1,8 +1,10 @@
-import { chromium, expect } from '@playwright/test'
+import { chromium, expect as browserExpect } from '@playwright/test'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 
+// Een gekoppelde worker meldt zich elke acht seconden, ook bij een nieuwe runner.
+const expect = browserExpect.configure({ timeout: 18000 })
 const [, , url, pad, fase, vergelijk] = process.argv
 if (!/^https:\/\/localhost:\d+$/.test(url) || !['nieuw', 'terug', 'ingetrokken'].includes(fase))
   throw Error('Alleen de eigen Studio met vaste lokale poorten is toegestaan')
