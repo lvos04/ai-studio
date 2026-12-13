@@ -113,6 +113,15 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 	}
 	id := parts[1]
 	switch parts[0] + "/" + parts[2] {
+	case "jobs/terminal":
+		if !u.Owner() {
+			return denied
+		}
+		if s.Jobs[id] == nil {
+			return missing
+		}
+		writeJSON(w, 200, s.terminalView(id, u, a.Now()))
+		return nil
 	case "workers/package":
 		if !u.Owner() {
 			return denied

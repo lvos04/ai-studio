@@ -102,6 +102,11 @@ func (m *change) revoke(n *Node) {
 	}
 	delete(m.Keys, n.ID)
 	n.State = "REVOKED"
+	for _, t := range m.Terminals {
+		if t.Worker == n.ID {
+			m.closeTerminal(t)
+		}
+	}
 	for _, d := range m.Dialogs {
 		if d.Worker == n.ID {
 			m.closeDialog(d, "CANCELED", nil)
@@ -146,6 +151,9 @@ func (m *change) Pulse(key string, p contract.Pulse) (Result, error) {
 		}
 	}
 	if p.Running != nil {
+		if t := m.Terminals[p.Running.Job]; t != nil {
+			return m.pulseTerminal(t, *p.Running, n)
+		}
 		if d := m.Dialogs[p.Running.Job]; d != nil {
 			return m.pulseDialog(d, *p.Running, n)
 		}
@@ -259,6 +267,11 @@ func (m *change) RunnerAction(id, action, confirm string) (Result, error) {
 		r.Reason = "Registratie ingetrokken"
 	default:
 		return nil, invalid("Onbekende runneractie")
+	}
+	for _, t := range m.Terminals {
+		if t.Runner == r.ID {
+			m.closeTerminal(t)
+		}
 	}
 	m.emit(r.Project, r.ID, "runner."+action, "Runnerstatus "+r.State)
 	return Result{"id": r.ID, "state": r.State}, nil

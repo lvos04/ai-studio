@@ -3558,6 +3558,28 @@ if (process.env.LDS_TEST_TOEGANG === '1') {
     const voorbeeld = p.frames().find((f) => f.url().endsWith('/preview'))
     if (!voorbeeld) throw Error('Geen afgeschermde preview')
     await scan('Inhoud van de afgeschermde preview', voorbeeld)
+    const groot = p.viewportSize()!
+    await btn(p, 'Terminal').click()
+    await expect(btn(p, 'Interactieve modus')).toBeVisible()
+    await scan('Terminal met taaklog')
+    await btn(p, 'Interactieve modus').click()
+    const bevestigingsveld = p.getByLabel('Projectnaam bevestigen')
+    await expect(bevestigingsveld).toBeFocused()
+    await scan('Leessessie bevestigen')
+    await bevestigingsveld.fill(name)
+    await bevestigingsveld.press('Enter')
+    const lezen = p.getByLabel('Leesopdracht')
+    await expect(lezen).toBeFocused()
+    await lezen.fill('ls')
+    await lezen.press('Enter')
+    await expect(p.locator('.readLine pre')).toHaveCount(1)
+    await expect(lezen).toBeFocused()
+    await scan('Leesopdracht met gecontroleerde uitvoer')
+    await p.setViewportSize({ width: 360, height: 800 })
+    await scan('Leessessie op telefoon')
+    await btn(p, 'Sessie sluiten').click()
+    await expect(btn(p, 'Interactieve modus')).toBeVisible()
+    await p.setViewportSize(groot)
     for (const tab of ['Taakbord', 'Gesprek', 'Broncode', 'Git', 'Activiteit', 'Werkruimte']) {
       await btn(p, tab).click()
       await p.waitForLoadState('domcontentloaded')
@@ -3578,6 +3600,7 @@ if (process.env.LDS_TEST_TOEGANG === '1') {
     await p.setViewportSize({ width: 360, height: 800 })
     await scan('Uitgave op telefoon')
     await btn(p, 'Menu openen').click()
+    await expect(p.getByRole('link', { name: 'Naar inhoud' })).toHaveCount(0)
     await scan('Mobiele navigatie')
     await expect(btn(p, 'Sluiten')).toBeFocused()
     await p.keyboard.press('Shift+Tab')
@@ -3586,6 +3609,10 @@ if (process.env.LDS_TEST_TOEGANG === '1') {
     await expect(btn(p, 'Sluiten')).toBeFocused()
     await p.keyboard.press('Escape')
     await expect(btn(p, 'Menu openen')).toBeFocused()
+    await p.keyboard.press('Shift+Tab')
+    await expect(p.getByRole('link', { name: 'Naar inhoud' })).toBeFocused()
+    await p.keyboard.press('Enter')
+    await expect(p.getByRole('main')).toBeFocused()
     await btn(p, 'Menu openen').click()
     await nav(p, 'Instellingen')
     await scan('Instellingen op telefoon')
@@ -3597,7 +3624,7 @@ if (process.env.LDS_TEST_TOEGANG === '1') {
       'F132',
       'Toetsenbord gebruiken voor aanmelding, inhoudslink, zoeker, projectvenster en focusterugkeer',
       async () => {
-        expect(results.length).toBeGreaterThanOrEqual(33)
+        expect(results.length).toBeGreaterThanOrEqual(37)
         safe()
       },
     )
@@ -3994,6 +4021,204 @@ if (process.env.LDS_TEST_BROWSERJOB === '1')
     }
     safe()
   })
+
+test('Leesmodus van de taakterminal begrenzen', async ({ page: p, browser }) => {
+  test.setTimeout(155000)
+  const safe = await boundary(p)
+  await login(p)
+  const naam = 'Kaartenhuis'
+  await makeProject(p, naam)
+  const op = 'Interactieve modus'
+  const veld = p.getByLabel('Leesopdracht', { exact: true })
+  const open = async () => {
+    await btn(p, op).click()
+    await p.getByLabel('Projectnaam bevestigen').fill(naam)
+    await btn(p, 'Leesmodus openen').click()
+    await expect(veld).toBeEnabled()
+  }
+  const lines = p.getByRole('log', { name: 'Uitvoer van de worker' }).locator('.readLine pre')
+  await check(
+    'F181',
+    'Het taaklog van een nieuw project heeft geen leesopdracht en een lezer krijgt geen bediening',
+    async () => {
+      await btn(p, 'Terminal').click()
+      await expect(p.getByText('Nog geen taken', { exact: true })).toBeVisible()
+      await expect(btn(p, op)).toHaveCount(0)
+      await expect(veld).toHaveCount(0)
+      const pid = p.url().split('/').pop()!
+      const pass = randomBytes(28).toString('hex')
+      await nav(p, 'Instellingen')
+      await btn(p, 'Lezer toevoegen').click()
+      const box = dialog(p)
+      await box.locator('[name=project]').selectOption(pid)
+      await box.locator('[name=login]').fill('kaartlezer')
+      await box.locator('[name=password]').fill(pass)
+      await btn(box, 'Lezer aanmaken').click()
+      await expect(box).toHaveCount(0)
+      const context = await browser.newContext({ baseURL: origin, ignoreHTTPSErrors: true })
+      try {
+        const viewer = await extraPagina(context)
+        const veilig = await boundary(viewer)
+        await login(viewer, 'kaartlezer', pass)
+        await openProject(viewer, naam)
+        await btn(viewer, 'Terminal').click()
+        await expect(viewer.getByText(/Als projectlid kun je het taaklog lezen/)).toBeVisible()
+        await expect(btn(viewer, op)).toHaveCount(0)
+        veilig()
+      } finally {
+        await sluit(context)
+      }
+      await openProject(p, naam)
+    },
+  )
+  await makeRunner(p, 'Kaartenbak')
+  await openProject(p, naam)
+  await start(p, 'teller', '/doel Tel de kaarten in een kaartenhuis')
+  await expect(btn(p, 'Beoordelen')).toBeVisible({ timeout: 38000 })
+  const url = '**/v1/jobs/*/terminal'
+  await check(
+    'F182',
+    'Een onderbroken sessiecontrole blijft dicht tot ophalen lukt en bevestigen kan worden geannuleerd',
+    async () => {
+      await p.route(url, (r) => r.abort('failed'), { times: 1 })
+      await btn(p, 'Terminal').click()
+      await expect(p.getByRole('alert').filter({ hasText: 'Geen verbinding' })).toBeVisible()
+      await expect(btn(p, op)).toHaveCount(0)
+      await btn(p, 'Opnieuw ophalen').click()
+      await btn(p, op).click()
+      await p.getByLabel('Projectnaam bevestigen').fill('Verkeerd')
+      await expect(btn(p, 'Leesmodus openen')).toBeDisabled()
+      await btn(p, 'Annuleren').click()
+      await expect(veld).toHaveCount(0)
+      await open()
+    },
+  )
+  await check(
+    'F183',
+    'Alleen vastgelegde bronbestanden worden geaccepteerd. Een fout bewaart de invoer',
+    async () => {
+      const regel = 'sha256sum onbekend.txt'
+      await veld.fill(regel)
+      const fout = p.waitForResponse(
+        (r) => r.request().method() === 'POST' && r.url().endsWith('/terminal'),
+      )
+      await veld.press('Enter')
+      expect((await fout).status()).toBe(400)
+      await expect(p.locator('.readBody [role=alert]')).toContainText('een bestand van deze versie')
+      await expect(veld).toHaveValue(regel)
+      await expect(lines).toHaveCount(0)
+      await veld.fill('sha256sum index.html')
+      await veld.press('Enter')
+      await expect(lines).toHaveCount(1)
+      await expect(lines.first()).toHaveText(/^[0-9a-f]{64}\s+index.html$/)
+      await expect(p.locator('.readBody [role=alert]')).toHaveCount(0)
+      await shot(p, '183-leesmodus')
+    },
+  )
+  await check(
+    'F184',
+    'Een andere eigenaarsessie krijgt geen uitvoer of tweede toewijzing bij dezelfde worker',
+    async () => {
+      const context = await browser.newContext({ baseURL: origin, ignoreHTTPSErrors: true })
+      try {
+        const ander = await extraPagina(context)
+        const grens = await boundary(ander)
+        await login(ander)
+        await openProject(ander, naam)
+        await btn(ander, 'Terminal').click()
+        await expect(btn(ander, op)).toBeVisible()
+        await expect(ander.locator('.readLine')).toHaveCount(0)
+        await btn(ander, op).click()
+        await ander.getByLabel('Projectnaam bevestigen').fill(naam)
+        const tegen = ander.waitForResponse(
+          (r) => r.request().method() === 'POST' && r.url().endsWith('/terminal'),
+        )
+        await btn(ander, 'Leesmodus openen').click()
+        expect((await tegen).status()).toBe(409)
+        await expect(ander.locator('.readBody [role=alert]')).toContainText('al een leessessie')
+        await expect(ander.locator('.readLine')).toHaveCount(0)
+        await expect(lines).toHaveCount(1)
+        grens()
+      } finally {
+        await sluit(context)
+      }
+    },
+  )
+  await check(
+    'F185',
+    'Een volgende lezing houdt het invoerveld bezet. Na twaalf antwoorden blijft alleen sluiten over',
+    async () => {
+      for (let i = 2; i <= 12; i++) {
+        await veld.fill(i % 2 ? 'git rev-parse HEAD' : 'ls')
+        if (i === 2) {
+          let los!: () => void
+          const wachten = new Promise<void>((ok) => {
+            los = ok
+          })
+          let opgehaald = false
+          const onderschep = async (route: import('@playwright/test').Route) => {
+            if (route.request().method() === 'POST') {
+              opgehaald = true
+              await wachten
+            }
+            await route.continue()
+          }
+          await p.route(url, onderschep)
+          try {
+            await btn(p, 'Uitvoeren').click()
+            await expect.poll(() => opgehaald).toBe(true)
+            await expect(veld).toBeDisabled()
+            await expect(btn(p, 'Uitvoeren')).toBeDisabled()
+            await expect(p.locator('.readExamples button:enabled')).toHaveCount(0)
+            await expect(lines).toHaveCount(1)
+          } finally {
+            los()
+          }
+          await expect(lines).toHaveCount(i, { timeout: 16000 })
+          await p.unroute(url, onderschep)
+        } else await btn(p, 'Uitvoeren').click()
+        await expect(lines).toHaveCount(i, { timeout: 16000 })
+        if (i < 12) await expect(veld).toBeEnabled()
+      }
+      await expect(veld).toHaveCount(0)
+      await expect(
+        p.getByText('De grens van twaalf opdrachten is bereikt.', { exact: false }),
+      ).toBeVisible()
+      await expect(p.locator('.readExamples button:enabled')).toHaveCount(0)
+      await shot(p, '185-leesgrens')
+      await btn(p, 'Sessie sluiten').click()
+      await expect(btn(p, op)).toBeVisible()
+      await expect(lines).toHaveCount(0)
+    },
+  )
+  await check(
+    'F186',
+    'Na afmelden krijgt dezelfde gebruiker een lege terminal en een gepauzeerde runner blokkeert nieuwe sessies',
+    async () => {
+      await open()
+      await veld.fill('ls')
+      await veld.press('Enter')
+      await expect(lines).toHaveCount(1)
+      await btn(p, 'Afmelden').click()
+      await head(p, 'Welkom terug')
+      await login(p)
+      await openProject(p, naam)
+      await btn(p, 'Terminal').click()
+      await expect(btn(p, op)).toBeEnabled()
+      await expect(lines).toHaveCount(0)
+      await nav(p, 'Runners')
+      const kaart = resource(p, 'Kaartenbak')
+      await btn(kaart, 'Laten leeglopen').click()
+      await expect(kaart).toContainText('Gepauzeerd')
+      await openProject(p, naam)
+      await btn(p, 'Terminal').click()
+      await expect(p.getByText(/Deze controle vereist dezelfde beschikbare worker/)).toBeVisible()
+      await expect(btn(p, op)).toHaveCount(0)
+      await shot(p, '186-runner-gepauzeerd')
+    },
+  )
+  safe()
+})
 
 test('Afgewezen code, tweede factor en noodstop', async ({ page: p }) => {
   const safe = await boundary(p)

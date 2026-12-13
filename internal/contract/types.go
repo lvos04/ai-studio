@@ -108,6 +108,7 @@ type MessageReply struct {
 }
 
 type Claim struct {
+	Reading      *Reading       `json:"reading,omitempty"`
 	Previous     *DialogContext `json:"previous,omitempty"`
 	Browser      string         `json:"browser_contract,omitempty"`
 	Program      *Program       `json:"program,omitempty"`
@@ -139,10 +140,11 @@ type Lease struct {
 	Until time.Time `json:"until"`
 }
 type Result struct {
-	Reply   *MessageReply `json:"reply,omitempty"`
-	Browser *BrowserProof `json:"browser,omitempty"`
-	Local   *LocalResult  `json:"local,omitempty"`
-	Image   *Image        `json:"image,omitempty"`
+	Readback *Readback     `json:"readback,omitempty"`
+	Reply    *MessageReply `json:"reply,omitempty"`
+	Browser  *BrowserProof `json:"browser,omitempty"`
+	Local    *LocalResult  `json:"local,omitempty"`
+	Image    *Image        `json:"image,omitempty"`
 	Lease
 	Files      artifact.Files `json:"files,omitempty"`
 	Artifact   []byte         `json:"artifact,omitempty"`

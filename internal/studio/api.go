@@ -302,6 +302,11 @@ func (a *API) post(w http.ResponseWriter, r *http.Request, path, peer string, b 
 	}
 	if path == "logout" {
 		_, e := a.scopedChange(ctx, u.ID, once{}, u.current, func(m *change) (Result, error) {
+			for _, t := range m.Terminals {
+				if same(t.Session, u.Digest) {
+					m.closeTerminal(t)
+				}
+			}
 			_, e := m.tx.Exec(ctx, "DELETE FROM sessions WHERE digest=$1", u.Digest)
 			m.emit("", u.ID, "session.closed", "Afgemeld")
 			return nil, e
@@ -330,6 +335,9 @@ func (a *API) post(w http.ResponseWriter, r *http.Request, path, peer string, b 
 	op := once{}
 	if RequiresKey(path) {
 		op = once{r.Header.Get("Idempotency-Key"), scopeHash(path, string(b))}
+		if strings.HasSuffix(path, "/terminal") {
+			op.InputHash = scopeHash("terminal", u.Digest, op.InputHash)
+		}
 		if op.Key == "" {
 			return nil, 0, invalid("Herhaalsleutel vereist")
 		}
@@ -356,7 +364,7 @@ func RequiresKey(path string) bool {
 	if strings.HasPrefix(path, "runners/") && strings.HasSuffix(path, "/upgrade") {
 		return true
 	}
-	if path == "jobs/delegate" || strings.HasPrefix(path, "jobs/") && (strings.HasSuffix(path, "/pause") || strings.HasSuffix(path, "/resume")) {
+	if path == "jobs/delegate" || strings.HasPrefix(path, "jobs/") && (strings.HasSuffix(path, "/pause") || strings.HasSuffix(path, "/resume") || strings.HasSuffix(path, "/terminal")) {
 		return true
 	}
 	if versionRoute(path) || strings.HasPrefix(path, "projects/") && (strings.HasSuffix(path, "/messages") || strings.HasSuffix(path, "/cancel-message")) || strings.HasPrefix(path, "issues/") {
@@ -582,6 +590,15 @@ func (a *API) command(m *change, path string, b []byte, u session) (Result, erro
 			return nil, e
 		}
 		return m.RunnerAction(p[1], v.Action, v.Confirm)
+	case "jobs/terminal":
+		var v TerminalRequest
+		if e := strict(b, &v); e != nil {
+			return nil, e
+		}
+		if !a.rate("terminal:"+u.ID, 45) {
+			return nil, &Fault{429, "Wacht even voor de volgende leesopdracht."}
+		}
+		return m.terminalAction(p[1], u, v)
 	case "jobs/pause", "jobs/resume":
 		var v JobControl
 		if err := strict(b, &v); err != nil {

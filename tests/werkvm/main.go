@@ -155,11 +155,15 @@ func task() error {
 	}
 	status("IDENTITEIT_0600")
 	s := logs.String()
-	if strings.Count(s, "Worker gekoppeld") != 1 || strings.Count(s, "Taak verwerkt") != 2 ||
+	if strings.Count(s, "Worker gekoppeld") != 1 || strings.Count(s, "Taak verwerkt") != 7 ||
 		!strings.Contains(s, "soort=bouw ") || !strings.Contains(s, "soort=verificatie ") {
 		return errors.New("taken")
 	}
 	status("BOUW_EN_VERIFICATIE")
+	if strings.Count(s, "soort=inspectie ") != 5 {
+		return errors.New("leesopdrachten")
+	}
+	status("VIJF_LEESOPDRACHTEN")
 	if err == nil || !strings.Contains(s, "worker of lease geweigerd") {
 		return errors.New("intrekking")
 	}

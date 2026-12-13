@@ -3397,3 +3397,198 @@ dialog:has(.proposal) {
 .dialogWait { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .dialogCounter, .answer small { color: var(--muted); font-size: 12px; }
 .answer button { margin: 6px 8px 6px 0; }
+
+/* Het taaklog blijft zichtbaar naast de expliciet geopende leessessie. */
+.terminalLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: var(--g);
+}
+.readPane,
+.readBody,
+.readCommand {
+  min-width: 0;
+}
+.readBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+.readBody p,
+.readBody ol,
+.readBody pre {
+  margin: 0;
+}
+.readBody p,
+.readBody small,
+.readMeta {
+  color: #465c69;
+}
+.readBody > .primary {
+  justify-self: start;
+}
+.readJobs {
+  padding: 0;
+  list-style: none;
+}
+.readJobs li {
+  padding: 12px 0;
+  border-top: 1px solid var(--line2);
+  display: grid;
+  gap: 5px;
+}
+.readJobs small {
+  font-size: 12px;
+}
+.readActions,
+.readMeta,
+.readMeta span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.readConfirm {
+  display: grid;
+  gap: 12px;
+}
+.readConfirm input {
+  margin-top: 8px;
+}
+.readMeta {
+  justify-content: space-between;
+  font-size: 12px;
+}
+.readBox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  border-radius: 12px;
+  background: var(--nav);
+  color: #eaf1f3;
+  padding: 14px;
+}
+.readBox p {
+  color: #c6d9e3;
+}
+.readOut {
+  min-height: 110px;
+  max-height: 420px;
+  overflow: auto;
+}
+.readLine {
+  margin-bottom: 14px;
+}
+.readLine code,
+.readLine pre,
+.readCommand input,
+.readExamples code {
+  font:
+    13px/1.65 Mono,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.readLine code,
+.readCommand > svg {
+  color: var(--lime);
+}
+.readCommand {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  border-top: 1px solid #485d6b;
+  padding-top: 12px;
+}
+.readCommand input {
+  width: 100%;
+  padding: 7px;
+  color: #fff;
+  border: 1px solid #728795;
+  background: #1a303d;
+  min-width: 0;
+}
+.readCommand input::placeholder {
+  color: #bacbd6;
+}
+.readCommand input:focus-visible,
+.readOut:focus-visible,
+.readCommand button:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 1px;
+}
+.readCommand .primary {
+  background: var(--lime);
+  color: #122e24;
+}
+.readCommand .primary:disabled,
+.readExamples button:disabled {
+  opacity: 0.72;
+}
+.readExamples {
+  display: grid;
+  gap: 4px;
+}
+.readExamples button {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 3px 12px;
+  align-items: baseline;
+  justify-content: flex-start;
+  background: none;
+  padding: 7px 4px;
+  text-align: left;
+  height: auto;
+  border: none;
+  white-space: normal;
+}
+.readExamples code {
+  color: var(--green);
+  font-weight: 650;
+}
+.readExamples span {
+  font-size: 12px;
+  color: #475c69;
+  font-weight: 450;
+}
+.readExamples button:hover:not(:disabled) {
+  background: var(--greenDim);
+}
+@media (max-width: 1100px) {
+  .terminalLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .terminalLayout .readPane:last-child {
+    grid-row: 1;
+  }
+}
+@media (max-width: 580px) {
+  .readBody {
+    padding: 14px;
+    gap: 12px;
+  }
+  .readCommand {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .readCommand > svg {
+    display: none;
+  }
+  .readPane .panelTitle {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .readExamples button {
+    display: grid;
+  }
+  .readLine code,
+  .readLine pre {
+    font-size: 12px;
+  }
+  .readCommand input {
+    font-size: 16px;
+  }
+}

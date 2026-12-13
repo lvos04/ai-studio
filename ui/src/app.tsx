@@ -335,16 +335,18 @@ function Shell({ user, refreshSession }: { user: User; refreshSession: () => Pro
   const Content = contents
   return (
     <div className={'shell ' + (menu ? 'mobileMenu ' : '') + (small ? 'slim' : '')}>
-      <a
-        className="skip"
-        href="#inhoud"
-        onClick={(e) => {
-          e.preventDefault()
-          document.getElementById('inhoud')?.focus()
-        }}
-      >
-        Naar inhoud
-      </a>
+      {!menu && (
+        <a
+          className="skip"
+          href="#inhoud"
+          onClick={(e) => {
+            e.preventDefault()
+            document.getElementById('inhoud')?.focus()
+          }}
+        >
+          Naar inhoud
+        </a>
+      )}
       {menu && <button className="scrim" aria-label="Menu sluiten" onClick={() => setMenu(false)} />}
       <div
         className="nav"

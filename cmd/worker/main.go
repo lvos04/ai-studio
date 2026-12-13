@@ -162,7 +162,7 @@ func (c *client) execute(ctx context.Context, in contract.Claim) error {
 	if in.Schema != contract.Schema || !in.Until.After(time.Now()) || in.Grant == "" {
 		return revoked
 	}
-	if !slices.Contains(map[string][]string{"maker": {"analyse", "implementatie"}, "ci": {"bouw", "verificatie"}, "audit": {"review", "advies"}}[c.role], in.Kind) {
+	if !slices.Contains(map[string][]string{"maker": {"analyse", "implementatie"}, "ci": {"bouw", "verificatie", "inspectie"}, "audit": {"review", "advies"}}[c.role], in.Kind) {
 		return revoked
 	}
 	job, cancel := context.WithDeadline(ctx, in.Until)

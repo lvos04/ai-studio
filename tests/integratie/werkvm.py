@@ -200,6 +200,7 @@ def proef(work, k, code=None, port=None, *, grens=None):
         "VERBONDEN",
         "IDENTITEIT_0600",
         "BOUW_EN_VERIFICATIE",
+        "VIJF_LEESOPDRACHTEN",
         "INGETROKKEN",
         "PROEF_AFGEROND",
     ]

@@ -66,6 +66,8 @@ var routes = []route{
 	{"goals/{id}/requirements", "Koppel eisen, commit en functionele beoordelingen", "project", nil, ""},
 	{"goals/{id}/preview", "Open een afgeschermde voorvertoning", "project", nil, ""},
 	{"jobs/{id}", "Lees een taak zonder de tijdelijke bevoegdheden", "project", nil, ""},
+	{"jobs/{id}/terminal", "Lees de afgeschermde leessessie van de verificatietaak", "owner", nil, ""},
+	{"jobs/{id}/terminal", "Open of sluit de leesmodus of geef de toegewezen worker een leesopdracht", "owner", studio.TerminalRequest{}, "action commit"},
 	{"jobs/{id}/pause", "Trek de huidige taaktoewijzing in en laat de opvolgers wachten", "owner", studio.JobControl{}, "goal commit fence updated state"},
 	{"jobs/{id}/resume", "Hervat een taak binnen dezelfde looptijd en pogingengrens", "owner", studio.JobControl{}, "goal commit fence updated state"},
 	{"jobs/{id}/cancel", "Stop het bijbehorende doel en alle deeltaken", "owner", empty{}, ""},

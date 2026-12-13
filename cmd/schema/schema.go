@@ -188,6 +188,8 @@ func (c catalog) reply(r route) M {
 			return M{"type": "object", "properties": M{"worker_kit": M{"oneOf": []M{{"type": "null"}, object(M{"worker_sha256": text(), "certificate_sha256": text(), "worker_version": text()}, "worker_sha256 certificate_sha256 worker_version")}}, "studio": c.typ(reflect.TypeOf(studio.Public{})), "revision": number(), "version": text(), "targets": array(c.typ(reflect.TypeOf(contract.Target{})))}, "required": []string{"studio", "version", "revision", "targets"}}
 		case "projects/{id}/source":
 			return object(M{"files": c.typ(reflect.TypeOf(artifact.Files{})), "commit": text()}, "files commit")
+		case "jobs/{id}/terminal":
+			return c.typ(reflect.TypeOf(studio.TerminalView{}))
 		case "jobs/{id}":
 			return c.typ(reflect.TypeOf(studio.Job{}))
 		case "session":
@@ -214,7 +216,7 @@ func (c catalog) reply(r route) M {
 			return object(M{"claim": c.typ(reflect.TypeOf(contract.Claim{}))}, "")
 		case "workers/pair":
 			return c.typ(reflect.TypeOf(contract.Credential{}))
-		case "runners/provision", "runners/{id}/upgrade", "issues", "jobs/{id}/pause", "jobs/{id}/resume":
+		case "runners/provision", "runners/{id}/upgrade", "issues", "jobs/{id}/terminal", "jobs/{id}/pause", "jobs/{id}/resume":
 			return object(M{"id": text(), "state": text()}, "id state")
 		case "jobs/delegate":
 			return object(M{"job_id": text()}, "job_id")

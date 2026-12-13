@@ -124,6 +124,9 @@ func (m *change) reconcile() bool {
 			changed = true
 		}
 	}
+	if m.reconcileTerminals() {
+		changed = true
+	}
 	if m.reconcileDialogs() {
 		changed = true
 	}
@@ -262,8 +265,23 @@ func (m *change) Claim(key string) (Result, error) {
 			perProject[d.Project]++
 		}
 	}
+	for _, t := range m.Terminals {
+		if t.State == "LEASED" || t.State == "RUNNING" {
+			heavy++
+			if t.Worker == n.ID {
+				return empty()
+			}
+		}
+	}
 	if n.Role == "ci" && heavy >= 1 || n.Role != "ci" && (active >= 4 || active >= 3 && n.Role != "audit") {
 		return empty()
+	}
+	if n.Role == "ci" {
+		for _, t := range m.Terminals {
+			if t.Worker == n.ID && t.State == "QUEUED" {
+				return m.claimTerminal(t, n)
+			}
+		}
 	}
 	if n.Program != nil {
 		for _, d := range m.Dialogs {
@@ -387,6 +405,12 @@ func (m *change) Finish(key string, r contract.Result) (Result, error) {
 	n, e := m.node(key)
 	if e != nil {
 		return nil, e
+	}
+	if t := m.Terminals[r.Job]; t != nil {
+		return m.finishTerminal(t, r, n)
+	}
+	if r.Readback != nil {
+		return nil, denied
 	}
 	if d := m.Dialogs[r.Job]; d != nil {
 		return m.finishDialog(d, r, n)

@@ -3,6 +3,8 @@
 
 import argparse
 from datetime import datetime, timezone
+from hashlib import sha256
+import zipfile
 import ipaddress
 import json
 import os
@@ -66,10 +68,54 @@ def controleer_programmas(pakket, stappen, commit):
             sha(pakket / "linux" / programma) == controle,
             "Linux-bestand verschilt van de bouw",
         )
+    toegang = pakket / "bewijs/stukken/toegang"
+    schermen = json.loads((toegang / "toegang.json").read_bytes())
+    contrast = json.loads((toegang / "contrast.json").read_bytes())
+    eis(
+        len(schermen) >= 37
+        and len({s["naam"] for s in schermen}) == len(schermen)
+        and {
+            "Mobiele navigatie",
+            "Inhoud van de afgeschermde preview",
+            "Leessessie op telefoon",
+        }.issubset({s["naam"] for s in schermen})
+        and all(not s["uitval"] and s["regels"] > 5 for s in schermen)
+        and all(
+            (s["naam"], r)
+            in {("Overzicht", "color-contrast"), ("Voorvertoning", "frame-tested")}
+            for s in schermen
+            for r in s["onbeslist"]
+        )
+        and len(contrast["verhoudingen"]) == 4
+        and min(contrast["verhoudingen"]) == contrast["minimum"] >= 4.5,
+        "Er ontbreekt een toegankelijkheidstoets of er is een nieuw onbeslist geval.",
+    )
     gast = json.loads((pakket / "bewijs/stukken/werkvm/meting.json").read_bytes())
     eis(
         gast["worker_sha256"] == linux["lds-worker"] and gast["exitcode"] == 0,
         "Gast en meegeleverde worker verschillen",
+    )
+    vm = pakket / "bewijs/stukken/werkvm"
+    lezing = json.loads((vm / "leesproef.json").read_bytes())
+    proeve = json.loads((vm / "proefbewijs.json").read_bytes())
+    with zipfile.ZipFile(vm / "proefpakket.zip") as archief:
+        index = archief.read("index.html")
+    eis(
+        "VIJF_LEESOPDRACHTEN" in gast["stappen"]
+        and lezing["schema"] == "lds.leesproef/v1"
+        and lezing["commit"] == proeve["commit"]
+        and lezing["pakket"] == proeve["digest"] == sha(vm / "proefpakket.zip")
+        and lezing["index_sha256"] == sha256(index).hexdigest()
+        and lezing["bytes"] == len(index)
+        and lezing["opdrachten"]
+        == [
+            "ls",
+            "wc -c index.html",
+            "sha256sum index.html",
+            "git rev-parse HEAD",
+            "herbouw",
+        ],
+        "VM en uitgegeven webpakket verschillen.",
     )
     for ding in test["software"]["stukken"]:
         bestand = pakket / "bewijs" / ding["bestand"]

@@ -22,7 +22,7 @@ function kolom(task: Job) {
   return task.state === 'SUCCEEDED' ? 3 : 2
 }
 
-function volgorde(w: Work, g: Goal) {
+export function volgorde(w: Work, g: Goal) {
   const alle = Object.values(w.state.studio.jobs).filter((j) => j.goal === g.id && j.project === g.project)
   const taken = new Map(alle.map((j) => [j.id, j]))
   const overzicht: Job[] = []

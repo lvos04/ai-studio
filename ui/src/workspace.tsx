@@ -6,6 +6,7 @@ import { Signature } from './signature'
 import { StageActions } from './staging'
 import { Requirements } from './requirements'
 import { BrowserEvidence, browserMatches } from './browser'
+import { Terminal } from './terminal'
 import { Sources } from './editor'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
@@ -1279,6 +1280,7 @@ export function Workspace({ w }: Props) {
           git: 'Git',
           preview: 'Preview',
           bewijs: 'Uitgaven',
+          terminal: 'Terminal',
           log: 'Activiteit',
         }}
       />
@@ -1344,6 +1346,9 @@ export function Workspace({ w }: Props) {
             </Panel>
           </div>
         </div>
+      )}
+      {tab === 'terminal' && (
+        <Terminal key={p.id} w={w} p={p} goal={goals[0]} proof={previews.find((g) => g.sha === p.sha)} />
       )}
       {tab === 'gesprek' && <Conversation key={p.id} p={p} w={w} />}
       {tab === 'git' && <Repository key={p.id} p={p} w={w} />}

@@ -62,6 +62,22 @@ Ga naar **Runners → Nieuwe runner** of **Runner maken** in het project. Kies e
 * **Intrekken** vereist de juiste naam. Een bezette runner moet eerst leeglopen. Wie de hele worker intrekt, trekt ook de afhankelijke runners in. Het taakrecht van een reeds lopende poging vervalt.
 * Een taak krijgt een tijdelijk recht voor 30 seconden. Alleen de aangewezen worker mag dit verlengen. Na 45 seconden zonder heartbeat geldt een worker als onbereikbaar. Een vertraagd resultaat van een oude poging wordt geweigerd. Per taak zijn maximaal drie pogingen beschikbaar.
 
+## Een versie narekenen op de worker
+
+In het project toont **Terminal** eerst het taaklog. Een beheerder kan na verificatie en onafhankelijke controle een eigen leessessie openen via **Interactieve modus**. Typ de exacte projectnaam en kies **Leesmodus openen**. De runner van de verificatietaak moet herbruikbaar zijn. Hij blijft gekoppeld aan dezelfde actuele Linux-worker, dezelfde Git-versie en hetzelfde project.
+
+| Leesopdracht | Werkelijke uitvoering |
+|---|---|
+| `ls` | Namen in de vastgelegde bron, gesorteerd |
+| `wc -c index.html` | Aantal bytes van het gekozen bestand |
+| `sha256sum index.html` | SHA-256 van het gekozen bestand |
+| `git rev-parse HEAD` | Volledige Git-commit van de taak |
+| `herbouw` | Nieuw webpakket in het workergeheugen met een vergelijking van de SHA-256 |
+
+Deze vijf ingebouwde bewerkingen gebruiken geen programma van het besturingssysteem. Bestandsnamen mogen alleen verwijzen naar de gecontroleerde projectversie. Het programma voert geen tekst uit een bestand als commando uit. De externe VM-proef vergelijkt de resultaten met de werkelijke browserdownload. Het controleprogramma in de VM bevestigt daarnaast precies vijf leesopdrachten, één bouw en één onafhankelijke herbouw.
+
+De sessie geldt voor dezelfde browseraanmelding, ook bij meerdere tabbladen. Ze is beperkt tot twaalf opdrachten en vijf minuten. Er staat maximaal één opdracht tegelijk uit. Elke toewijzing krijgt een nieuw nummer en een apart kortlopend recht. Afmelden, een nieuwe bron, een ingestelde pauze, intrekking of een noodstop beëindigt de toegang. De algemene gebeurtenissen tonen alleen de overgang en de begrensde status. De leesregels worden bij sluiten uit de actieve status verwijderd. Dit garandeert geen fysieke verwijdering uit bestaande back-ups.
+
 ## Wat Forgejo controleert
 
 Het gewone pakket voert de gecontroleerde webtaken zelf uit. Het afzonderlijke proefimage bevat ook de officiële Forgejo Runner. Bij een gekoppelde proefworker maakt de wizard voor een bevestigde privérepository automatisch een tijdelijke registratie met een eigen label. Een vaste werkstroom draait op een aparte proeftak. De Studio leest de bijbehorende commit en de uitslag terug en verwijdert de registratie. Controleer op de runnerkaart **Registratie opgeruimd**. Een geslaagde registratie zonder voltooide werkstroom telt niet.

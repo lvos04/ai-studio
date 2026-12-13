@@ -316,6 +316,81 @@ test('Lokaal webproject van eerste aanmelding tot proefpakket', async ({ page, c
     writeFileSync(join(keten, 'logs', 'proefpakket.zip'), zip)
     writeFileSync(join(keten, 'logs', 'proefbewijs.json'), JSON.stringify(manifest, null, 2))
     await page.setViewportSize({ width: 1440, height: 960 })
+    if (withVM) {
+      const index = execFileSync(
+        'python3',
+        [
+          '-c',
+          'import io,sys,zipfile; sys.stdout.buffer.write(zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())).read("index.html"))',
+        ],
+        { input: zip },
+      )
+      await button(page, 'Open project').click()
+      await button(page, 'Terminal').click()
+      await expect(page.getByRole('heading', { name: 'Taaklog' })).toBeVisible()
+      await expect(page.locator('.readJobs li')).toHaveCount(5)
+      await expect(page.locator('.readJobs li b')).toHaveText([
+        'Bron en eisen',
+        'Taakversie',
+        'Webpakket',
+        'Tests en herbouw',
+        'Regelcontrole',
+      ])
+      await expect(page.getByLabel('Leesopdracht')).toHaveCount(0)
+      await button(page, 'Interactieve modus').click()
+      const bevestig = page.getByLabel('Projectnaam bevestigen')
+      await bevestig.fill('Ander project')
+      await expect(button(page, 'Leesmodus openen')).toBeDisabled()
+      await bevestig.fill('Mijn takenlijst')
+      await button(page, 'Leesmodus openen').click()
+      const veld = page.getByLabel('Leesopdracht', { exact: true })
+      const lijnen = page.getByRole('log', { name: 'Uitvoer van de worker' }).locator('.readLine pre')
+      const verwacht = [
+        ['ls', 'index.html'],
+        ['wc -c index.html', String(index.length) + '  index.html'],
+        ['sha256sum index.html', createHash('sha256').update(index).digest('hex') + '  index.html'],
+        ['git rev-parse HEAD', manifest.commit],
+        ['herbouw', digest + '  web.zip'],
+      ]
+      for (const [i, [cmd, antwoord]] of verwacht.entries()) {
+        await page.locator('.readExamples').getByText(cmd, { exact: true }).click()
+        await expect(veld).toHaveValue(cmd)
+        if (i === 2) await veld.press('Enter')
+        else await button(page, 'Uitvoeren').click()
+        await expect(lijnen).toHaveCount(i + 1, { timeout: 20000 })
+        if (!i) {
+          expect((await lijnen.first().innerText()).split('\n')).toEqual(
+            expect.arrayContaining(['index.html', 'lds.project.json']),
+          )
+        } else expect(await lijnen.nth(i).innerText()).toBe(antwoord)
+      }
+      await expect(page.locator('.readPane').last()).toContainText('Bouw 01 · Linux-VM')
+      await width(page)
+      await shot(page, '180-lezen-in-vm')
+      await page.setViewportSize({ width: 390, height: 844 })
+      await width(page)
+      await page.getByRole('log', { name: 'Uitvoer van de worker' }).scrollIntoViewIfNeeded()
+      await shot(page, '180-terminal-telefoon')
+      await button(page, 'Sessie sluiten').click()
+      await expect(button(page, 'Interactieve modus')).toBeVisible()
+      await expect(lijnen).toHaveCount(0)
+      await page.setViewportSize({ width: 1440, height: 960 })
+      writeFileSync(
+        join(dest, 'leesproef.json'),
+        JSON.stringify(
+          {
+            schema: 'lds.leesproef/v1',
+            commit: manifest.commit,
+            pakket: digest,
+            bytes: index.length,
+            index_sha256: createHash('sha256').update(index).digest('hex'),
+            opdrachten: verwacht.map((r) => r[0]),
+          },
+          null,
+          2,
+        ),
+      )
+    }
     await nav(page, 'Overzicht')
     await expect(page.locator('.goalRow')).toBeVisible()
     await shot(page, '10-resultaat')
@@ -336,6 +411,10 @@ test('Lokaal webproject van eerste aanmelding tot proefpakket', async ({ page, c
       expect(vm?.exitCode).toBe(0)
       const meting = JSON.parse(readFileSync(join(dest, 'meting.json'), 'utf8'))
       expect(meting.stappen).toContain('BOUW_EN_VERIFICATIE')
+      expect(meting.stappen).toContain('VIJF_LEESOPDRACHTEN')
+      console.log(
+        'F180 PASS Vijf interactieve leesopdrachten van de VM gecontroleerd tegen de echte browserdownload en de Git-commit',
+      )
       expect(meting.stappen).toContain('INGETROKKEN')
       expect(meting.worker_sha256).toBe(
         createHash('sha256')

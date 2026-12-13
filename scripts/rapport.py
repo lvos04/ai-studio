@@ -213,6 +213,15 @@ def controleer(meting, commit):
                     for v in b["rondes"]
                 ],
             }
+        if naam == "toegang":
+            mapje = meting / "stukken" / naam
+            schermen = json.loads((mapje / "toegang.json").read_bytes())
+            laagste = json.loads((mapje / "contrast.json").read_bytes())["minimum"]
+            data["toegang"] = {
+                "schermen": len(schermen),
+                "contrast": laagste,
+                "onbeslist": sum(len(r["onbeslist"]) for r in schermen),
+            }
         if naam == "meldingen":
             mapje = meting / "stukken" / naam
             scan = json.loads((mapje / "meldingen.json").read_bytes())
@@ -294,7 +303,7 @@ def functies(data):
             )
             f["stappen"].append(naam)
     gesorteerd = sorted(gevonden.values(), key=lambda entry: int(entry["id"][1:]))
-    verwacht = {f"F{i:02}" for i in range(1, 180)}
+    verwacht = {f"F{i:02}" for i in range(1, 187)}
     eis(
         gevonden.keys() == verwacht,
         "Onverwachte functienummers " + ", ".join(sorted(gevonden.keys() ^ verwacht)),
@@ -464,6 +473,7 @@ def overzicht(data, samenvatting, rijen):
         "",
         f"* {n['functies']} genummerde functiecontroles in {n['stappen']} lokale opdrachten. In de JUnit-bestanden staan {n['browsertests']} Playwright-tests. Afzonderlijke browserprogramma’s en emulatorproeven zijn buiten dat JUnit-aantal gehouden.",
         "* " + bereik(data),
+        f"* De toegankelijkheidsproef omvatte {data['toegang']['schermen']} schermtoestanden zonder gemelde overtredingen. Het aantal onbesliste regelcontroles was {data['toegang']['onbeslist']}. Het kleurverloop is apart berekend, met minimaal {str(data['toegang']['contrast']).replace('.', ',')} op 1. De voorvertoning is binnen het afgeschermde frame opnieuw gecontroleerd. De mobiele inhoudslink is via het toetsenbord bediend. [Meetgegevens per scherm](bewijs/stukken/toegang/toegang.json).",
         f"* Voor elk van de {n['api']} HTTP-bewerkingen in het openbare contract is een reactie met een 2xx-status gemeten. In totaal zijn {n['antwoorden']} antwoorden geregistreerd. De negen taakgereedschappen zijn apart getoetst.",
         f"* {n['beelden']} genummerde schermbeelden. De [opname van Studio](bewijs/stukken/rondleiding/Studio.webm) volgt de takenlijst van invoer tot vrijgave. Het HTML-rapport biedt Nederlandse ondertitels. De tweede video toont de officiële installatiewizard met gesimuleerde middleware. De registratie van de runner gebruikt een echte lokale Forgejo.",
         f"* Van de {n['criteria']} criteria zijn er {n['LOKAAL']} lokaal aangetoond, {n['DEELS']} gedeeltelijk getoetst en {n['BLOCKED']} geblokkeerd. Eén criterium kan meerdere proeven nodig hebben.",
@@ -505,6 +515,7 @@ def overzicht(data, samenvatting, rijen):
             "Bij de ontwikkeling liepen eerdere metingen vast. De onderstaande bevindingen geven aan waarom aanvullende controles zijn opgenomen. De cijfers hierboven komen alleen uit de volledige herhaling op de genoemde commit.",
             "",
             "* Na een Git-schrijfactie kon een eerste terugleesverzoek te vroeg komen. De synchronisatie wacht begrensd op de verwachte verwijzing. Een andere versie wordt geweigerd. De onderbrekingsproef stopt het eigen proces tussen Git en databasecommit en controleert één synchronisatie en één uitgave.",
+            "* Het taaklog plaatste gelijktijdig aangemaakte taken in een willekeurige volgorde. Het gebruikt nu dezelfde volgorde als het taakbord. De VM-proef controleert die vijf titels en vergelijkt de leesuitvoer met de werkelijke browserdownload. Bij geopend mobiel menu is de verwijzing naar de tijdelijk geblokkeerde hoofdinhoud verborgen.",
             "* Er bleek een tijdelijk leesrecht van een eerdere taak te blijven bestaan na annulering. De dienst trekt ook dat recht in. Een extra proef vraagt de oude identiteit na intrekking opnieuw om toegang.",
             "* Het identificatienummer van een beoordeling ontbrak in het eigen bewijsbestand. Het nummer wordt nu vóór het opslaan toegekend. De test vergelijkt de opgeslagen beoordeling met de versie die bij vrijgave is gebruikt.",
             "* De projectzoeker kon na Enter opnieuw openen en de volgende klik tegenhouden. De bediening sluit nu ook bij toetsenbordinvoer. Uitval van de status- en rechtenaanvragen geeft een eigen herstelactie.",

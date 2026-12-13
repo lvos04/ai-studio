@@ -182,6 +182,8 @@ func Run(in contract.Claim) contract.Result {
 		return fail("Ongeldige werkopdracht")
 	}
 	switch in.Kind {
+	case "inspectie":
+		return readTask(in)
 	case "analyse":
 		if e := in.Files.CheckManifest(); e != nil {
 			return fail(e.Error())

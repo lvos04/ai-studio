@@ -11,7 +11,7 @@ import shutil
 afbeeldingen = {
     "bewaren": ("logs/bewaren", 3),
     "browser": ("logs/beelden", 11),
-    "werkvm": ("logs/werkvm", 12),
+    "werkvm": ("logs/werkvm", 14),
     "workerwissel": ("logs/workerwissel", 2),
     "functies": ("logs/functies", 20),
     "browserworker": ("logs/browserworker", 2),
@@ -39,7 +39,12 @@ afbeeldingen = {
 bestanden = {
     "bewaren": ["logs/bewaren/meting.json"],
     "browser": ["logs/proefbewijs.json", "logs/proefpakket.zip"],
-    "werkvm": ["logs/werkvm/meting.json", "logs/proefbewijs.json"],
+    "werkvm": [
+        "logs/werkvm/meting.json",
+        "logs/werkvm/leesproef.json",
+        "logs/proefbewijs.json",
+        "logs/proefpakket.zip",
+    ],
     "afscherming": ["logs/grenzen.json"],
     "belasting": ["logs/belasting.json"],
     "schermdekking": ["logs/schermdekking.json", "logs/SCHERMDEKKING.md"],

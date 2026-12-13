@@ -50,6 +50,8 @@ Onder **Eisen → Uitvoeringsplan** kun je het plan teruglezen en als JSON downl
 
 Voor de ingebouwde webrecepten kun je onder **Grenzen en eisen** de optie **Automatische browserproef vereisen** inschakelen. Daarvoor moet een [controleworker met browserprofiel](RUNNERS.md#een-controleworker-met-browserprofiel) beschikbaar zijn. In het testresultaat open je **Desktop bekijken** of **Telefoon bekijken** om de meting te controleren en de PNG te downloaden. De proef bedient vaste functies. Controleer zelf of de uitkomst aan je eigen eisen voldoet.
 
+Open **Terminal** voor het actuele taaklog. Na de onafhankelijke controle kan een beheerder op de originele herbruikbare runner een [leessessie](RUNNERS.md#een-versie-narekenen-op-de-worker) openen. Typ de projectnaam, kies bijvoorbeeld `herbouw` en vergelijk de uitkomst met de SHA-256 van het gedownloade pakket. Kies daarna **Sessie sluiten**.
+
 De knop **Projectrapport** downloadt één afdrukbaar HTML-bestand. Open het zonder netwerk en gebruik desgewenst de afdrukfunctie van de browser om een PDF te bewaren. Je ziet de bewaarde plannen, taakstatussen, uitgevoerde proeven, oordelen en bestandscontroles per proefuitgave. Onder **Rapport als JSON** staat de projecttoestand voor verdere verwerking. Deel beide alleen met leden van het project.
 
 Kies **Preview** om te wisselen tussen de versies die de technische controles en de afzonderlijke regelcontrole hebben doorlopen. **Bekijk deze versie** opent de gekozen oudere uitgave. De testomgeving verandert pas na een afzonderlijk plaatsingsbesluit.
