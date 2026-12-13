@@ -4731,101 +4731,12 @@ test('Leesmodus van de taakterminal begrenzen', async ({ page: p, browser }) => 
   safe()
 })
 
-test('Afgewezen code, tweede factor en noodstop', async ({ page: p }) => {
-  const safe = await boundary(p)
-  await login(p)
-  await head(p, 'Overzicht')
-  await check(
-    'F25',
-    'Noodstop vereist een bevestiging en hervatten herstelt geen workerrechten',
-    async () => {
-      await btn(p, 'Noodstop').click()
-      await dialog(p).locator('[name=confirm]').fill('Verkeerd')
-      await btn(dialog(p), 'Alles stoppen').click()
-      await expect(dialog(p)).toBeVisible()
-      await dialog(p).locator('[name=confirm]').fill('Studio')
-      await btn(dialog(p), 'Alles stoppen').click()
-      await expect(p.locator('.warning').first()).toContainText('noodstop')
-      await nav(p, 'Runners')
-      await expect(p.locator('.resource').filter({ hasText: 'Ontwerp 01' })).toContainText('Ingetrokken')
-      await shot(p, '25-noodstop')
-      await btn(p, 'Hervatten').click()
-      await dialog(p).locator('[name=confirm]').fill('Studio')
-      await btn(dialog(p), 'Planning hervatten').click()
-      await expect(p.locator('.warning')).toHaveCount(0)
-      await expect(p.locator('.resource').filter({ hasText: 'Ontwerp 01' })).toContainText('Ingetrokken')
-      await expect(btn(p, 'Noodstop')).toBeVisible()
-    },
-  )
-  const herstart = 'Herstart zonder koppelingen'
-  await check(
-    'F164',
-    'Na een noodstop de runnerwizard openen en naar de projectgebonden koppeling van de ontbrekende bouwwerker gaan',
-    async () => {
-      await makeProject(p, herstart)
-      await btn(p, 'Runner maken').click()
-      const box = dialog(p)
-      await expect(box).toContainText('Er is geen gekoppelde bouwwerker')
-      await btn(box, 'Worker koppelen').click()
-      await expect(box.locator('[name=role]')).toHaveValue('ci')
-      await expect(box.locator('[name=project] option:checked')).toHaveText(herstart)
-      await btn(box, 'Sluiten').click()
-      await expect(box).toHaveCount(0)
-      await p.locator('.compose details > summary').click()
-      await expect(p.getByLabel('Automatische browserproef vereisen')).toBeDisabled()
-    },
-  )
-  await check(
-    'F165',
-    'De ontbrekende ontwerper vanuit de wachtrij opzoeken en de wachtende opdracht zonder uitvoering stoppen',
-    async () => {
-      await start(p, 'taken', 'Eerst de ontbrekende rol herstellen')
-      await btn(p, 'Koppel de rol Ontwerper').click()
-      await head(p, 'Runners')
-      await expect(resource(p, 'Ontwerp 01')).toContainText('Ingetrokken')
-      await openProject(p, herstart)
-      await btn(p, 'Opdracht stoppen').click()
-      await btn(dialog(p), 'Alle taken stoppen').click()
-      await expect(btn(p, 'Koppel de rol Ontwerper')).toHaveCount(0)
-      await expect(btn(p, 'Opdracht stoppen')).toHaveCount(0)
-      const report = JSON.parse((await download(p, 'Rapport als JSON')).toString())
-      const jobs = Object.values(report.studio.jobs) as { state: string; attempts: number }[]
-      expect(jobs).toHaveLength(5)
-      for (const j of jobs) expect(j).toMatchObject({ state: 'CANCELED', attempts: 0 })
-      await shot(p, '165-gestopt-zonder-worker')
-    },
-  )
-  await check('F26', 'Tweede factor activeren en hergebruikte code weigeren', async () => {
-    await nav(p, 'Instellingen')
-    await btn(p, 'Tweede factor activeren').click()
-    const box = dialog(p)
-    const seed = await box.locator('.digest code').innerText()
-    const code = totp(seed)
-    let bad = '010203'
-    while ([-1, 0, 1].some((i) => totp(seed, i) === bad))
-      bad = String((Number(bad) + 1) % 1000000).padStart(6, '0')
-    await box.locator('[name=otp]').fill(bad)
-    await btn(box, 'Activeren').click()
-    await expect(box.locator('.error')).toBeVisible()
-    await box.locator('[name=otp]').fill(code)
-    await btn(box, 'Activeren').click()
-    await expect(box).toHaveCount(0)
-    await expect(p.getByText('Actief', { exact: true })).toBeVisible()
-    await btn(p, 'Afmelden').click()
-    await head(p, 'Welkom terug')
-    await login(p, 'beheer', pw(), code)
-    await expect(p.locator('.error')).toBeVisible()
-    await login(p, 'beheer', pw(), totp(seed, 1))
-    await head(p, 'Overzicht')
-  })
-  safe()
-})
-
 test('Handmatig eisen selecteren, documenten verwisselen en alleen de gekozen tekst delen', async ({
   page: p,
 }) => {
   const safe = await boundary(p)
   await login(p)
+  await head(p, 'Overzicht')
   await makeProject(p, 'Leeskamer')
   const bestand = p.locator('input[accept*=".md"]')
   const tekst = p.getByLabel('Brondocument')
@@ -4991,5 +4902,97 @@ test('Handmatig eisen selecteren, documenten verwisselen en alleen de gekozen te
       expect(lek).toBe(false)
     },
   )
+  safe()
+})
+
+// Dit is de laatste proef in de gedeelde werkplaats. De noodstop trekt alle
+// workers in en de tweede factor blijft actief tot het testlab is opgeruimd.
+test('Afgewezen code, tweede factor en noodstop', async ({ page: p }) => {
+  const safe = await boundary(p)
+  await login(p)
+  await head(p, 'Overzicht')
+  await check(
+    'F25',
+    'Noodstop vereist een bevestiging en hervatten herstelt geen workerrechten',
+    async () => {
+      await btn(p, 'Noodstop').click()
+      await dialog(p).locator('[name=confirm]').fill('Verkeerd')
+      await btn(dialog(p), 'Alles stoppen').click()
+      await expect(dialog(p)).toBeVisible()
+      await dialog(p).locator('[name=confirm]').fill('Studio')
+      await btn(dialog(p), 'Alles stoppen').click()
+      await expect(p.locator('.warning').first()).toContainText('noodstop')
+      await nav(p, 'Runners')
+      await expect(p.locator('.resource').filter({ hasText: 'Ontwerp 01' })).toContainText('Ingetrokken')
+      await shot(p, '25-noodstop')
+      await btn(p, 'Hervatten').click()
+      await dialog(p).locator('[name=confirm]').fill('Studio')
+      await btn(dialog(p), 'Planning hervatten').click()
+      await expect(p.locator('.warning')).toHaveCount(0)
+      await expect(p.locator('.resource').filter({ hasText: 'Ontwerp 01' })).toContainText('Ingetrokken')
+      await expect(btn(p, 'Noodstop')).toBeVisible()
+    },
+  )
+  const herstart = 'Herstart zonder koppelingen'
+  await check(
+    'F164',
+    'Na een noodstop de runnerwizard openen en naar de projectgebonden koppeling van de ontbrekende bouwwerker gaan',
+    async () => {
+      await makeProject(p, herstart)
+      await btn(p, 'Runner maken').click()
+      const box = dialog(p)
+      await expect(box).toContainText('Er is geen gekoppelde bouwwerker')
+      await btn(box, 'Worker koppelen').click()
+      await expect(box.locator('[name=role]')).toHaveValue('ci')
+      await expect(box.locator('[name=project] option:checked')).toHaveText(herstart)
+      await btn(box, 'Sluiten').click()
+      await expect(box).toHaveCount(0)
+      await p.locator('.compose details > summary').click()
+      await expect(p.getByLabel('Automatische browserproef vereisen')).toBeDisabled()
+    },
+  )
+  await check(
+    'F165',
+    'De ontbrekende ontwerper vanuit de wachtrij opzoeken en de wachtende opdracht zonder uitvoering stoppen',
+    async () => {
+      await start(p, 'taken', 'Eerst de ontbrekende rol herstellen')
+      await btn(p, 'Koppel de rol Ontwerper').click()
+      await head(p, 'Runners')
+      await expect(resource(p, 'Ontwerp 01')).toContainText('Ingetrokken')
+      await openProject(p, herstart)
+      await btn(p, 'Opdracht stoppen').click()
+      await btn(dialog(p), 'Alle taken stoppen').click()
+      await expect(btn(p, 'Koppel de rol Ontwerper')).toHaveCount(0)
+      await expect(btn(p, 'Opdracht stoppen')).toHaveCount(0)
+      const report = JSON.parse((await download(p, 'Rapport als JSON')).toString())
+      const jobs = Object.values(report.studio.jobs) as { state: string; attempts: number }[]
+      expect(jobs).toHaveLength(5)
+      for (const j of jobs) expect(j).toMatchObject({ state: 'CANCELED', attempts: 0 })
+      await shot(p, '165-gestopt-zonder-worker')
+    },
+  )
+  await check('F26', 'Tweede factor activeren en hergebruikte code weigeren', async () => {
+    await nav(p, 'Instellingen')
+    await btn(p, 'Tweede factor activeren').click()
+    const box = dialog(p)
+    const seed = await box.locator('.digest code').innerText()
+    const code = totp(seed)
+    let bad = '010203'
+    while ([-1, 0, 1].some((i) => totp(seed, i) === bad))
+      bad = String((Number(bad) + 1) % 1000000).padStart(6, '0')
+    await box.locator('[name=otp]').fill(bad)
+    await btn(box, 'Activeren').click()
+    await expect(box.locator('.error')).toBeVisible()
+    await box.locator('[name=otp]').fill(code)
+    await btn(box, 'Activeren').click()
+    await expect(box).toHaveCount(0)
+    await expect(p.getByText('Actief', { exact: true })).toBeVisible()
+    await btn(p, 'Afmelden').click()
+    await head(p, 'Welkom terug')
+    await login(p, 'beheer', pw(), code)
+    await expect(p.locator('.error')).toBeVisible()
+    await login(p, 'beheer', pw(), totp(seed, 1))
+    await head(p, 'Overzicht')
+  })
   safe()
 })
