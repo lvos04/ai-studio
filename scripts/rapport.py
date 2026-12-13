@@ -200,7 +200,7 @@ def functies(data):
             )
             f["stappen"].append(naam)
     gesorteerd = sorted(gevonden.values(), key=lambda entry: int(entry["id"][1:]))
-    verwacht = {f"F{i:02}" for i in range(1, 126)}
+    verwacht = {f"F{i:02}" for i in range(1, 132)}
     eis(
         gevonden.keys() == verwacht,
         "Onverwachte functienummers " + ", ".join(sorted(gevonden.keys() ^ verwacht)),
@@ -347,6 +347,8 @@ def overzicht(data, samenvatting, rijen):
             "* Na een Git-schrijfactie kon een eerste terugleesverzoek te vroeg komen. De synchronisatie wacht begrensd op de verwachte verwijzing. Een andere versie wordt geweigerd. De onderbrekingsproef stopt het eigen proces tussen Git en databasecommit en controleert één synchronisatie en één uitgave.",
             "* Er bleek een tijdelijk leesrecht van een eerdere taak te blijven bestaan na annulering. De dienst trekt ook dat recht in. Een extra proef vraagt de oude identiteit na intrekking opnieuw om toegang.",
             "* Het identificatienummer van een beoordeling ontbrak in het eigen bewijsbestand. Het nummer wordt nu vóór het opslaan toegekend. De test vergelijkt de opgeslagen beoordeling met de versie die bij vrijgave is gebruikt.",
+            "* Het scherm Uitgaven kon vóór het verversen nog de download van een ander project tonen. De nieuwe versie opent de vrijgegeven uitgave op haar eigen identificatienummer. Een ontbrekende versie toont geen oudere download.",
+            "* Bij de eerste herstelproeven in een lege VM bleek de programmaboom te groot voor de geheugenmarge. Ook de toegang tot de submappen en de naam voor de lokale verbinding verschilden van de werkende installatie. De gast controleert nu de eigen lus, gebruikt afgeschermde submappen en krijgt 3.072 MiB.",
             "* De eerdere opstartproef met Ctrl+C gaf een fout terug terwijl de testgegevens al waren verwijderd. De gewone start en de uitgepakte uitgave controleren afsluiting, processtatus en verwijdering.",
             "* Een download verscheen niet altijd als browserrespons. De browser leest dezelfde workeruitnodiging ook rechtstreeks via HTTPS en vergelijkt de bytes. Downloads en afgebroken navigaties worden afzonderlijk geteld.",
             "* De Android-proef zonder versnelling overschreed de opstarttijd. De herhaling gebruikt een aparte virtuele omgeving met KVM. Bij de UEFI-proef zijn opstarten, grafische uitvoer en toetsbediening afzonderlijk nagelopen.",

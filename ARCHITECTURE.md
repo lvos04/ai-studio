@@ -53,6 +53,12 @@ De tijdelijke ontwikkelopstelling gebruikt lokale processen en willekeurige vrij
 5. **Verificatie.** Het webpakket wordt opnieuw opgebouwd en de hashes worden vergeleken. De audit controleert ook inhoudelijke regels zoals verwijzingen in de HTML. Het webimage heeft een apart manifest, configuratie, lagen en softwarelijst. Een technische controle bewijst op zichzelf geen vrije gebruikerswens. Voor een functionele beoordeling legt een afzonderlijk projectaccount per eis de procedure, waarneming en het oordeel vast.
 6. **Vrijgave.** Het besluit omvat onder meer de projectversie, het doel, het recept, de getoetste inhoud, de eisverwijzingen en een eenmalige waarde. De uitgave bewaart het pakket, de controlesommen, de softwarelijst en het bewijs. Forgejo krijgt een proefuitgave en een tag. De dienst leest de versie en drie bestanden terug. De externe ondertekening en de wijziging van de lokale testomgeving hebben eigen controles.
 
+### Het plan bij een opdracht
+
+`POST /v1/goals/proposal` gebruikt dezelfde validatie en taakplanning als een start. Alleen de eigenaar mag de aanvraag doen. De transactie voor inzage schrijft geen taken, versies of besluiten weg. Het resultaat bevat het genormaliseerde doel, de basiscommit, het platformprofiel, de eisen, grenswaarden, controles en uitsluitingen. Afhankelijkheden verwijzen naar de taaksoort. Wisselende taaknummers en kloktijd blijven buiten de berekening. Bij een niet-beschikbaar doel beschrijft het voorstel de ontbrekende proeven en blijft de takenlijst leeg.
+
+De beheerlaag vergelijkt de optionele `plan_sha256` bij starten met het opnieuw berekende voorstel. De controle gaat vooraf aan het vastleggen van de opdracht. Na een directe start is er ook een plan, met `previewed` op `false`. Deze vlag zegt alleen dat de aanroep de juiste hash heeft meegestuurd. Zij is geen inhoudelijke goedkeuring. Het plan valt onder de reguliere toegangscontrole van projectbestanden. De hash en verwijzing horen bij het uitgiftebesluit en keren terug in het bewijs. Een opdracht van vóór deze uitbreiding kan zonder historische planverwijzing blijven bestaan.
+
 ## Consistentie en herstel
 
 Een PostgreSQL-transactie vergrendelt de planning bij wijzigingen. De toestand, de gebeurtenissen, de gebruiksregistratie en de uitgaande acties worden binnen diezelfde transactie bijgewerkt. Dit vereenvoudigt herstel bij beperkte paralleliteit. Het lezen en herschrijven van deze toestand is geen ontwerp voor onbeperkte schaal.

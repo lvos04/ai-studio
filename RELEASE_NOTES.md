@@ -11,7 +11,7 @@ De Git-bundel bevat de geschiedenis vanaf de eerste haalbaarheidsproef. In de ZI
 | 0 | Formulierproef met de officiële interface, eigen Forgejo, native testworkflow en afgeschermde rollen | Formulierrechten, aanvraag en effectieve containerrechten |
 | 1 | Eerste activering, TLS, toegangsrollen, lokaal Git, broninvoer, gesprek en bestandsbewerking | Webaanmelding, twee gebruikers, twee tabbladen, gelijktijdige bronwijziging |
 | 2 | Wissel van worker 0.1.0 naar 0.1.1, projectrunners, reproduceerbaar webpakket en optionele Linux-container | Download en koppeling vanuit de browser, aparte VM en controle van de werkende download |
-| 3 | `/doel` en `/goal`, taakbord, planning, advies, beperkt tekstontwerp, herroeping en herstel | Aparte rollen, ongeldige invoer, uitval tijdens een schrijfactie en verlies van de Git-dienst |
+| 3 | `/doel` en `/goal`, taakbord, voorstel en planhash, advies, beperkt tekstontwerp, herroeping en herstel | Aparte rollen, ongeldige invoer, uitval tijdens een schrijfactie en verlies van de Git-dienst |
 | 4 | Windows-proefprogramma, Android-voorbeelden, virtueel opstartdoel en afzonderlijk installatielab | PE-controle, browserbediening, emulatorupdate en virtuele terugval |
 | 5 | Eisenrapport, beoordeling, vrijgave, integriteitsbewijs, optionele handtekening, proefplaatsing en terugzetten | Gewijzigde gegevens en verlopen of gebruikte besluiten geweigerd. Koude kopie en migratie getoetst |
 | 6 | Afzonderlijke programma- en platformprofielen, verbruiksmeting en mogelijkheden per omgeving | Afgeschermde CLI-meting en browsercontrole van de ingelezen resultaten |
@@ -52,6 +52,8 @@ sha256sum "$KETEN/eigen-images.tar.gz"
 Een lokaal geladen image op een andere machine maakt het nog niet bereikbaar voor een wizard. Die route vereist een eigen bereikbaar testregister met de juiste digest. Alleen het beheerimage hoort in de wizard. Geef geen enkele container toegang tot de beheersocket of bestaande hostbestanden.
 
 ## Migreren
+
+De vrijgave opent de gekozen uitgave bovenaan de lijst. Een link naar een ontbrekende uitgave toont een aparte melding. Hiermee is een probleem verholpen waarbij een eerder pakket van een ander project kort bovenaan kon staan.
 
 De lokale herstelproef zet een kopie ook in een nieuwe Linux-VM terug. Een afzonderlijke gast moet de ongeldige invoer afwijzen. De netwerkproef controleert met twee eigen testdiensten of de omgeving van een worker afgesloten is van het gesimuleerde beheernet en LAN.
 

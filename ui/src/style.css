@@ -3166,3 +3166,115 @@ dialog:has(.sourceEdit) {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+/* Vooraf bekeken opdracht en bewaard plan */
+.composeTools .seePlan {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.planStatus, .planStatus > span, .proposal h3, .proofLine, .proposalActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.planStatus {
+  padding: 5px 8px 5px 13px;
+  font-size: 13px;
+  font-weight: 570;
+  color: var(--green);
+  background: var(--greenDim);
+  justify-content: space-between;
+  border-radius: 9px;
+}
+.planStatus.outdated {
+  color: #85430d;
+  background: #fff3da;
+}
+dialog:has(.proposal) {
+  width: min(810px, calc(100vw - 30px));
+}
+.proposal, .proposalGrid > div {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.proposalIntro {
+  display: grid;
+  gap: 9px;
+  padding: 16px 18px;
+  border: 1px solid #cfe4dc;
+  border-radius: 12px;
+  background: #f0f9f4;
+}
+.proposalIntro b, .proposal h3 svg { color: var(--green) }
+.proposalIntro p { white-space: pre-wrap; font-size: 15px; }
+.proposalIntro .meta {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  color: #53665e;
+  font-size: 13px;
+}
+.proposalGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px;
+}
+.proposal h3 { margin: 0 0 9px; font-size: 14px; }
+.proposal ul, .proposal ol { margin: 0; padding: 0; }
+.proposal ul { padding-left: 18px; color: #394d58; }
+.proposal li + li { margin-top: 6px; }
+.proposal ul li::marker { color: var(--green); }
+.proposal ol { display: grid; list-style: none; }
+.proposal ol li, .planReq {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+.proposal ol li { position: relative; }
+.proposal ol li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 24px;
+  left: 12px;
+  height: calc(100% - 18px);
+  border-left: 1px solid #c8dcd3;
+}
+.proposal ol li > span {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  height: 25px;
+  width: 25px;
+  border-radius: 50%;
+  font-size: 12px;
+  color: var(--green);
+  background: var(--greenDim);
+  font-weight: 640;
+}
+.proposal ol b { font-size: 13px; font-weight: 620; }
+.proposal ol small { display: block; font-size: 12px; color: #526671; }
+.planReq + .planReq { margin-top: 7px; }
+.planReq code { color: var(--green); font-weight: 630; }
+.proofLine {
+  background: var(--soft);
+  padding: 11px 12px;
+  border-radius: 9px;
+  font-size: 12px;
+  color: #455866;
+}
+.proofLine svg { flex-shrink: 0; }
+.proposalActions {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 690px) {
+  dialog:has(.proposal) { padding: 18px; }
+  .proposalGrid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .proposalActions > * { width: 100%; justify-content: center; }
+}

@@ -370,10 +370,13 @@ func RequiresKey(path string) bool {
 }
 func (a *API) command(m *change, path string, b []byte, u session) (Result, error) {
 	switch path {
-	case "goals", "builds":
+	case "goals", "builds", "goals/proposal":
 		var v GoalRequest
 		if e := strict(b, &v); e != nil {
 			return nil, e
+		}
+		if path == "goals/proposal" {
+			return m.planGoal(v, true)
 		}
 		if path == "builds" {
 			v.Recipe = "bestaand"

@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { ChevronRight, Download, ClipboardCheck } from 'lucide-react'
 import { api, fmt, href, type Goal, type Work } from './model'
+import { ProposalDialog, savedPlan, type Proposed } from './proposal'
 import { Badge, Commit, Modal, Submit } from './common'
 
 export function Requirements({ w, g }: { w: Work; g: Goal }) {
+  const [plan, setPlan] = useState<Proposed>()
   const [index, setIndex] = useState<number>()
   const [error, setError] = useState('')
   const isReviewer = g.state === 'WAITING_REVIEW' && w.user.role === 'reviewer'
@@ -27,6 +29,9 @@ export function Requirements({ w, g }: { w: Work; g: Goal }) {
   }
   return (
     <>
+      {plan && g.proposal && (
+        <ProposalDialog value={plan} stored={g.proposal.id} close={() => setPlan(undefined)} />
+      )}
       <details className="reqs" open={isReviewer || undefined}>
         <summary>
           <ChevronRight size={15} /> Eisen ({g.requirements.length}){' '}
@@ -76,6 +81,15 @@ export function Requirements({ w, g }: { w: Work; g: Goal }) {
         })}
         <div className="trace">
           <Commit sha={g.sha} />
+          {g.proposal && (
+            <button
+              className="link"
+              type="button"
+              onClick={() => w.act(async () => setPlan(await savedPlan(g.proposal!, g.project)))}
+            >
+              Uitvoeringsplan
+            </button>
+          )}
           <a
             className="link"
             href={'/v1/goals/' + g.id + '/requirements'}
@@ -101,6 +115,15 @@ export function Requirements({ w, g }: { w: Work; g: Goal }) {
           <form className="stack" onSubmit={save}>
             <p>{g.requirements[index]}</p>
             <Commit sha={g.sha} />
+            {g.proposal && (
+              <button
+                className="link"
+                type="button"
+                onClick={() => w.act(async () => setPlan(await savedPlan(g.proposal!, g.project)))}
+              >
+                Uitvoeringsplan
+              </button>
+            )}
             <label>
               Uitgevoerde proef
               <textarea

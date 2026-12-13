@@ -91,7 +91,6 @@ func (m *change) planDuo(g *Goal, choice *Duo) error {
 		previous = j.ID
 	}
 	m.Jobs[g.Plan[0]].Depends = []string{previous}
-	m.emit(g.Project, g.ID, "goal.local", "Twee lokale programma’s gekozen. Alleen de opdracht en eisen worden als invoer gebruikt.")
 	return nil
 }
 func (m *change) processLocal(j *Job, g *Goal, r contract.Result) error {

@@ -47,7 +47,7 @@ async function shot(p: Page, id: string) {
   await p.screenshot({
     path: join(output, id + '.png'),
     animations: 'disabled',
-    fullPage: true,
+    fullPage: (await p.locator('dialog[open]').count()) === 0,
     mask: [p.locator('[name=password], [name=otp],dialog .digest code')],
   })
   await p.evaluate((y) => window.scrollTo(0, y), scrollY)
@@ -603,6 +603,12 @@ test('Projectlezer, herroepen bevoegdheden en workerformulieren', async ({ page:
         expect((await viewer.request.get('/v1/examples/mediaproef/download')).status()).toBe(403)
         expect((await (await viewer.request.get('/v1/state')).json()).examples).toBeNull()
         expect((await viewer.request.get('/v1/usage')).status()).toBe(403)
+        const viewerInfo = (await (await viewer.request.get('/v1/session')).json()).user
+        const planRequest = await viewer.request.post('/v1/goals/proposal', {
+          headers: { Origin: origin, 'X-LDS-CSRF': viewerInfo.csrf },
+          data: { project: viewerInfo.project, goal: 'Alleen leesrechten' },
+        })
+        expect(planRequest.status()).toBe(403)
         await viewer.goto('/#runners')
         await expect(btn(viewer, 'Nieuwe runner')).toHaveCount(0)
         await nav(viewer, 'Instellingen')
@@ -880,7 +886,10 @@ test('Afzonderlijk oordeel per eis, bindend voor de getoetste commit', async ({ 
         for (const c of await box.getByRole('checkbox').all()) await c.check()
         await btn(box, 'Proefversie vrijgeven').click()
         await head(p, 'Uitgaven')
+        await expect(p.locator('.release').first()).toContainText('Geselecteerde uitgave')
+        await expect(p.locator('.release').first()).toContainText(project)
         const manifest = JSON.parse((await download(p, 'Uitgiftebewijs')).toString())
+        expect(manifest.project).toBe(pid)
         const row = manifest.traceability[0]
         const raw = await reviewer.request.get('/v1/artifacts/' + row.review.evidence + '/download')
         expect(raw.status()).toBe(200)
@@ -2763,6 +2772,188 @@ if (process.env.LDS_TEST_WISSEL === '1')
         }
     }
   })
+
+test('Uitvoeringsplan vooraf bekijken en aan de uitgave binden', async ({ page: p }) => {
+  test.setTimeout(155000)
+  const safe = await boundary(p)
+  await login(p)
+  const name = 'Vrijwilligersdag'
+  await makeProject(p, name)
+  await makeRunner(p, 'Evenementen')
+  await openProject(p, name)
+  const input = p.getByLabel('Opdracht', { exact: true })
+  const box = dialog(p)
+  let sha = ''
+  const starttekst = 'Tel bezoekers in het park'
+  const wachtplan = () =>
+    p.waitForResponse((r) => r.url().endsWith('/v1/goals/proposal') && r.status() === 200)
+  await check(
+    'F126',
+    'Voorstel met bron, rollen, afhankelijkheden, testplan en grenzen bekijken zonder taken te starten',
+    async () => {
+      await input.fill('/doel ' + starttekst)
+      await p.getByLabel('Bouwrecept').selectOption('teller')
+      await p.locator('.compose details > summary').click()
+      await p.getByLabel('Maximale taakpogingen').fill('12')
+      await p.getByLabel('Afzonderlijke functieproef verplicht').check()
+      await btn(p, 'Bekijk voorstel').focus()
+      await p.keyboard.press('Enter')
+      await expect(box).toContainText('Extra controle')
+      await expect(box).toContainText('12 pogingen')
+      await expect(box).toContainText('andere projectgebruiker')
+      await expect(box).toContainText('Testplan')
+      await expect(box).toContainText('Buiten deze opdracht')
+      await expect(box.locator('ol li')).toHaveCount(5)
+      await expect(box.locator('ol li').last()).toContainText('na 4')
+      await expect(p.locator('.pipeline')).toHaveCount(0)
+      await shot(p, '126-voorstel')
+      await p.keyboard.press('Escape')
+      await expect(p.locator('.planStatus')).toContainText('Plan bekeken')
+      await expect(btn(p, 'Start opdracht')).toBeEnabled()
+    },
+  )
+  await check(
+    'F127',
+    'Een gewijzigd voorstel actualiseren, loslaten en een oude planhash bij de server weigeren',
+    async () => {
+      await p.getByLabel('Afzonderlijke functieproef verplicht').uncheck()
+      await expect(btn(p, 'Start opdracht')).toBeDisabled()
+      await expect(p.locator('.planStatus')).toContainText('gewijzigd')
+      const response = wachtplan()
+      await btn(p, 'Voorstel bijwerken').click()
+      const doc = await (await response).json()
+      sha = doc.sha256
+      expect(sha).toMatch(/^[a-f0-9]{64}$/)
+      expect(doc.plan.goal).toBe(starttekst)
+      expect(doc.plan.require_review).toBe(false)
+      expect(doc.plan.manifest.recipe).toBe('static-web/v1')
+      await expect(box).toContainText(sha)
+      await btn(box, 'Aanpassen').click()
+      await btn(p, 'Voorstel loslaten').click()
+      await expect(p.locator('.planStatus')).toHaveCount(0)
+      const opnieuw = wachtplan()
+      await btn(p, 'Bekijk voorstel').click()
+      expect((await (await opnieuw).json()).sha256).toBe(sha)
+      await p.route(
+        '**/v1/goals',
+        (r) => r.continue({ postData: JSON.stringify({ ...r.request().postDataJSON(), minutes: 35 }) }),
+        { times: 1 },
+      )
+      const neg = p.waitForResponse((r) => r.url().endsWith('/v1/goals'))
+      await btn(box, 'Start volgens plan').click()
+      expect((await neg).status()).toBe(409)
+      await expect(p.locator('.toast')).toContainText('Het voorstel is gewijzigd')
+      await expect(p.locator('.pipeline')).toHaveCount(0)
+      await expect(input).toHaveValue('/doel ' + starttekst)
+    },
+  )
+  await check(
+    'F128',
+    'Op mobiel starten, de opgeslagen planning na herladen openen en elke byte via SHA-256 controleren',
+    async () => {
+      await p.setViewportSize({ width: 390, height: 844 })
+      await btn(p, 'Bekijk voorstel').click()
+      await expect(box).toContainText(sha)
+      await noOverflow(p)
+      expect(await box.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
+      await shot(p, '127-voorstel-mobiel')
+      await btn(box, 'Start volgens plan').scrollIntoViewIfNeeded()
+      await shot(p, '127-voorstel-controles')
+      const started = p.waitForRequest((r) => r.url().endsWith('/v1/goals'))
+      await btn(box, 'Start volgens plan').click()
+      expect((await started).postDataJSON().plan_sha256).toBe(sha)
+      await expect(p.locator('.pipeline')).toHaveCount(1)
+      await p.reload()
+      await head(p, name)
+      await p.locator('.reqs summary').first().click()
+      await btn(p, 'Uitvoeringsplan').click()
+      await expect(box).toContainText(sha)
+      const bytes = await download(p, 'Uitvoeringsplan downloaden')
+      expect(createHash('sha256').update(bytes).digest('hex')).toBe(sha)
+      expect(JSON.parse(bytes.toString()).goal).toBe(starttekst)
+      await btn(box, 'Terug').click()
+      await p.route(
+        '**/v1/artifacts/*/download',
+        (r) =>
+          r.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            headers: { 'content-disposition': 'attachment' },
+            body: '{}',
+          }),
+        { times: 1 },
+      )
+      await btn(p, 'Uitvoeringsplan').click()
+      await expect(p.locator('.toast')).toContainText('Het opgeslagen plan wijkt af')
+      await expect(dialog(p)).toHaveCount(0)
+      await p.setViewportSize({ width: 1440, height: 960 })
+    },
+  )
+  await check(
+    'F129',
+    'Teller bedienen en het vooraf bekeken plan in het uitgiftebewijs van dezelfde opdracht terugvinden',
+    async () => {
+      await btn(p, 'Bekijk preview').click({ timeout: 38000 })
+      const frame = p.frameLocator('iframe')
+      await frame.getByRole('button', { name: 'Verhoog' }).click()
+      await expect(frame.locator('output')).toHaveText('1')
+      await btn(p, 'Beoordelen').click({ timeout: 18000 })
+      await box.locator('[name=reason]').fill('Eén bezoeker geteld en het uitvoeringsplan nagerekend.')
+      for (const c of await box.getByRole('checkbox').all()) await c.check()
+      await btn(box, 'Proefversie vrijgeven').click()
+      await head(p, 'Uitgaven')
+      const release = JSON.parse((await download(p, 'Uitgiftebewijs')).toString())
+      expect(release.proposal.sha256).toBe(sha)
+      expect(release.proposal.previewed).toBe(true)
+      expect(release.requirements).toEqual([starttekst])
+    },
+  )
+  await check(
+    'F131',
+    'Gekozen uitgave blijft bovenaan. Een onbekende versie geeft geen download uit een ander project',
+    async () => {
+      const exact = p.url()
+      expect(exact).toMatch(/#uitgaven\/[a-f0-9]{24}$/)
+      await p.reload()
+      await head(p, 'Uitgaven')
+      await expect(p.locator('.release').first()).toContainText('Geselecteerde uitgave')
+      await expect(p.locator('.release').first()).toContainText(name)
+      await p.goto('/#uitgaven/' + randomBytes(12).toString('hex'))
+      await head(p, 'Uitgave nog niet beschikbaar')
+      await btn(p, 'Opnieuw ophalen').click()
+      await expect(p.locator('.release')).toHaveCount(0)
+      await expect(p.getByRole('link', { name: 'Uitgiftebewijs' })).toHaveCount(0)
+      await btn(p, 'Alle uitgaven').click()
+      await expect(p.locator('.release').first()).toBeVisible()
+      await p.goto(exact)
+      await expect(p.locator('.release').first()).toContainText('Geselecteerde uitgave')
+      expect(JSON.parse((await download(p, 'Uitgiftebewijs')).toString()).proposal.sha256).toBe(sha)
+    },
+  )
+  await check(
+    'F130',
+    'Voorstel voor een onbeschikbaar doel toont de ontbrekende controles en legt alleen de blokkade vast',
+    async () => {
+      await makeProject(p, 'Losse werkplek', 'windows')
+      await input.fill('Toets de installatie')
+      await btn(p, 'Bekijk voorstel').click()
+      await expect(box).toContainText('Niet uitvoerbaar')
+      await expect(box).toContainText('Ontbrekende controles')
+      await expect(box.locator('ol li')).toHaveCount(0)
+      await shot(p, '128-blokkade')
+      await btn(box, 'Blokkade vastleggen').click()
+      await expect(p.locator('.pipeline .sectionTop .badge')).toHaveText('Geblokkeerd')
+      await p.locator('.reqs summary').first().click()
+      await btn(p, 'Uitvoeringsplan').click()
+      const saved = JSON.parse((await download(p, 'Uitvoeringsplan downloaden')).toString())
+      expect(saved.target).toBe('windows')
+      expect(saved.steps).toEqual([])
+      expect(saved.outputs).toEqual([])
+      await btn(box, 'Terug').click()
+    },
+  )
+  safe()
+})
 
 test('Afgewezen code, tweede factor en noodstop', async ({ page: p }) => {
   const safe = await boundary(p)

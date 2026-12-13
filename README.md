@@ -30,9 +30,11 @@ bash studio.sh starten
 1. Kies **Projecten → Nieuw project**. Vul bijvoorbeeld *Mijn takenlijst* in, bekijk het manifest, bevestig en kies **Project maken**. Wacht op **Gesynchroniseerd**.
 2. Kies **Runner maken**. Controleer het voorgestelde profiel, bevestig de reservering en kies **Runner aanmaken**. Controleer bij **Runners** of de runner beschikbaar is.
 3. Open je project. Kies het recept voor de takenlijst. Geef als opdracht `/goal Houd bij wat je deze week wilt doen.` Voeg eventueel de eis *Een taak toevoegen en afronden* toe door de tekst in een lokaal document te selecteren en **Eis toevoegen** te kiezen.
-4. Kies **Start opdracht**. Het bord toont bronanalyse, uitvoering, bouw, hercontrole en audit. De voortgang blijft zichtbaar als je een andere pagina opent. Bij een blokkade kun je de oorzaak en de betrokken taak opzoeken.
+4. Kies **Bekijk voorstel** voor de eisen, afhankelijkheden, controles en beperkingen. Met **Start volgens plan** leg je deze versie vast. Je kunt ook direct **Start opdracht** kiezen. Het bord toont bronanalyse, uitvoering, bouw, hercontrole en audit. De voortgang blijft zichtbaar als je een andere pagina opent. Bij een blokkade kun je de oorzaak en de betrokken taak opzoeken.
 5. Kies **Bekijk preview**. Voeg een taak toe, rond hem af en controleer of hij verdwijnt. Bij een verplichte tweede beoordeling legt een afzonderlijke projectbeoordelaar eerst vast wat er per eis is waargenomen.
 6. Kies **Beoordelen**. Leg de bevinding vast. Wijs bij afwijkingen af. Voor vrijgave controleer je de getoonde versie en bevestig je **Proefversie vrijgeven**. Download bij **Uitgaven** het webpakket en uitgiftebewijs. Controleer de SHA-256. Wacht ook op de terugleesbevestiging van Forgejo.
+
+Onder **Eisen → Uitvoeringsplan** kun je het plan teruglezen en als JSON downloaden. De hash van dat bestand staat in het uitgiftebewijs. Na een aanpassing kies je **Voorstel bijwerken** of laat je de koppeling met het eerdere voorstel bewust los.
 
 Opdrachten blijven binnen de gekozen recepten voor een takenlijst, teller, informatiepagina of bestaande webbron. Opdrachttekst geeft geen toegang tot een shell. Bij geïmporteerde bron is het scriptgedrag van de preview beperkt. Voor de afzonderlijk in te schakelen lokale tekstbewerking gelden de voorwaarden in [PROVIDERS.md](PROVIDERS.md).
 

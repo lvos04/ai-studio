@@ -54,7 +54,7 @@ func (c catalog) properties(t reflect.Type) M {
 		switch name {
 		case "password", "otp", "grant", "code":
 			entry["writeOnly"] = true
-		case "sha256", "data_sha256", "engine_sha256", "draft_sha256", "arguments_hash":
+		case "sha256", "data_sha256", "engine_sha256", "draft_sha256", "plan_sha256", "arguments_hash":
 			entry["pattern"] = "^[0-9a-f]{64}$"
 		}
 		fields[name] = entry
@@ -111,7 +111,10 @@ func (c catalog) body(r route) M {
 		}
 		fields["target"] = choice(names...)
 		fields["confirm"] = M{"const": true}
-	case "goals", "builds":
+	case "goals", "builds", "goals/proposal":
+		if r.path == "goals/proposal" {
+			delete(fields, "plan_sha256")
+		}
 		fields["budget"] = M{"const": 0}
 		fields["provider"] = choice("lokaal", "")
 		fields["minutes"] = M{"type": "integer", "minimum": 0, "maximum": 720, "default": 60}
@@ -198,6 +201,8 @@ func (c catalog) reply(r route) M {
 		switch r.path {
 		case "bootstrap", "login", "logout":
 			return object(M{"authenticated": yes()}, "authenticated")
+		case "goals/proposal":
+			return object(M{"plan": c.typ(reflect.TypeOf(studio.Proposal{})), "sha256": M{"type": "string", "pattern": "^[0-9a-f]{64}$"}}, "plan sha256")
 		case "goals", "builds":
 			return object(M{"id": text(), "job_id": text(), "state": text()}, "id state")
 		case "projects/import":

@@ -28,7 +28,7 @@ De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per ui
 | A-04 | DEELS | ontwerp, functies, aanroepen | F52–F54 en F79–F83. Twee programma’s gebruiken dezelfde geïsoleerde lokale gegevensbron. Afzonderlijke taakdelegatie met resultaat getest. Geen twee live abonnementen of PR. |
 | A-05 | LOKAAL | go, incident, aanroepen | Limiet, quotum, verlopen aanmelding, annuleren en budget nul via foutinjectie. F73–F74 en F103–F104. |
 | A-06 | LOKAAL | go, race | Limieten voor diepte, dubbele verzoeken, pogingbudget, gelijktijdige rollen en één bouwplek onder belasting. |
-| W-01 | LOKAAL | browser, functies, werkvm | F114. Gebruikersroute van /goal of /doel en vaste taakgrafiek tot preview, beoordeling en uitgave. Geldt voor de webrecepten. |
+| W-01 | LOKAAL | browser, functies, werkvm | F114 en F126–F131. Gebruikersroute van /goal of /doel via het vooraf bekeken plan naar preview, beoordeling en uitgave. Afwijkende plannen geweigerd. Geldt voor de webrecepten. |
 | W-02 | LOKAAL | go, race, incident, upgrade, gitstoring | F73–F74, F99–F100 en F115. Procesuitval na Git en vóór databasecommit. Na herstart dezelfde taakversie, één synchronisatie en één uitgave. Geen fysieke stroomonderbreking. |
 | W-03 | LOKAAL | go, functies | F27–F35. Defect na de eerste bouw gevonden, afwijzing, herstel en afzonderlijke beoordelingsrol. |
 | W-04 | LOKAAL | go, functies | F29–F31 en F84–F85. Afzonderlijke Git-indexen, twee tabbladen, conflicten en terughalen van een concept zonder stil overschrijven. |

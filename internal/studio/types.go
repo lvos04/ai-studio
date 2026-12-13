@@ -60,6 +60,7 @@ type Intent struct {
 	Until time.Time `json:"until"`
 }
 type Goal struct {
+	Proposal      *PlanRef           `json:"proposal,omitempty"`
 	Duo           *Duo               `json:"duo,omitempty"`
 	Design        *contract.Design   `json:"design,omitempty"`
 	Editing       *contract.Editing  `json:"editing,omitempty"`

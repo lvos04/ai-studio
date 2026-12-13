@@ -75,7 +75,8 @@ function New({ w, close, error }: FormProps) {
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
-    await w.act(async () => {
+    let project = ''
+    const created = await w.act(async () => {
       const p = await api('projects/import', {
         name: data.get('name'),
         target,
@@ -84,9 +85,12 @@ function New({ w, close, error }: FormProps) {
         commit: mode === 'repository' ? commit : undefined,
         archive: mode === 'zip' && file ? await archive(file) : undefined,
       })
-      close()
-      w.go('project', p.id)
+      project = p.id
     }, 'Project aangemaakt')
+    if (created) {
+      close()
+      w.go('project', project)
+    }
   }
   return (
     <Modal title="Nieuw project" close={close} subtitle="Begin met een eigen repository in de werkplaats.">
@@ -485,7 +489,8 @@ function Review({ w, id, error, close }: FormProps) {
     )
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    await w.act(
+    let selected = ''
+    const ok = await w.act(
       async () => {
         if (ap.status === 'PENDING')
           await api('approvals/' + ap.id + '/decision', {
@@ -493,12 +498,15 @@ function Review({ w, id, error, close }: FormProps) {
             arguments_hash: ap.arguments_hash,
             reason,
           })
-        if (!reject) await api('releases', { approval_id: ap.id, arguments_hash: ap.arguments_hash })
-        close()
-        w.go(reject ? 'akkoorden' : 'uitgaven')
+        if (!reject)
+          selected = (await api('releases', { approval_id: ap.id, arguments_hash: ap.arguments_hash })).id
       },
       reject ? 'Uitgifte geweigerd' : 'Proefversie vrijgegeven',
     )
+    if (ok) {
+      close()
+      w.go(reject ? 'akkoorden' : 'uitgaven', selected)
+    }
   }
   return (
     <Modal

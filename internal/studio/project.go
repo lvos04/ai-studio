@@ -115,6 +115,7 @@ func (m *change) RetrySync(id string) (Result, error) {
 }
 
 type GoalRequest struct {
+	PlanSHA       string   `json:"plan_sha256,omitempty"`
 	Duo           *Duo     `json:"duo,omitempty"`
 	BuildImage    bool     `json:"build_image"`
 	Advice        bool     `json:"advice"`
@@ -156,7 +157,14 @@ func goalText(s string) string {
 	return s
 }
 
-func (m *change) Goal(in GoalRequest) (Result, error) {
+func (m *change) Goal(in GoalRequest) (Result, error) { return m.planGoal(in, false) }
+
+// Een voorstel gebruikt dezelfde controles als de planning. Bij een zuivere
+// voorinzage rolt scopedChange de volledige tijdelijke toestand terug.
+func (m *change) planGoal(in GoalRequest, preview bool) (Result, error) {
+	if preview && in.PlanSHA != "" {
+		return nil, invalid("Vraag een vers voorstel aan zonder eerdere planhash")
+	}
 	p := m.Projects[in.Project]
 	if p == nil {
 		return nil, missing
@@ -236,19 +244,35 @@ func (m *change) Goal(in GoalRequest) (Result, error) {
 	if p.Target != "web" {
 		g.State = "BLOCKED"
 		g.Reason = target.Reason
+	} else {
+		for i, s := range plan {
+			j := &Job{ID: artifact.ID(), Goal: g.ID, Project: p.ID, Kind: s.kind, Label: s.label, Role: s.role, State: "QUEUED", Created: m.now, Updated: m.now, ReadyAt: m.now, Priority: 10 - i}
+			for _, dep := range s.needs {
+				j.Depends = append(j.Depends, g.Plan[dep])
+			}
+			g.Plan = append(g.Plan, j.ID)
+			m.Jobs[j.ID] = j
+		}
+		if e := m.planDuo(g, in.Duo); e != nil {
+			return nil, e
+		}
+	}
+	doc := m.proposal(p, g)
+	content := artifact.JSON(doc)
+	digest := artifact.Hash(content)
+	if preview {
+		return Result{"plan": doc, "sha256": digest}, unchanged
+	}
+	if in.PlanSHA != "" && in.PlanSHA != digest {
+		return nil, conflict("Het voorstel is gewijzigd. Bekijk het nieuwe uitvoeringsplan vóór de start.")
+	}
+	g.Proposal = &PlanRef{ID: m.put(p.ID, g.ID, g.Base, "plan.json", content), SHA256: digest, Previewed: in.PlanSHA != ""}
+	if g.State == "BLOCKED" {
 		m.emit(p.ID, g.ID, "goal.blocked", g.Reason)
 		return Result{"id": g.ID, "state": g.State}, nil
 	}
-	for i, s := range plan {
-		j := &Job{ID: artifact.ID(), Goal: g.ID, Project: p.ID, Kind: s.kind, Label: s.label, Role: s.role, State: "QUEUED", Created: m.now, Updated: m.now, ReadyAt: m.now, Priority: 10 - i}
-		for _, dep := range s.needs {
-			j.Depends = append(j.Depends, g.Plan[dep])
-		}
-		g.Plan = append(g.Plan, j.ID)
-		m.Jobs[j.ID] = j
-	}
-	if e := m.planDuo(g, in.Duo); e != nil {
-		return nil, e
+	if g.Duo != nil {
+		m.emit(g.Project, g.ID, "goal.local", "Twee lokale programma’s gekozen. Alleen de opdracht en eisen worden als invoer gebruikt.")
 	}
 	m.emit(p.ID, g.ID, "goal.created", fmt.Sprintf("Plan aangemaakt met %d taken en een menselijke uitgiftecontrole", len(g.Plan)+len(g.Extra)))
 	return Result{"id": g.ID, "job_id": g.Plan[0], "state": g.State}, nil
@@ -421,6 +445,9 @@ func (m *change) approveRequest(g *Goal) {
 }
 func (m *change) approvalHash(ap *Approval, g *Goal) string {
 	args := []string{ap.Operation, ap.Project, g.ID, ap.Target, g.SHA, g.Artifact, g.Digest, g.Recipe, artifact.Hash(artifact.JSON(m.Trace(g))), ap.Expires.UTC().Format(time.RFC3339Nano), m.Nonces[ap.ID]}
+	if g.Proposal != nil {
+		args = append(args, "uitvoeringsplan", artifact.Hash(artifact.JSON(g.Proposal)))
+	}
 	if g.Duo != nil {
 		args = append(args, "lokale-redactie", artifact.Hash(artifact.JSON([]any{g.Duo, g.Extra, g.Design, g.Editing})))
 	}
@@ -543,6 +570,12 @@ func (m *change) Publish(in PublishRequest) (Result, error) {
 		vingerafdrukken[v.Requirement] = artifact.Hash(raw)
 	}
 	evidence := Result{"review_hashes": vingerafdrukken, "sbom_sha256": artifact.Hash(sbom), "traceability": m.Trace(g), "schema": "lds.release/v1", "status": "EXPERIMENTAL", "project": p.ID, "goal": g.ID, "requirements": g.Requirements, "commit": g.SHA, "digest": r.Digest, "created": m.now, "version": r.Version, "approval": ap.ID, "approved_by": ap.ApprovedBy, "sbom": r.SBOM, "recipe": artifact.Recipe(), "jobs": proof, "checksums": f.Checksums(), "niet_gecontroleerd": unknown}
+	if g.Proposal != nil {
+		if _, e := m.checkedPlan(g); e != nil {
+			return nil, e
+		}
+		evidence["proposal"] = g.Proposal
+	}
 	if g.Duo != nil {
 		dossier, e := m.localProof(g)
 		if e != nil {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import {
   Check,
   ChevronRight,
@@ -163,6 +163,7 @@ export function Modal({
   children: ReactNode
   close: () => void
 }) {
+  const heading = useId()
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const el = ref.current!
@@ -172,7 +173,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      aria-labelledby="modal-heading"
+      aria-labelledby={heading}
       onCancel={(e) => {
         e.preventDefault()
         close()
@@ -180,7 +181,7 @@ export function Modal({
     >
       <div className="dialogHead">
         <div>
-          <h2 id="modal-heading">{title}</h2>
+          <h2 id={heading}>{title}</h2>
           {subtitle && <p>{subtitle}</p>}
         </div>
         <button type="button" aria-label="Sluiten" className="icon" onClick={close}>

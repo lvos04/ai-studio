@@ -48,6 +48,7 @@ export type Program = {
 export const programName = (id: string) =>
   id === 'openai' ? 'OpenAI' : id === 'opencode' ? 'OpenCode' : id
 export type Goal = Entry & {
+  proposal?: { id: string; sha256: string; previewed: boolean }
   duo?: { designer: string; editor: string }
   design?: { title: string; intro: string; accent: string }
   editing?: { observation: string; accepted: boolean; draft_sha256: string }

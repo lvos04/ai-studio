@@ -539,6 +539,9 @@
           "prompt": {
             "type": "string"
           },
+          "proposal": {
+            "$ref": "#/components/schemas/PlanRef"
+          },
           "reason": {
             "type": "string"
           },
@@ -769,6 +772,33 @@
         },
         "type": "object"
       },
+      "Manifest": {
+        "additionalProperties": false,
+        "properties": {
+          "network": {
+            "type": "string"
+          },
+          "recipe": {
+            "type": "string"
+          },
+          "schema": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "tests": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "Node": {
         "additionalProperties": false,
         "properties": {
@@ -805,6 +835,49 @@
             "type": "string"
           },
           "worker_sha256": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PlanRef": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "previewed": {
+            "type": "boolean"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PlannedStep": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "needs": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "program": {
+            "$ref": "#/components/schemas/Program"
+          },
+          "role": {
             "type": "string"
           }
         },
@@ -924,6 +997,120 @@
           "versions": {
             "items": {
               "$ref": "#/components/schemas/SourceVersion"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "Proposal": {
+        "additionalProperties": false,
+        "properties": {
+          "advice": {
+            "type": "boolean"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "blocked": {
+            "type": "string"
+          },
+          "budget": {
+            "type": "integer"
+          },
+          "build_image": {
+            "type": "boolean"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "excluded": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "goal": {
+            "type": "string"
+          },
+          "manifest": {
+            "$ref": "#/components/schemas/Manifest"
+          },
+          "max_requests": {
+            "type": "integer"
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "outputs": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "profile": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "recipe": {
+            "type": "string"
+          },
+          "require_review": {
+            "type": "boolean"
+          },
+          "requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "risk": {
+            "type": "string"
+          },
+          "schema": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedStep"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "target": {
+            "type": "string"
+          },
+          "tests": {
+            "items": {
+              "type": "string"
             },
             "type": [
               "array",
@@ -1894,6 +2081,10 @@
                     "minimum": 0,
                     "type": "integer"
                   },
+                  "plan_sha256": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "type": "string"
+                  },
                   "project": {
                     "type": "string"
                   },
@@ -2489,6 +2680,10 @@
                     "minimum": 0,
                     "type": "integer"
                   },
+                  "plan_sha256": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "type": "string"
+                  },
                   "project": {
                     "type": "string"
                   },
@@ -2578,6 +2773,142 @@
           }
         ],
         "summary": "Plan een opdracht, bouw, verificatie en beoordeling",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/goals/proposal": {
+      "post": {
+        "operationId": "post_goals_proposal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "advice": {
+                    "type": "boolean"
+                  },
+                  "budget": {
+                    "const": 0
+                  },
+                  "build_image": {
+                    "type": "boolean"
+                  },
+                  "commit": {
+                    "type": "string"
+                  },
+                  "duo": {
+                    "$ref": "#/components/schemas/Duo"
+                  },
+                  "goal": {
+                    "type": "string"
+                  },
+                  "max_requests": {
+                    "anyOf": [
+                      {
+                        "const": 0
+                      },
+                      {
+                        "maximum": 64,
+                        "minimum": 5
+                      }
+                    ],
+                    "default": 16,
+                    "type": "integer"
+                  },
+                  "minutes": {
+                    "default": 60,
+                    "maximum": 720,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "project": {
+                    "type": "string"
+                  },
+                  "provider": {
+                    "enum": [
+                      "lokaal",
+                      ""
+                    ],
+                    "type": "string"
+                  },
+                  "recipe": {
+                    "enum": [
+                      "taken",
+                      "teller",
+                      "pagina",
+                      "bestaand",
+                      ""
+                    ],
+                    "type": "string"
+                  },
+                  "require_review": {
+                    "type": "boolean"
+                  },
+                  "requirements": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 12,
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "project",
+                  "goal"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "plan": {
+                      "$ref": "#/components/schemas/Proposal"
+                    },
+                    "sha256": {
+                      "pattern": "^[0-9a-f]{64}$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "plan",
+                    "sha256"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Bekijk het plan en de bronbinding zonder taken aan te maken",
         "x-lds-access": "owner"
       }
     },

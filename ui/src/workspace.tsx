@@ -1,3 +1,4 @@
+import { PlanStatus, ProposalDialog, type Proposed } from './proposal'
 import { Board, StopGoal, toestand } from './board'
 import { Conversation } from './conversation'
 import { Repository } from './repository'
@@ -618,6 +619,8 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
     [buildImage, setBuildImage] = useState(false),
     [manual, setManual] = useState(false),
     [designer, setDesigner] = useState('')
+  const [proposal, setProposal] = useState<Proposed & { input: string }>()
+  const [viewPlan, setViewPlan] = useState(false)
   const emptyCommand = /^\/(doel|goal)$/.test(prompt.trim())
   const profiles = Object.values(w.state.local_programs || {})
   const members = Object.values(w.state.studio.nodes).filter(
@@ -639,26 +642,50 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
   const activeRunner = Object.values(w.state.studio.runners).some(
     (r) => r.project === p.id && ['READY', 'BUSY', 'VERIFYING'].includes(r.state),
   )
+  const request = {
+    project: p.id,
+    commit: p.sha,
+    goal: prompt,
+    recipe,
+    requirements: reqs,
+    require_review: manual || !!duo,
+    duo,
+    build_image: buildImage,
+    advice,
+    minutes,
+    max_requests: limit,
+    budget: 0,
+    provider: 'lokaal',
+  }
+  const input = JSON.stringify(request)
+  const stale = !!proposal && proposal.input !== input
+  const unavailable =
+    !prompt.trim() ||
+    emptyCommand ||
+    (!!designer && !duo) ||
+    pending ||
+    w.state.studio.stopped ||
+    ['BLOCKED', 'DIVERGED'].includes(p.git)
+  async function preview() {
+    if (unavailable) return
+    await w.act(async () => {
+      const result = await api<Proposed>('goals/proposal', request)
+      setProposal({ ...result, input })
+      setViewPlan(true)
+    })
+  }
   async function send(e: FormEvent) {
     e.preventDefault()
-    const ok = await w.act(async () => {
-      await api(recipe === 'bestaand' ? 'builds' : 'goals', {
-        project: p.id,
-        commit: p.sha,
-        goal: prompt,
-        recipe,
-        requirements: reqs,
-        require_review: manual || !!duo,
-        duo,
-        build_image: buildImage,
-        advice,
-        minutes,
-        max_requests: limit,
-        budget: 0,
-        provider: 'lokaal',
-      })
-    }, 'Opdracht ingepland')
+    if (unavailable || stale) return
+    setViewPlan(false)
+    const ok = await w.act(
+      async () => {
+        await api(recipe === 'bestaand' ? 'builds' : 'goals', { ...request, plan_sha256: proposal?.sha256 })
+      },
+      target?.id === 'web' ? 'Opdracht ingepland' : 'Blokkade vastgelegd',
+    )
     if (ok) {
+      setProposal(undefined)
       setPrompt('')
       setReqs([])
     }
@@ -719,21 +746,25 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
         </select>
         {reqs.length < 12 && <PlanInput onSelect={(r) => setReqs([...reqs, r])} />}
         <div className="spacer" />
-        <Submit
-          disabled={
-            !prompt.trim() ||
-            emptyCommand ||
-            (!!designer && !duo) ||
-            pending ||
-            w.state.studio.stopped ||
-            ['BLOCKED', 'DIVERGED'].includes(p.git)
-          }
-          busy={w.busy}
-        >
+        <button type="button" className="ghost seePlan" disabled={unavailable || w.busy} onClick={preview}>
+          <FileCheck2 size={16} /> {stale ? 'Voorstel bijwerken' : 'Bekijk voorstel'}
+        </button>
+        <Submit disabled={unavailable || stale} busy={w.busy}>
           Start opdracht
           <ArrowUp size={16} />
         </Submit>
       </div>
+      {proposal && (
+        <PlanStatus digest={proposal.sha256} stale={stale} forget={() => setProposal(undefined)} />
+      )}
+      {proposal && viewPlan && (
+        <ProposalDialog
+          value={proposal}
+          close={() => setViewPlan(false)}
+          stale={stale}
+          disabled={unavailable || w.busy}
+        />
+      )}
       <p className="fine">
         {p.source === 'nieuw'
           ? duo
@@ -1288,8 +1319,28 @@ export function Builds({ w }: Props) {
 }
 function ReleaseList({ w, project }: { w: Work; project?: string }) {
   const s = w.state.studio
+  const selected = !project && w.page === 'uitgaven' ? w.selection : ''
+  // Laat bij een nog niet ververste toestand nooit een ander pakket vooraan
+  // verschijnen. Een gedeelde URL opent steeds de aangeduide uitgave.
+  if (selected && !Object.hasOwn(s.releases, selected))
+    return (
+      <Panel>
+        <Empty
+          icon={Archive}
+          title="Uitgave nog niet beschikbaar"
+          action={
+            <div className="actions">
+              <button onClick={() => w.refresh()}>Opnieuw ophalen</button>
+              <button onClick={() => w.go('uitgaven')}>Alle uitgaven</button>
+            </div>
+          }
+        >
+          De gekozen versie is nog niet opgehaald of valt buiten je toegang.
+        </Empty>
+      </Panel>
+    )
   const list = Object.values(s.releases)
-    .sort(byDate)
+    .sort((a, b) => Number(b.id === selected) - Number(a.id === selected) || byDate(a, b))
     .filter((r) => !project || r.project === project)
   if (!list.length)
     return (
@@ -1309,6 +1360,7 @@ function ReleaseList({ w, project }: { w: Work; project?: string }) {
               <h2>{s.projects[r.project].name}</h2>
               <div className="meta">
                 <code>{r.version}</code>
+                {selected === r.id && <strong>Geselecteerde uitgave</strong>}
                 <span>{fmt(r.created)}</span>
                 <Commit sha={r.sha} />
               </div>

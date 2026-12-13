@@ -57,6 +57,7 @@ var routes = []route{
 	{"projects/{id}/staging", "Open de goedgekeurde lokale testomgeving", "project", nil, ""},
 	{"issues", "Plan een projectmelding in Forgejo", "owner", studio.TicketRequest{}, "project commit title body"},
 	{"issues/{id}/action", "Sluit of heropen een melding", "owner", studio.TicketAction{}, "action confirm"},
+	{"goals/proposal", "Bekijk het plan en de bronbinding zonder taken aan te maken", "owner", studio.GoalRequest{}, "project goal"},
 	{"goals", "Plan een opdracht, bouw, verificatie en beoordeling", "owner", studio.GoalRequest{}, "project goal"},
 	{"builds", "Bouw de vastgelegde bron zonder tekstgeneratie", "owner", studio.GoalRequest{}, "project"},
 	{"goals/{id}/cancel", "Stop het doel met alle afhankelijke taken", "owner", empty{}, ""},
