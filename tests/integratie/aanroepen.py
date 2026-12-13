@@ -139,6 +139,12 @@ def controle():
         time.sleep(0.5)
     else:
         raise RuntimeError("Geen Git-bevestiging ontvangen")
+    # Een browserdownload levert niet in elke browser een response-event op.
+    # Controleer dit projectrapport ook direct tegen het HTTP-contract.
+    rapportpad = "projects/" + pid + "/summary"
+    vraag(rapportpad, verwacht=401, recht="")
+    rapport = vraag(rapportpad)
+    assert rapport.startswith(b"<!doctype html>") and b"Taakcontrole" in rapport
     maker = paar("maker", "Bouwer", pid)
     audit = paar("audit", "Beoordeling", pid)
     ci = paar("ci", "Registratie", pid, True)

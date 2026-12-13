@@ -8,6 +8,10 @@ De beheerlaag bestaat uit één webinterface met een Go-dienst, PostgreSQL en ee
 
 **Gebruik alleen testgegevens.** Deze versie bouwt afgebakende statische webapps. De overige doelplatformen hebben afzonderlijke proeven en beperkingen. Er is geen live koppeling met betaalde accounts, productieapparaten of een NAS. Lees vóór installatie [wat is aangetoond en wat openstaat](KNOWN_LIMITATIONS.md).
 
+## Bekijk het gebruik
+
+De uitgave bevat een schermopname en Nederlandse ondertitels. Open in de uitgepakte ZIP `RAPPORT.html` en kies **Schermbeelden → Studio van opdracht tot download**. In de opname maak je kennis met een webproject, de runner, een eis uit een document, de twee browsercontroles en de beoordeling van het resultaat.
+
 ## Zelf uitproberen
 
 Gebruik een gewone gebruiker op een afzonderlijk Linux-testsysteem. Vereisten zijn Bash, Git, Python 3.12 of hoger met de standaardbibliotheek, Node.js 22.22 of nieuwer binnen de geteste hoofdlijn, npm, util-linux met `flock`, GNU coreutils, een pakket met CA-certificaten en de PostgreSQL 16-serverprogramma’s `initdb`, `pg_ctl` en `psql`. Een al draaiende PostgreSQL-server is overbodig. De eerste bouw vereist toegang tot de openbare downloadlocaties voor Go, Forgejo, de runner, Go-modules en npm-pakketten.

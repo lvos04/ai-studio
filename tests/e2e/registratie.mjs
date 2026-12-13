@@ -60,8 +60,9 @@ try {
   })
   let page
   // Na een wijziging in een lokaal testnetwerk kan Chromium ook de
-  // volgende navigatie van hetzelfde tabblad onderbreken. Alleen de
-  // allereerste GET mag op een leeg tabblad opnieuw worden geprobeerd.
+  // volgende navigatie van hetzelfde tabblad onderbreken. Herhaal alleen
+  // de leesverzoeken waarmee de eerste aanmeldpagina wordt geladen.
+  // Een applicatiefout of een verstuurd formulier wordt nooit herhaald.
   for (let i = 1; i <= 4; i++) {
     page = await browser.newPage({
       ignoreHTTPSErrors: true,
@@ -73,21 +74,64 @@ try {
     await page.route('**/*', (r) =>
       new URL(r.request().url()).origin === origin ? r.continue() : r.abort(),
     )
+    let netwerkfout = '',
+      foutstatus = 0,
+      scriptfout = false,
+      navigatie = true
+    page.on('requestfailed', (r) => {
+      if (r.method() !== 'GET' || new URL(r.url()).origin !== origin) return
+      const type = r.failure()?.errorText?.match(/net::[A-Z_]+/)?.[0]
+      if (type) {
+        process.stderr.write('Eerste navigatie ' + i + ' ' + r.resourceType() + ' ' + type + '\n')
+        if (type !== 'net::ERR_ABORTED') netwerkfout = type
+      }
+    })
+    page.on('response', (r) => {
+      if (r.status() >= 400 && new URL(r.url()).origin === origin) foutstatus = r.status()
+    })
+    page.on('pageerror', () => {
+      scriptfout = true
+    })
     try {
       const reply = await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 8500 })
       if (reply?.status() !== 200) throw Error('Onverwachte HTTP-status')
+      navigatie = false
+      await page.locator('[name=login]').waitFor({ state: 'visible', timeout: 8500 })
       break
     } catch (error) {
       const type = String(error).match(/net::[A-Z_]+|Timeout/)?.[0]
       process.stderr.write('Eerste navigatie ' + i + ' ' + (type || 'geen antwoord') + '\n')
-      if (i === 4 || !type) throw error
+      process.stderr.write(
+        'Eerste navigatie ' + i + ' status ' + foutstatus + ' scriptfout ' + scriptfout + '\n',
+      )
+      if (
+        i === 4 ||
+        !type ||
+        foutstatus ||
+        scriptfout ||
+        (!navigatie && netwerkfout !== 'net::ERR_NETWORK_CHANGED')
+      )
+        throw error
       await page.close()
       await new Promise((resolve) => setTimeout(resolve, i * 350))
     }
   }
   await page.locator('[name=login]').fill(login)
   await page.locator('[name=password]').fill(password)
-  await page.getByRole('button', { name: 'Aanmelden', exact: true }).click()
+  const loginButton = page.getByRole('button', { name: 'Aanmelden', exact: true })
+  // Een onbereikbare bovenliggende dienst kan HTML teruggeven. De
+  // gebruiker moet opnieuw kunnen proberen zonder opnieuw te typen.
+  await page.route(
+    '**/v1/login',
+    (route) =>
+      route.fulfill({ status: 502, contentType: 'text/html', body: '<p>Onderhoud in het testlab</p>' }),
+    { times: 1 },
+  )
+  await loginButton.click()
+  await expect(page.locator('.error')).toContainText('Studio is tijdelijk onbereikbaar')
+  await expect(page.locator('[name=login]')).toHaveValue(login)
+  await expect(loginButton).toBeEnabled()
+  await loginButton.click()
   await page.getByRole('link', { name: 'Runners', exact: true }).click()
   await page.getByRole('button', { name: 'Nieuwe runner' }).click()
   const form = page.getByRole('dialog')
@@ -129,7 +173,7 @@ try {
   await page.getByRole('button', { name: 'Afmelden' }).click()
   await expect(page.getByRole('heading', { name: 'Welkom terug' })).toBeVisible()
   if (process.env.LDS_CI_DIR) bewaarBereik(await page.coverage.stopJSCoverage(), origin, 'herstel')
-  process.stdout.write(JSON.stringify({ id }))
+  process.stdout.write(JSON.stringify({ id, hersteld: true }))
 } finally {
   if (browser) await browser.close()
   for (const s of open) s.destroy()

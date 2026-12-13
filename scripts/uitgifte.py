@@ -93,7 +93,34 @@ def controleer_programmas(pakket, stappen, commit):
         "Formulierproef en bewijs wijken af",
     )
     eis(
-        meting["digest"] == test["image"]["images"][0]["id"], "Ander image in de wizard"
+        meting["digest"] == test["image"]["images"][0]["digest"],
+        "Ander image in de wizard",
+    )
+    register = json.loads(
+        (pakket / "bewijs/stukken/register/register.json").read_bytes()
+    )
+    eis(
+        register["digest"] == meting["digest"]
+        and register["studio"] == commit
+        and register["aanvraag"]
+        == json.loads((formulier / "aanvraag.json").read_bytes())["values"]["image"]
+        and register["tls"] == "TLSv1.3"
+        and register["onbekende_digest"] == "geweigerd",
+        "De uitgave, aanvraag en het registerbewijs horen niet bij elkaar",
+    )
+    demo = pakket / "bewijs/stukken/rondleiding"
+    opname = json.loads((demo / "meting.json").read_bytes())
+    bewijs = json.loads((demo / "uitgiftebewijs.json").read_bytes())
+    eis(
+        opname["video_sha256"] == sha(demo / "Studio.webm")
+        and opname["bewijs_sha256"] == sha(demo / "uitgiftebewijs.json")
+        and opname["pakket_sha256"]
+        == sha(demo / "webpakket.zip")
+        == bewijs["digest"]
+        == bewijs["browser"]["digest"]
+        and opname["commit"] == bewijs["commit"] == bewijs["browser"]["commit"]
+        and len(opname["tijdlijn"]) == (demo / "Studio.vtt").read_text().count(" --> "),
+        "Film, bijschrift, projectversie en uitgiftebewijs horen niet bij elkaar",
     )
     # Twee proeven vereisen hun eigen striktere omgeving.
     go = (pakket / "bewijs/logs/go.txt").read_text()
@@ -290,6 +317,9 @@ def opleveren(meting):
         for oud, nieuw in (
             ("bron/release/bron.cdx.json", "Bron.cdx.json"),
             ("bewijs/stukken/wizard/wizard.webm", "Wizard.webm"),
+            ("bewijs/stukken/rondleiding/Studio.webm", "Studio.webm"),
+            ("bewijs/stukken/rondleiding/Studio.vtt", "Studio.vtt"),
+            ("bewijs/stukken/rondleiding/webpakket.zip", "Buurtmarkt.zip"),
             ("bewijs/stukken/browser/05-werkruimte.png", "Werkruimte.png"),
             ("bewijs/stukken/browser/07-mobiel.png", "Mobiel.png"),
             ("bewijs/stukken/functies/projectrapport.pdf", "Voorbeeldproject.pdf"),

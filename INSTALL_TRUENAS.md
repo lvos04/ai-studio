@@ -2,7 +2,7 @@
 
 **Doelomgeving voor de proef** is TrueNAS SCALE 25.10.8 met `stable/ix-app` 1.4.11 op x86-64. De webinterface uit de officiële distributie is lokaal doorlopen met Playwright. De aanvraag aan `app.create` is opgevangen in een simulator. Het catalogussjabloon is met de aanvraag gerenderd. Het resulterende containerprofiel is apart gestart en herstart op een lokale Docker-testmachine.
 
-**Open** blijven middleware, opslagtoekenning, een echte register-pull, poortpublicatie, beheer via een werkende TrueNAS-installatie, de volledige upgrade in die interface en verwijderen. Deze instructie is voor een afzonderlijk wegwerplab. Gebruik geen bestaande NAS of persoonlijke gegevens als proefomgeving.
+**Open** blijven middleware, opslagtoekenning, ophalen uit het register door de NAS, poortpublicatie, beheer via een werkende TrueNAS-installatie, de volledige upgrade in die interface en verwijderen. Deze instructie is voor een afzonderlijk wegwerplab. Gebruik geen bestaande NAS of persoonlijke gegevens als proefomgeving.
 
 ## 1. Voorbereiden op een eigen bouwmachine
 
@@ -17,7 +17,9 @@ docker image inspect "$LDS_IMAGE" --format '{{json .Descriptor}}'
 
 Het bouwrecept controleert de hashes van de twee Forgejo-programma’s, gebruikt vastgelegde basisimages en maakt ook `$LDS_IMAGE-worker` en `$LDS_IMAGE-proef`. De laatste twee zijn voor geïsoleerde uitvoerders. Installeer alleen de beheerlaag in dit formulier. Gebruik geen bestaande tag van een andere bouwer. Zie [release-instructies](RELEASE_NOTES.md) voor een lokale export en controle.
 
-De wizard verwacht een **voor het lab bereikbaar register**. Een beheerder moet het gecontroleerde image daar vooraf beschikbaar hebben gemaakt. Dit project publiceert niets. Het openbare voorbeeld `register.invalid` levert geen image op. Gebruik uit het eigen register exact de repository en de manifest- of indexdigest van de gewenste versie. De SHA-256 van het exportbestand, de configuratie van een container en het registermanifest kunnen verschillen. Sla de digest van de vorige uitgave op voor herstel.
+De wizard verwacht een **voor het lab bereikbaar register**. Een beheerder moet het gecontroleerde image daar vooraf beschikbaar hebben gemaakt. De meetreeks gebruikt uitsluitend een eigen tijdelijk register. Het openbare voorbeeld `register.invalid` levert geen image op. Gebruik uit het eigen register exact de repository en de manifest- of indexdigest van de gewenste versie. De SHA-256 van het exportbestand, de configuratie van een container en het registermanifest kunnen verschillen. Sla de digest van de vorige uitgave op voor herstel.
+
+De aanvullende proef [met het lokale register](tests/integratie/register.py) gebruikt de aanvraag uit het officiële formulier. Skopeo bewaart de volledige OCI-index, de herkomstverklaring en alle lagen in een tijdelijk [Distribution-register](https://distribution.github.io/distribution/about/configuration/). De proef leest de vaste versie en de afzonderlijke digest via TLS terug. Een onbekende digest moet worden geweigerd. De netwerknaam geldt alleen binnen de geïsoleerde proef. Op de bouwmachine opent de proef geen poort.
 
 ## 2. Het formulier
 
@@ -26,7 +28,7 @@ Open **Apps → Discover Apps → Custom App**. De [beschrijving van het formuli
 | Veld | Invullen of controleren |
 |---|---|
 | Application Name | `leon-studio` |
-| Repository | `register.invalid/ontwikkeling/leon-studio` vervangen door de eigen proefrepository |
+| Repository | `register.invalid:5443/ontwikkeling/leon-studio` vervangen door de eigen proefrepository |
 | Tag | `0.1.0@sha256:<64 hextekens>` met de werkelijke registerdigest |
 | Pull Policy | Alleen ophalen als het image ontbreekt, waarde `missing` |
 | Hostname, Entrypoint, Command | Leeg laten |

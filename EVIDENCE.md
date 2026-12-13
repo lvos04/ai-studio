@@ -43,4 +43,6 @@ python3 scripts/uitgifte.py "$KETEN/logs/ci/MEETMAP"
 
 De controle weigert een andere bronversie, gewijzigde bewijsbestanden, ontbrekende stappen, andere programma’s en een onvolledige API- of functietelling. Het script controleert de image-inhoud, maakt een nieuwe kloon, vergelijkt de bestanden met de bron in de ZIP en oefent zowel de browserstart als de weergave van het rapport. De map `dist/MEETMAP` wordt pas aan het einde geschreven. De ZIP bevat een interne controlesomlijst. De aparte lijst heeft ook betrekking op de ZIP zelf en de Git-bundel.
 
+Voor de schermopname controleert de uitgave het videobestand, de ondertitels en de overeenkomst tussen broncommit van het voorbeeld, het gedownloade webpakket en de browserproef. Bij de formulierproef moeten de aanvraag, het nagebootste lokale registeradres en de werkelijke inhoud van het bijbehorende containerimage naar dezelfde versie verwijzen.
+
 Bij de algemene Go-opdracht zijn twee proeven alleen in hun afzonderlijke omgeving uitvoerbaar. `invoer` moet de proef met de private bron succesvol uitvoeren. `koppelingen` moet het leesresultaat en de intrekking voor Multica in de netwerkloze container verifiëren. Andere overgeslagen Go-proeven verhinderen vrijgave.

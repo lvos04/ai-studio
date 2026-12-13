@@ -65,6 +65,12 @@ add(
     timeout=1200,
 )
 add("aanroepen", demo + "python3 tests/integratie/aanroepen.py", "aanroepen")
+add(
+    "belasting",
+    demo + "--gekoppeld python3 tests/integratie/belasting.py",
+    "belasting",
+    timeout=850,
+)
 add("gebruik", "python3 tests/integratie/start.py", timeout=1500)
 add("pakket", "python3 scripts/pakket.py", timeout=1700)
 add(
@@ -83,6 +89,9 @@ add(
     "workerwissel",
 )
 add("browser", demo + "npm run test:e2e", "browser")
+add(
+    "rondleiding", "LDS_TEST_RONDLEIDING=1 LDS_BROWSERPROEF=1 " + browser, "rondleiding"
+)
 add("functies", browser, "functies", 900)
 add(
     "browserworker",
@@ -107,6 +116,7 @@ for engine in ("chromium", "firefox", "webkit"):
     functies(engine, "LDS_TEST_BROWSER=" + engine, "Browsercontrole op tablet")
 add("image", lock + "bash packaging/truenas/maak-image.sh", timeout=1200)
 add("wizard", lock + "python3 tests/integratie/formulier.py")
+add("register", lock + "python3 tests/integratie/register.py")
 add("afscherming", lock + "python3 tests/integratie/afscherming.py")
 add(
     "herstel",
@@ -163,12 +173,14 @@ uitgebreid = [
     "schema",
     "onderdelen",
     "race",
+    "belasting",
     "werkvm",
     "workerwissel",
     "pakket",
     "functies",
     "browserworker",
     "browserjob",
+    "rondleiding",
     "toegang",
     "ondertekening",
     "import",
@@ -183,6 +195,7 @@ containers = [
     "image",
     "software",
     "wizard",
+    "register",
     "afscherming",
     "herstel",
     "upgrade",
@@ -300,7 +313,7 @@ def command(name, dest, env):
                 f"lds-{deel}": sha(k / "bin" / f"lds-{deel}")
                 for deel in ("studio", "worker", "kluis", "koppeling", "attest", "mcp")
             }
-        if meet and meet != "aanroepen":
+        if meet and meet not in ("aanroepen", "belasting"):
             xml = logs / (meet + ".xml")
             if xml.stat().st_mtime_ns < initial:
                 raise RuntimeError("Geen actuele XML voor " + meet)

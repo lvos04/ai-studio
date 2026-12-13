@@ -230,7 +230,7 @@ try {
     console.log('F89 PASS Het officiële formulier bewaakt het schrijfrecht van de gesimuleerde lezer')
   } else {
     await veld('Application Name').fill('leon-studio')
-    await veld('Repository').fill('register.invalid/ontwikkeling/leon-studio')
+    await veld('Repository').fill('register.invalid:5443/ontwikkeling/leon-studio')
     const tag = '0.1.0@' + process.env.LDS_TEST_DIGEST
     assert.match(tag, /^0\.1\.0@sha256:[a-f0-9]{64}$/)
     await veld('Tag').fill(tag)

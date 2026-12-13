@@ -64,6 +64,9 @@ try {
   await tel(n.stappen, n.stappen)
   await p.locator('#stappen summary').first().click()
   await expect(p.locator('#stappen pre').first()).toHaveText(manifest.stappen[0].commando)
+  await p.locator('.drukproef summary').click()
+  await expect(p.locator('.drukproef tbody tr')).toHaveCount(4)
+  await expect(p.locator('.drukproef tbody tr').last().locator('td').first()).toHaveText('8')
   await nav('Schermbeelden')
   await tel(n.beelden, n.beelden)
   const thumbs = p.locator('.beeld')
@@ -82,14 +85,32 @@ try {
     return lijst
   })
   expect(foutenBeeld).toEqual([])
-  await p.locator('.film summary').click()
-  const video = p.locator('video')
-  await video.evaluate(async (v) => {
-    v.muted = true
-    await v.play()
-  })
-  await expect.poll(() => video.evaluate((v) => v.currentTime)).toBeGreaterThan(0)
-  await video.evaluate((v) => v.pause())
+  const spelers = p.locator('.film')
+  await expect(spelers).toHaveCount(2)
+  for (const [index, speler] of (await spelers.all()).entries()) {
+    const knop = speler.locator('summary')
+    await knop.click()
+    const video = speler.locator('video')
+    await video.evaluate(async (v) => {
+      v.muted = true
+      await v.play()
+    })
+    await expect.poll(() => video.evaluate((v) => v.currentTime)).toBeGreaterThan(0)
+    if (index === 0) {
+      const opname = JSON.parse(readFileSync(join(root, 'bewijs/stukken/rondleiding/meting.json'), 'utf8'))
+      await expect
+        .poll(() => video.evaluate((v) => v.textTracks[0].cues?.length))
+        .toBe(opname.tijdlijn.length)
+      await expect.poll(() => video.evaluate((v) => v.textTracks[0].activeCues?.length)).toBe(1)
+      expect(await video.evaluate((v) => [v.videoWidth, v.videoHeight])).toEqual([1440, 960])
+      await video.evaluate((v) => {
+        v.textTracks[0].mode = 'disabled'
+      })
+      await expect.poll(() => video.evaluate((v) => v.textTracks[0].mode)).toBe('disabled')
+    }
+    await video.evaluate((v) => v.pause())
+    await knop.click()
+  }
   await thumbs.first().click()
   const kijker = p.getByRole('dialog')
   await expect(kijker).toBeVisible()

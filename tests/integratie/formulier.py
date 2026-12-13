@@ -293,7 +293,7 @@ def controleer(digest):
             "TZ": "Europe/Amsterdam",
         },
         "group_add": [568],
-        "image": "register.invalid/ontwikkeling/leon-studio:0.1.0@" + digest,
+        "image": "register.invalid:5443/ontwikkeling/leon-studio:0.1.0@" + digest,
         "platform": "linux/amd64",
         "ports": [{"mode": "ingress", "protocol": "tcp", "published": 8443, "target": 8443}],
         "privileged": False,
@@ -322,7 +322,7 @@ def controleer(digest):
         "niet_gecontroleerd": [
             "TrueNAS-middleware",
             "werkelijke installatie",
-            "register",
+            "Ophalen uit het register door de middleware",
             "poortpublicatie en ixVolume",
         ],
     }
@@ -351,7 +351,7 @@ if __name__ == "__main__":
         image = os.environ["LDS_IMAGE"]
         assert image.startswith("lds-") and "/" not in image
         digest = sp.check_output(
-            ["docker", "image", "inspect", image, "--format", "{{.Id}}"], text=True
+            ["docker", "image", "inspect", image, "--format", "{{.Descriptor.digest}}"], text=True
         ).strip()
         assert re.fullmatch("sha256:[a-f0-9]{64}", digest)
         browser(digest)

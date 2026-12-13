@@ -14,9 +14,9 @@ De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per ui
 
 | ID | Oordeel | Meetstap | Aangetoond en resterende grens |
 |---|---|---|---|
-| I-01 | DEELS | wizard | F89–F92. Officiële wizard, rechten, aanvraag en gerenderd profiel. Installatie door echte middleware ontbreekt. |
+| I-01 | DEELS | wizard, register | F89–F92 en F161–F163. Officiële wizard, rechten, aanvraag, gerenderd profiel en teruglezen uit een tijdelijk TLS-register. Installatie door echte middleware ontbreekt. |
 | I-02 | LOKAAL | upgrade, herstel | Bestaande taak, configuratie, Git en sessie bij herstart en migratie. Nieuwe schrijfactie en terugkeer vanuit de oude kopie gecontroleerd. |
-| I-03 | LOKAAL | browser, functies, gebruik, pakket, go | Activering, TLS, rollen, herroeping en afmelden. F01–F02, F21–F26, F107–F108 en F120–F121. |
+| I-03 | LOKAAL | browser, functies, gebruik, pakket, go, herstel | Activering, TLS, rollen, herroeping en afmelden. F01–F02, F21–F26, F107–F108, F120–F121 en F166. |
 | G-01 | DEELS | functies, gitstoring, herstel | Privérepository, branchbescherming, melding, tag en drie teruggelezen bestanden. Geen PR conform de opdracht. |
 | G-02 | DEELS | invoer, import | F44–F47. Twee private Forgejo-bronnen en intrekking, extern profiel via lokale simulator. Geen echt extern account. |
 | R-01 | LOKAAL | herstel, werkvm | UI-reservering, native eenmalige Forgejo-proef en onafhankelijke werkgast. De onderliggende worker wordt vooraf gekoppeld. |
@@ -28,7 +28,7 @@ De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per ui
 | A-04 | DEELS | ontwerp, functies, aanroepen | F52–F54 en F79–F83. Twee programma’s gebruiken dezelfde geïsoleerde lokale gegevensbron. Afzonderlijke taakdelegatie met resultaat getest. Geen twee live abonnementen of PR. |
 | A-05 | LOKAAL | go, incident, aanroepen | Limiet, quotum, verlopen aanmelding, annuleren en budget nul via foutinjectie. F73–F74 en F103–F104. |
 | A-06 | LOKAAL | go, race | Limieten voor diepte, dubbele verzoeken, pogingbudget, gelijktijdige rollen en één bouwplek onder belasting. |
-| W-01 | LOKAAL | browser, functies, werkvm | F114 en F126–F131. Gebruikersroute van /goal of /doel via het vooraf bekeken plan naar preview, beoordeling en uitgave. Afwijkende plannen geweigerd. Geldt voor de webrecepten. |
+| W-01 | LOKAAL | browser, functies, werkvm, rondleiding | F114, F126–F131 en F169. Gebruikersroute van /goal of /doel via het vooraf bekeken plan naar preview, beoordeling en uitgave. Afwijkende plannen geweigerd. Geldt voor de webrecepten. |
 | W-02 | LOKAAL | go, race, incident, upgrade, gitstoring | F73–F74, F99–F100 en F115. Procesuitval na Git en vóór databasecommit. Na herstart dezelfde taakversie, één synchronisatie en één uitgave. Geen fysieke stroomonderbreking. |
 | W-03 | LOKAAL | go, functies | F27–F35, F141–F142 en F145. Defect na de eerste bouw gevonden, afwijzing, herstel en afzonderlijke beoordelingsrol. |
 | W-04 | LOKAAL | go, functies | F29–F31 en F84–F85. Afzonderlijke Git-indexen, twee tabbladen, conflicten en terughalen van een concept zonder stil overschrijven. |
@@ -42,7 +42,7 @@ De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per ui
 | B-02 | LOKAAL | browser, functies, chromium, firefox, webkit, toegang, browserworker, browserjob | F138–F140, F143–F144 en F149–F160. Verplichte proef per opdracht bij ingebouwde webrecepten, schermafbeeldingen, foutdetectie en vervanging van de controleworker. Versiekeuze zonder plaatsing, herstel na uitval, visuele afwijking, aanmeldreferentie, toetsenbord en 33 toegankelijkheidscontroles op schermen en toestanden. F14, F17, F86–F88 en F132–F133. |
 | B-03 | DEELS | windows, media, vensters, functies | F66–F70 en F134–F137. EXE, installatie en verwijdering in Wine, gebruik, hervatten en downloadcontrole. Installatie en bediening onder native Windows ontbreken. |
 | B-04 | LOKAAL | opstartbeeld | Synthetisch UEFI-voorbeeld met grafische uitvoer, browserbediening en terugval van B naar A. Dit is alleen de virtuele doelproef. |
-| B-05 | DEELS | wizard, herstel, upgrade | Applicatieformulier, lokale containerstart, migratie en terugkeer. De echte TrueNAS-installatie, systeemupgrade en verwijdering in de interface ontbreken. |
+| B-05 | DEELS | wizard, register, herstel, upgrade | Applicatieformulier, lokale containerstart, migratie en terugkeer. De echte TrueNAS-installatie, systeemupgrade en verwijdering in de interface ontbreken. |
 | B-06 | LOKAAL | android, emulator, functies | F63–F65 en F71. Getekende test-APK’s, bediening, update met gegevensbehoud en verwijderen in API 35. |
 | B-07 | BLOCKED | — | Geen fysieke box. CEC, HDR, AV1, stand-by en de werkelijke beeld- en geluidsketen zijn niet gemeten. |
 | S-01 | LOKAAL | wizard, herstel, afscherming | Geen privileged modus, beheersocket of gekozen hostpaden. Procesrechten gemeten. Productie-ixVolume niet onderzocht. |
@@ -50,9 +50,9 @@ De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per ui
 | S-03 | LOKAAL | afscherming, ondertekening | Synthetische gegevens van andere rollen blijven buiten CI. De tekenproef stuurt alleen het bewijs terug. |
 | S-04 | LOKAAL | go, functies, incident | F08–F09 en F73. Importcontrole en ongewenste broninstructie geven geen extra rechten. Geen echte productiesleutels aanwezig. |
 | S-05 | LOKAAL | go, functies, ondertekening | Digest, vervaltijd, gewijzigde bron, herhaling, weigering en afzonderlijk besluit voor de testomgeving. |
-| S-06 | LOKAAL | browser, werkvm, aanroepen, herstel | F25, F104, F110. Noodstop en herroeping, inclusief de oude leesrechten en de werkelijke gast. |
+| S-06 | LOKAAL | browser, werkvm, aanroepen, herstel, functies | F25, F104, F110, F164–F165. Noodstop en herroeping, inclusief de oude leesrechten en de werkelijke gast. |
 | S-07 | LOKAAL | go, functies, geheimen | Negatieve toegangstests, begrensde foutmeldingen en gescheiden projectdownloads. Patrooncontrole biedt geen bewijs voor iedere denkbare gevoelige waarde. |
-| O-01 | DEELS | signaal, go, race | CPU, geheugen en schijf van de eigen container en een gesimuleerd extern alarm. De werkelijke productiebelasting blijft onbekend. |
+| O-01 | DEELS | belasting, signaal, go, race | F167–F168. Zestien projecten, wachttijd, statuslatentie, CPU, geheugen, eigen containerschijf en gesimuleerd extern alarm. De werkelijke productiebelasting blijft onbekend. |
 | O-02 | LOKAAL | herstel | F111–F113, F122–F124. Twee lege volumes en een nieuwe Linux-VM met een eigen kernel en lege opslag. Oude sessie en workers ongeldig. Git, ticket en drie downloads gecontroleerd. Zelfde fysieke computer. |
 | O-03 | LOKAAL | upgrade | Oud schema, migratie, opnieuw starten, weigering door oude software en terugkeer uit de oorspronkelijke kopie. |
 | O-04 | LOKAAL | go, herstel | Eigen onderhoud via de API geweigerd. Drie procesidentiteiten kunnen de actieve programmaversie niet overschrijven. |

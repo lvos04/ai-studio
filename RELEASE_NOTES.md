@@ -8,13 +8,15 @@ De Git-bundel bevat de geschiedenis vanaf de eerste haalbaarheidsproef. In de ZI
 
 | Fase | In deze uitgave | Belangrijkste regressiecontrole |
 |---|---|---|
-| 0 | Formulierproef met de officiële interface, eigen Forgejo, native testworkflow en afgeschermde rollen | Formulierrechten, aanvraag en effectieve containerrechten |
+| 0 | Formulierproef met de officiële interface, afgescheiden TLS-register, eigen Forgejo, native testworkflow en afgeschermde rollen | Formulierrechten, aanvraag en effectieve containerrechten |
 | 1 | Eerste activering, TLS, toegangsrollen, lokaal Git, broninvoer, gesprek en bestandsbewerking | Webaanmelding, twee gebruikers, twee tabbladen, gelijktijdige bronwijziging |
 | 2 | Wissel van worker 0.1.0 naar 0.1.1, projectrunners, reproduceerbaar webpakket en optionele Linux-container | Download en koppeling vanuit de browser, aparte VM en controle van de werkende download |
 | 3 | `/doel` en `/goal`, taakbord, voorstel en planhash, advies, beperkt tekstontwerp, herroeping en herstel | Aparte rollen, ongeldige invoer, uitval tijdens een schrijfactie en verlies van de Git-dienst |
 | 4 | Windows-proefprogramma, Android-voorbeelden, virtueel opstartdoel en afzonderlijk installatielab | PE-controle, MSI-installatie met Wine, browserbediening, emulatorupdate en virtuele terugval |
 | 5 | Eisenrapport, beoordeling, vrijgave, integriteitsbewijs, optionele handtekening, proefplaatsing en terugzetten | Gewijzigde gegevens en verlopen of gebruikte besluiten geweigerd. Koude kopie en migratie getoetst |
 | 6 | Afzonderlijke programma- en platformprofielen, verbruiksmeting en mogelijkheden per omgeving | Afgeschermde CLI-meting en browsercontrole van de ingelezen resultaten |
+
+De schermopname in het rapport toont de opdracht, de voortgang van de taken, de automatische browserproef op twee breedten en de goedkeuring. De ondertiteling staat ook apart bij de opname. De belastingstabel beschrijft vier lokale rondes met gelijktijdige videoverwerking. De onderliggende metingen blijven per ronde beschikbaar.
 
 ## Uitpakken en proberen
 

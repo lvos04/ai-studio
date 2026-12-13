@@ -38,9 +38,20 @@ bestanden = {
     "browser": ["logs/proefbewijs.json", "logs/proefpakket.zip"],
     "werkvm": ["logs/werkvm/meting.json", "logs/proefbewijs.json"],
     "afscherming": ["logs/grenzen.json"],
+    "belasting": ["logs/belasting.json"],
     "schermdekking": ["logs/schermdekking.json", "logs/SCHERMDEKKING.md"],
     "herstel": ["logs/herstelvm.json"],
     "browserjob": ["logs/browserjob/bewijs.json"],
+    "rondleiding": [
+        "logs/rondleiding/" + f
+        for f in (
+            "Studio.webm",
+            "Studio.vtt",
+            "meting.json",
+            "webpakket.zip",
+            "uitgiftebewijs.json",
+        )
+    ],
     "functies": [
         "logs/functies/projectrapport.html",
         "logs/functies/projectrapport.pdf",
@@ -55,6 +66,7 @@ bestanden = {
     "emulator": ["android/meting.json"],
     "incident": ["logs/incident/meting.json"],
     "opstartbeeld": ["os/house-tv-lab.iso.sha256", "os/manifest.sha256"],
+    "register": ["logs/register.json"],
     "wizard": [
         "logs/formulier/" + f for f in ("wizard.webm", "aanvraag.json", "meting.json")
     ],

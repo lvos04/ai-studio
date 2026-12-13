@@ -397,7 +397,7 @@ def restore_drill(cid, auth, project, job, csrf):
             ),
             text=True,
             capture_output=True,
-            timeout=105,
+            timeout=170,
         )
         for part in result.stderr.splitlines():
             if part.startswith("Eerste navigatie "):
@@ -408,6 +408,8 @@ def restore_drill(cid, auth, project, job, csrf):
                     print("Browser", part.strip()[:190])
             raise RuntimeError("De Forgejo-wizard is niet bevestigd")
         runner = json.loads(result.stdout)
+        assert runner.pop("hersteld") is True
+        print("F166 PASS De aanmeldpagina herkent een onbereikbare dienst met een HTML-fout en laat dezelfde invoer opnieuw indienen", flush=True)
         print(
             "Browser heeft via de wizard de afgeschermde projectproef gestart en gecontroleerd", flush=True
         )

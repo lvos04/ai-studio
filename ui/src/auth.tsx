@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, ChevronRight, Eye, EyeOff, KeyRound, LockKeyhole } from 'lucide-react'
-import { api, type Session } from './model'
+import { api, ApiError, type Session } from './model'
 import { Brand, Submit, Trust } from './common'
 export function Layers() {
   return (
@@ -66,9 +66,11 @@ export function Auth({ session, refresh }: { session: Session; refresh: () => Pr
       await refresh()
     } catch (e) {
       setError(
-        start
-          ? (e as Error).message
-          : 'Controleer je gebruikersnaam, wachtwoord en eventuele verificatiecode.',
+        e instanceof ApiError && (e.status === 0 || e.status >= 500)
+          ? 'Studio is tijdelijk onbereikbaar. Controleer de verbinding en probeer het opnieuw.'
+          : start
+            ? (e as Error).message
+            : 'Controleer je gebruikersnaam, wachtwoord en eventuele verificatiecode.',
       )
     } finally {
       setWorking(false)

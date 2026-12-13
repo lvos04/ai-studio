@@ -4,7 +4,12 @@ import { join } from 'node:path'
 const keten = process.env.KETEN!
 export default defineConfig({
   testDir: '.',
-  testMatch: process.env.LDS_SCENARIO === 'functies' ? 'functies.spec.ts' : 'studio.spec.ts',
+  testMatch:
+    session === 'rondleiding'
+      ? 'rondleiding.spec.ts'
+      : process.env.LDS_SCENARIO === 'functies'
+        ? 'functies.spec.ts'
+        : 'studio.spec.ts',
   snapshotPathTemplate: '{testDir}/referentie/{arg}{ext}',
   updateSnapshots: 'none',
   workers: 1,

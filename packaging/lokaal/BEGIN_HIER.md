@@ -12,11 +12,14 @@ Gebruik een eigen Linux-testomgeving en een gewone gebruiker. Benodigd zijn Pyth
 4. Maak een project en een runner. Volg de [korte oefening](bron/README.md#van-opdracht-tot-download). Gebruik alleen verzonnen testgegevens.
 5. Download je resultaat vóór je afsluit. **Ctrl+C verwijdert de tijdelijke projecten, databases en accounts.**
 
+In de opname is een aparte controleworker met Playwright beschikbaar. Voor dat onderdeel zijn de [extra stappen voor de browserproef](bron/RUNNERS.md) nodig. De gewone proef werkt met drie lokale workers.
+
 Het script vervangt geen bestaande Studio-installatie. De hulpprogramma’s en de downloadcache van de proef staan hier in de map `.proef`. Voor een afzonderlijke container met herbruikbare opslag is er een [installatiehandleiding](bron/INSTALL_TRUENAS.md).
 
 ## Bekijk wat werkt
 
 * [Rapport met filters en beeldmateriaal](RAPPORT.html) opent lokaal in een browser. Het bestand kan zonder internet worden gelezen.
+* [Schermopname](bewijs/stukken/rondleiding/Studio.webm) volgt een testproject van de eerste opdracht tot de download. In het rapport staan de Nederlandse ondertitels. Het [voorbeeldpakket](bewijs/stukken/rondleiding/webpakket.zip) is de werkelijk gedownloade versie.
 * [Tekstrapport](RAPPORT.md) bevat de meetopdrachten, uitkomsten en open controles.
 * [Alle getoetste functies](bewijs/FUNCTIES.md) en [API-telling](bewijs/API.csv) laten zien wat werkelijk is aangeroepen.
 * [Eisen en beperkingen](bron/REQUIREMENTS.md) en [uitgavenotities](bron/RELEASE_NOTES.md) geven het bereik van deze proef aan.

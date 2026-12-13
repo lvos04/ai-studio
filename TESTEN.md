@@ -50,6 +50,10 @@ De aparte route `toegang` bedient de aanmelding, de inhoudslink, navigatie, de z
 
 Per scherm rapporteert `toegang.json` de aantallen uitgevoerde regels en de onbesliste gevallen. Het kleurverloop van de welkomstkaart krijgt een afzonderlijke contrastberekening met de laagste achtergrondwaarde. De uitkomst staat in `contrast.json`. De inhoud van de afgeschermde voorvertoning krijgt een eigen controle binnen het frame. De browser behoudt de gewone sandbox en netwerkbeperkingen. Een automatische scan vervangt geen volledige beoordeling door mensen met uiteenlopende hulpmiddelen.
 
+## Opname van een echte browsersessie
+
+`bash studio.sh testen bouwen rondleiding` gebruikt de browserworker en FFprobe. De aanmelding blijft buiten de opname. Playwright maakt een project *Buurtmarkt*, koppelt een runner, kiest een eis uit een synthetisch document en bedient de preview. Na het vrijgeven controleert de proef de gedownloade ZIP en de uitgiftegegevens. De opname, de Nederlandse WebVTT-ondertitels en de gekopieerde bestanden staan in `$KETEN/logs/rondleiding`. De rapportproef start beide video's, controleert de ondertitels en test de bediening vanaf schijf.
+
 ## Welke delen van de webinterface draaiden
 
 Gebruik voor een beperkte meting `bash studio.sh testen bouwen browser functies schermdekking`. De volledige meting neemt ook de aanvullende Chromium-scenario's mee. Alleen de sessies uit dezelfde meetmap met exact dezelfde webbundel worden samengevoegd. De [Playwright-meting](https://playwright.dev/docs/api/class-coverage) verwerkt de browserposities en aantallen buiten de app. De bronkaart staat in de ketenmap. Ze wordt nooit aangeboden via de webdienst.
@@ -70,6 +74,7 @@ python3 scripts/software.py --ophalen
 python3 templates/os/pakketten.py
 python3 templates/windows/installatie/pakketten.py --ophalen
 flock "$LDS_STACK_LOCK" python3 tests/integratie/formulier.py --ophalen
+python3 tests/integratie/register.py --ophalen
 ```
 
 4. Stel `ANDROID_HOME` in op een eigen al ingericht test-SDK met de vastgelegde versies, emulator en het x86-64-systeembeeld voor API 35. De proef draait in een aparte netwerknaamruimte zonder toegang tot USB. Gebruik geen bestaande gebruikers-AVD.
@@ -96,6 +101,20 @@ De losse opdracht `bash studio.sh testen windows media vensters` maakt de Linux-
 De Windows-proef controleert de inhoud en de doelarchitectuur van de MSI. De installatie is beperkt tot de lokale profielmap van de testgebruiker. Na installatie vergelijkt zij de EXE met de losse bouw, voert alle vier mediaproeven in Chromium uit en controleert of het programma na het verwijderen weg is. `-browserproef` gebruikt de gewone lokale interface met een geïsoleerd browsertabblad. Het openen van de standaardbrowser via Windows valt hierbuiten. De MSI kan per bouw andere pakketgegevens hebben. De Studio-download wordt getoetst aan de exacte digest van de geïnstalleerde MSI uit dezelfde reeks.
 
 Bij de volledige reeks komen eerst de platformproeven. De gecontroleerde voorbeelden worden pas daarna in de webdienst opgenomen. De softwarelijsten worden gemeten op de nieuw gebouwde images. De lokale meting eindigt met een afzonderlijke bron- en geheimencontrole. De [beschrijving van het bewijs](EVIDENCE.md) legt uit wat elk resultaat wel en niet aantoont.
+
+## Dezelfde imageversie in formulier en register
+
+Gebruik na de voorbereiding `bash studio.sh testen image wizard register` voor de gekoppelde proef. Hiervoor zijn ook OpenSSL, Skopeo, de standaardinstallatie van de containergereedschappen en Bubblewrap nodig. Het registerprogramma komt uit het op SHA-256 gecontroleerde Ubuntu-pakket. De test bewaart geen register, certificaat of data na afloop. De meetreeks koppelt de nieuwe Git-revisie aan de tag en de volledige OCI-index.
+
+## Opdrachten onder belasting
+
+`bash studio.sh testen bouwen belasting` maakt zestien synthetische Git-projecten met een aparte reservering per project. FFmpeg codeert tijdens de proef een lokaal gegenereerd testpatroon met één rekendraad. Er zijn geen videobestanden of apparaten nodig.
+
+De rondes bieden achtereenvolgens één, twee, vier en acht opdrachten bij evenveel gekoppelde ontwerpers aan. Er zijn steeds een aparte controleworker en één bouwproces. De bestaande planner blijft maximaal drie gelijktijdige ontwerptaken, een vierde lichte taak voor controle en één zware taak toelaten. Het register in `belasting.json` onderscheidt gekoppelde en daadwerkelijk ingezette ontwerpers. Elke ronde eindigt bij de menselijke vrijgavegrens. De test vergelijkt per project de vijf stappen, het versienummer uit Git en de hash van de gedownloade web-ZIP.
+
+De ronde duurt vanaf het aanbieden van de eerste opdracht tot de browser-API de laatste beoordelingsaanvraag toont. De statusmeting telt de volledige HTTPS-aanvraag inclusief verbindingsopbouw en het inlezen van de bytes, exclusief JSON- en schemacontrole. De wachttijd gaat in bij aanmaak van de opdracht of zodra de voorgaande taak klaar is. De Git-bevestiging na het teruggeven van een taak telt apart. Het piekgeheugen is de hoogste waargenomen RSS-steekproef van het Studio-proces. Het CPU-gemiddelde volgt uit de procestijd gedeeld door de rondeduur. De gegevensomvang groeit tussen de rondes. Dit is een lokale referentiemeting met beperkte aantallen.
+
+Bij het laatste project wordt krap geheugen gemeld. De twee lichte stappen moeten doorlopen, de bouw wacht. Bij een gesimuleerd extern alarm mag geen nieuwe taak starten. De planning blijft geblokkeerd tijdens de afkoeltijd en hervat daarna zonder tweede bouwpoging. Productiebelasting, hardwareversnelling en afspeelkwaliteit zijn niet onderzocht.
 
 ## Diagnose en opruimen
 

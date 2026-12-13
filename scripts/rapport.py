@@ -73,6 +73,7 @@ groepen = {
     "go": "Integratietests",
     "invoer": "Bronnen openen",
     "browser": "Eerste gebruikersroute",
+    "belasting": "Belasting en wachttijden",
     "aanroepen": "API en taakrechten",
     "gebruik": "Normale start",
     "pakket": "Uitpakken en starten",
@@ -84,6 +85,7 @@ groepen = {
     "functies": "Studio bedienen",
     "browserworker": "Webrecepten en afwijkingen",
     "browserjob": "Browserproef per opdracht",
+    "rondleiding": "Studio van opdracht tot download",
     "toegang": "Toetsenbord en toegankelijkheid",
     "schermdekking": "Bereik in Chromium",
     "ondertekening": "Handtekeningen",
@@ -97,6 +99,7 @@ groepen = {
     "image": "Beheer- en workerimages",
     "software": "Softwarelijsten",
     "wizard": "Installatiewizard",
+    "register": "Lokaal OCI-register",
     "afscherming": "Netwerkproeven",
     "herstel": "Kopie en herstel",
     "upgrade": "Migratie en terugkeer",
@@ -175,6 +178,37 @@ def controleer(meting, commit):
                 and sha(path) == obj["sha256"],
                 "Gewijzigd bewijs voor " + naam,
             )
+        if naam == "belasting":
+            b = json.loads((meting / "stukken/belasting/belasting.json").read_bytes())
+            eis(
+                b["schema"] == "lds.belasting/v1"
+                and [v["aangeboden"] for v in b["rondes"]] == [1, 2, 4, 8]
+                and b["alarm"]["blokkade_s"] >= 60
+                and b["alarm"]["standen"] == ["DRAIN", "STOP", "NORMAL"],
+                "Onvolledig belastingsprofiel",
+            )
+            for v in b["rondes"]:
+                eis(
+                    v["fouten"] == 0
+                    and v["gelijktijdig"]["bouw_en_verificatie"] == 1
+                    and len(v["opdrachten"])
+                    == v["aangeboden"]
+                    == v["aangesloten_ontwerpers"]
+                    and all(len(g["taken"]) == 5 for g in v["opdrachten"]),
+                    "Onvolledige meting van een bouwronde",
+                )
+            data["belasting"] = {
+                "basis": b["basis"],
+                "blokkade_s": b["alarm"]["blokkade_s"],
+                "rondes": [
+                    {
+                        k: x
+                        for k, x in v.items()
+                        if k not in ("opdrachten", "aanvragen_ms")
+                    }
+                    for v in b["rondes"]
+                ],
+            }
         if naam == "schermdekking":
             info = json.loads(
                 (meting / "stukken" / naam / "schermdekking.json").read_bytes()
@@ -189,6 +223,8 @@ def controleer(meting, commit):
                     "werkvm",
                     "ontwerp",
                     "browserjob",
+                    "rondleiding",
+                    "herstel",
                 }
                 <= info["bezoeken"].keys(),
                 "De browsertelling hoort niet bij deze bouw of mist een hoofdroute",
@@ -224,7 +260,7 @@ def functies(data):
             )
             f["stappen"].append(naam)
     gesorteerd = sorted(gevonden.values(), key=lambda entry: int(entry["id"][1:]))
-    verwacht = {f"F{i:02}" for i in range(1, 161)}
+    verwacht = {f"F{i:02}" for i in range(1, 170)}
     eis(
         gevonden.keys() == verwacht,
         "Onverwachte functienummers " + ", ".join(sorted(gevonden.keys() ^ verwacht)),
@@ -341,8 +377,48 @@ def bereik(data):
     )
 
 
+def belasting(data):
+    b = data["belasting"]
+
+    def fmt(x):
+        return f"{x:.2f}".replace(".", ",")
+
+    tekst = (
+        f"Het ophalen van de status had vooraf een p95 van {fmt(b['basis']['p95_ms'])} ms. "
+        f"Tijdens de proef liep een afzonderlijke, synthetische video-encoder. "
+        f"Na een alarm bleef nieuw zwaar werk {fmt(b['blokkade_s'])} seconden geblokkeerd. "
+        "Metingen gelden voor de eigen testmachine. De geheugen- en CPU-cijfers betreffen uitsluitend het Studio-proces. "
+        "P95 is de eerste waarneming op of boven het 95e percentiel. Bij minder dan twintig waarnemingen is dat het maximum."
+    )
+    rijen = [
+        [
+            "Opdrachten",
+            "Ronde (s)",
+            "Status p95 (ms)",
+            "Wacht p95 (ms)",
+            "Bouw p95 (ms)",
+            "CPU (kernen)",
+            "RSS-piek (MiB)",
+        ]
+    ]
+    for v in b["rondes"]:
+        rijen.append(
+            [
+                str(v["aangeboden"]),
+                fmt(v["seconden"]),
+                fmt(v["http"]["p95_ms"]),
+                fmt(v["wachttijd"]["p95_ms"]),
+                fmt(v["bouw"]["p95_ms"]),
+                fmt(v["werkproces_cpu_kernen"]),
+                fmt(v["werkproces_rss_piek_mib"]),
+            ]
+        )
+    return tekst, rijen
+
+
 def overzicht(data, samenvatting, rijen):
     n = samenvatting
+    uitlegdruk, waarden = belasting(data)
     regels = [
         "# Leon Development Studio · lokaal testrapport",
         "",
@@ -355,12 +431,22 @@ def overzicht(data, samenvatting, rijen):
         f"* {n['functies']} genummerde functiecontroles in {n['stappen']} lokale opdrachten. In de JUnit-bestanden staan {n['browsertests']} Playwright-tests. Afzonderlijke browserprogramma’s en emulatorproeven zijn buiten dat JUnit-aantal gehouden.",
         "* " + bereik(data),
         f"* Voor elk van de {n['api']} HTTP-bewerkingen in het openbare contract is een reactie met een 2xx-status gemeten. In totaal zijn {n['antwoorden']} antwoorden geregistreerd. De negen taakgereedschappen zijn apart getoetst.",
-        f"* {n['beelden']} genummerde schermbeelden. De videoproef toont de officiële installatiewizard met gesimuleerde middleware. De registratie van de runner gebruikt een echte lokale Forgejo.",
+        f"* {n['beelden']} genummerde schermbeelden. De [opname van Studio](bewijs/stukken/rondleiding/Studio.webm) volgt de takenlijst van invoer tot vrijgave. Het HTML-rapport biedt Nederlandse ondertitels. De tweede video toont de officiële installatiewizard met gesimuleerde middleware. De registratie van de runner gebruikt een echte lokale Forgejo.",
         f"* Van de {n['criteria']} criteria zijn er {n['LOKAAL']} lokaal aangetoond, {n['DEELS']} gedeeltelijk getoetst en {n['BLOCKED']} geblokkeerd. Eén criterium kan meerdere proeven nodig hebben.",
         "",
         "De normale start, de uitgepakte gebruiksversie, het pakket met één worker per rol, de virtuele werkgast en de upgrade zijn apart benaderd. De browser heeft onder meer een eis gekozen uit een testdocument, de webapp bediend, de uitgave beoordeeld en de werkelijke download gecontroleerd. De aanvullende tests voeren ook de gedownloade webapp in een afzonderlijke container uit.",
         "",
         "Zie [alle functiecontroles](bewijs/FUNCTIES.md), [het bereik van de browser](bewijs/stukken/schermdekking/SCHERMDEKKING.md), [de API-telling](bewijs/API.csv), [de bewijsindex](bewijs/manifest.json) en [de omgevingen](bron/COMPATIBILITY.md). De meetstappen in de tabellen verwijzen naar dezelfde namen in de bewijsindex en de logbestanden. Het HTML-rapport kan ook als los bestand worden bekeken.",
+        "",
+        "## Lokale belasting en wachttijd",
+        "",
+        uitlegdruk,
+        "",
+        "| " + " | ".join(waarden[0]) + " |",
+        "| " + " | ".join(["---:"] * len(waarden[0])) + " |",
+        *["| " + " | ".join(v) + " |" for v in waarden[1:]],
+        "",
+        "Zie [de onderliggende metingen](bewijs/stukken/belasting/belasting.json) en de [werkwijze](bron/TESTEN.md#opdrachten-onder-belasting).",
         "",
         "## Acceptatie per criterium",
         "",
@@ -563,6 +649,20 @@ def maak_html(root, data, n, rijen, proeven, api):
         opdrachten,
         "opdrachten",
     )
+    uitlegdruk, waarden = belasting(data)
+    drukproef = (
+        '<details class="drukproef"><summary>Lokale belasting en wachttijd</summary>'
+        f'<div><p>{escape(uitlegdruk)}</p><div class="tabel" tabindex="0" role="region" aria-label="Belastingsprofiel in vier rondes">'
+        "<table><thead><tr>"
+        + "".join('<th scope="col">' + escape(k) + "</th>" for k in waarden[0])
+        + "</tr></thead><tbody>"
+        + "".join(
+            "<tr>" + "".join("<td>" + escape(x) + "</td>" for x in v) + "</tr>"
+            for v in waarden[1:]
+        )
+        + "</tbody></table></div></div></details>"
+    )
+    inhoud[-1] = inhoud[-1].replace("</section>", drukproef + "</section>")
     eis(len(media) == n["beelden"] and video, "Ontbrekend beeldmateriaal")
     sectie(
         "beelden",
@@ -570,7 +670,15 @@ def maak_html(root, data, n, rijen, proeven, api):
         [v[2] for v in sorted(media)],
         "galerij",
     )
+    folder = root / "bewijs/stukken/rondleiding"
+    demo = b64encode((folder / "Studio.webm").read_bytes()).decode()
+    tekst = b64encode((folder / "Studio.vtt").read_bytes()).decode()
     film = (
+        '<details class="film"><summary>Studio van opdracht tot download</summary>'
+        "<div><p>Een project, een runner, een opdracht met een eis, de controle op twee breedtes en een vrijgave. In één sessie opgenomen na het aanmelden. Geen geluid. De Nederlandse ondertitels zijn aan of uit te zetten.</p>"
+        f'<video aria-label="Studio van opdracht tot download" controls preload="none" src="data:video/webm;base64,{demo}">'
+        f'<track default kind="captions" srclang="nl" label="Nederlands" src="data:text/vtt;base64,{tekst}">'
+        "</video></div></details>"
         '<details class="film"><summary>Bekijk de wizardproef met gesimuleerde middleware</summary>'
         "<div><p>De video toont het invullen van de officiële interface en stopt bij de lokaal onderschepte aanvraag. De video heeft geen geluid.</p>"
         f'<video aria-label="Ingevuld formulier in het lokale testlab" controls preload="none" src="data:video/webm;base64,{video}"></video></div></details>'
