@@ -525,6 +525,7 @@ def opleveren(meting):
         for bestand in ("RAPPORT.html", "UITGAVE.json"):
             shutil.copyfile(pakket / bestand, uit / bestand)
         for oud, nieuw in (
+            ("bron/packaging/lokaal/LEESMIJ.md", "LEESMIJ.md"),
             ("bron/release/bron.cdx.json", "Bron.cdx.json"),
             ("bewijs/stukken/meldingen/MELDINGEN.md", "MELDINGEN.md"),
             ("bewijs/stukken/wizard/wizard.webm", "Wizard.webm"),
@@ -538,6 +539,15 @@ def opleveren(meting):
             ("bewijs/stukken/functies/projectrapport.pdf", "Voorbeeldproject.pdf"),
         ):
             shutil.copyfile(pakket / oud, uit / nieuw)
+        verwijzingen = re.findall(r"\]\(([^)]+)\)", (uit / "LEESMIJ.md").read_text())
+        eis(
+            len(verwijzingen) >= 10
+            and all(
+                Path(naam).name == naam and (uit / naam).is_file()
+                for naam in verwijzingen
+            ),
+            "De leeswijzer verwijst naar een ontbrekend bestand",
+        )
         schrijf_hashes(uit)
         sp.run(["unzip", "-tq", bronzip], check=True)
         eis(
