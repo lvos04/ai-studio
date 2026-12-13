@@ -6,12 +6,16 @@ import { once } from 'node:events'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
+const wine = process.argv[2] === '--wine-proef'
+if (wine && (process.env.KETEN !== '/werk' || process.env.WINEPREFIX !== '/werk/venster'))
+  throw Error('Alleen in de eigen simulator')
 const basis = process.env.KETEN
 const dir = join(basis, 'windows')
 const stappen = []
 const registreer = (id, duiding) => {
   stappen.push({ id, duiding })
-  console.log(id, 'PASS', duiding)
+  if (!wine) console.log(id, 'PASS', duiding)
+  else console.log('Herhaald in Wine', id)
 }
 const nieuw = () => randomBytes(22).toString('base64url')
 const sha = (data) => createHash('sha256').update(data).digest('hex')
@@ -24,9 +28,15 @@ const fouten = []
 const geheim = nieuw()
 const problemen = []
 async function open() {
-  const proces = spawn(join(basis, 'bin', 'lds-media'), ['-browserproef'], {
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
+  const proces = spawn(
+    wine ? '/usr/lib/x86_64-linux-gnu/wine/wine' : join(basis, 'bin', 'lds-media'),
+    wine
+      ? ['/werk/venster/drive_c/users/proef/AppData/Local/Leon/MediaProef/MediaProef.exe', '-browserproef']
+      : ['-browserproef'],
+    {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  )
   sessies.add(proces)
   const gestopt = once(proces, 'exit')
   const [regel] = await Promise.race([
@@ -181,8 +191,14 @@ try {
     join(dir, 'functies.json'),
     JSON.stringify(
       {
-        platform: 'Linux, gedeelde logica en venster',
-        exe_sha256: sha(await readFile(join(dir, 'MediaProef.exe'))),
+        platform: wine ? 'Windows-programma in Wine' : 'Linux, gedeelde logica en venster',
+        exe_sha256: sha(
+          await readFile(
+            wine
+              ? '/werk/venster/drive_c/users/proef/AppData/Local/Leon/MediaProef/MediaProef.exe'
+              : join(dir, 'MediaProef.exe'),
+          ),
+        ),
         browser: browser.version(),
         controle,
         stappen,

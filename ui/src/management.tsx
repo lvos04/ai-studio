@@ -759,7 +759,7 @@ function ProfileDialog({ w, close }: FormProps) {
                 <strong>Proefbestanden</strong>
                 <p>
                   {t.id === 'windows'
-                    ? 'Mediaback-up voor verzonnen gegevens. Op Linux gebouwd en in de browser getest. Uitvoering op Windows staat nog open.'
+                    ? 'Mediaback-up met fictieve gegevens. Kies de losse EXE of het MSI-pakket met dezelfde EXE. Installatie, gebruik en verwijdering zijn getest in Wine. Uitvoering op Windows staat nog open.'
                     : 'Teller voor een lege testemulator. Installeer versie 1 en daarna versie 2 met dezelfde tijdelijke testhandtekening.'}
                 </p>
                 {w.state.examples

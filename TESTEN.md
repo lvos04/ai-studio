@@ -53,7 +53,7 @@ Gebruik voor een beperkte meting `bash studio.sh testen bouwen browser functies 
 ## Uitgebreid lab voorbereiden
 
 1. Gebruik dezelfde shell met `source scripts/omgeving.sh`. De scripts beperken het aantal gelijktijdige bouwtaken en bewaren de caches, profielen en tijdelijke gegevens in de ketenmap. De opdrachten met een stack of browser houden de gedeelde vergrendeling `LDS_STACK_LOCK` vast. Start deze opdrachten één voor één. Gebruik de volledige reeks alleen met een schone Git-werkmap.
-2. Installeer vooraf de hulpprogramma's in de [compatibiliteitslijst](COMPATIBILITY.md), inclusief Gitleaks, Docker met cgroup v2, Skopeo, Bubblewrap, squashfs-tools, dpkg-deb, GRUB voor EFI, xorriso, mtools, cpio, gzip, unzip, een JDK en de vereiste browserbibliotheken. De virtuele gasten gebruiken geen fysieke beeld- of opslagapparatuur. De Android-proef vereist toegang tot de virtualisatievoorziening KVM in een verder afgescheiden naamruimte.
+2. Installeer vooraf de hulpprogramma's in de [compatibiliteitslijst](COMPATIBILITY.md), inclusief Gitleaks, Docker met cgroup v2, Skopeo, Bubblewrap, squashfs-tools, dpkg-deb, Xvfb, GRUB voor EFI, xorriso, mtools, cpio, gzip, unzip, een JDK en de vereiste browserbibliotheken. De virtuele gasten gebruiken geen fysieke beeld- of opslagapparatuur. De Android-proef vereist toegang tot de virtualisatievoorziening KVM in een verder afgescheiden naamruimte.
 3. De volgende voorbereiding haalt publieke, versiegebonden programma’s, schema’s en installatiebestanden op. Houd rekening met meerdere gigabytes aan vrije ruimte. De formulierproef pakt de benodigde webinterface en bibliotheken uit een gecontroleerd uitgavebestand. Hij installeert geen NAS-besturingssysteem.
 
 ```bash
@@ -62,6 +62,7 @@ python3 -m pip install --target "$KETEN/cache/openapi" 'openapi-spec-validator==
 python3 scripts/haal-gereedschap.py syft multica
 python3 scripts/software.py --ophalen
 python3 templates/os/pakketten.py
+python3 templates/windows/installatie/pakketten.py --ophalen
 flock "$LDS_STACK_LOCK" python3 tests/integratie/formulier.py --ophalen
 ```
 
@@ -81,6 +82,10 @@ flock "$LDS_STACK_LOCK" python3 scripts/bouw-voorganger.py
 ```bash
 bash studio.sh testen --alles
 ```
+
+De losse opdracht `bash studio.sh testen windows media vensters` maakt de Linux- en Windows-bouw van de mediaproef. De eerste browserproef gebruikt de Linux-versie. De tweede begint met de installatie van de MSI in een nieuw, tijdelijk Wine-profiel binnen Bubblewrap met een eigen netwerk en Xvfb. Daarbij worden de Ubuntu-pakketten uit de cache nogmaals gecontroleerd op lengte en SHA-256. De proef vereist Bubblewrap met alleen-lezen overlayondersteuning. De host krijgt geen software geïnstalleerd.
+
+De Windows-proef controleert de inhoud en de doelarchitectuur van de MSI. De installatie is beperkt tot de lokale profielmap van de testgebruiker. Na installatie vergelijkt zij de EXE met de losse bouw, voert alle vier mediaproeven in Chromium uit en controleert of het programma na het verwijderen weg is. `-browserproef` gebruikt de gewone lokale interface met een geïsoleerd browsertabblad. Het openen van de standaardbrowser via Windows valt hierbuiten. De MSI kan per bouw andere pakketgegevens hebben. De Studio-download wordt getoetst aan de exacte digest van de geïnstalleerde MSI uit dezelfde reeks.
 
 Bij de volledige reeks komen eerst de platformproeven. De gecontroleerde voorbeelden worden pas daarna in de webdienst opgenomen. De softwarelijsten worden gemeten op de nieuw gebouwde images. De lokale meting eindigt met een afzonderlijke bron- en geheimencontrole. De [beschrijving van het bewijs](EVIDENCE.md) legt uit wat elk resultaat wel en niet aantoont.
 

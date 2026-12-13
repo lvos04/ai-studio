@@ -30,6 +30,7 @@ type Catalog struct {
 var invalid = errors.New("proefbestanden of ondertekening wijken af")
 var spec = []Info{
 	{ID: "mediaproef", Platform: "windows", File: "MediaProef.exe"},
+	{ID: "media-installatie", Platform: "windows", File: "MediaProef.msi"},
 	{ID: "teller-1", Platform: "android", File: "proef-1.apk"},
 	{ID: "teller-2", Platform: "android", File: "proef-2.apk"},
 }

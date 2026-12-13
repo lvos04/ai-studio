@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="6afd70cf-b83e-4e16-bc31-2687ab367ed4" Name="Leon MediaProef" Manufacturer="Leon Development Studio" Language="1043" Version="0.1.0" UpgradeCode="2f0aedda-176b-4064-873c-17f0f8281611">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" Description="Lokale proef met synthetische mediagegevens" />
+    <Media Id="1" Cabinet="MediaProef.cab" EmbedCab="yes" />
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="PUBLISHER" Name="Leon">
+          <Directory Id="INSTALLDIR" Name="MediaProef">
+            <Component Id="MediaProgramma" Guid="4fa7731c-c9f3-479b-829c-15188f64ca19" Win64="yes">
+              <File Id="MediaProef" Source="MediaProef.exe" KeyPath="yes" />
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="Volledig" Title="MediaProef" Level="1"><ComponentRef Id="MediaProgramma"/></Feature>
+  </Product>
+</Wix>

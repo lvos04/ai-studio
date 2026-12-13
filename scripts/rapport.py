@@ -61,6 +61,7 @@ uitleg = {
 groepen = {
     "windows": "Windows bouwen",
     "media": "Mediaproef",
+    "vensters": "Installatie in Wine",
     "android": "Android bouwen",
     "emulator": "Android bedienen",
     "catalogus": "Voorbeelden ondertekenen",
@@ -214,7 +215,7 @@ def functies(data):
             )
             f["stappen"].append(naam)
     gesorteerd = sorted(gevonden.values(), key=lambda entry: int(entry["id"][1:]))
-    verwacht = {f"F{i:02}" for i in range(1, 134)}
+    verwacht = {f"F{i:02}" for i in range(1, 138)}
     eis(
         gevonden.keys() == verwacht,
         "Onverwachte functienummers " + ", ".join(sorted(gevonden.keys() ^ verwacht)),
@@ -513,6 +514,7 @@ def maak_html(root, data, n, rijen, proeven, api):
         "firefox",
         "webkit",
         "media",
+        "vensters",
         "emulator",
         "opstartbeeld",
     ]

@@ -122,6 +122,7 @@ add(
     'file -b "$KETEN/windows/MediaProef.exe" && (cd "$KETEN/windows" && sha256sum MediaProef.exe)',
 )
 add("media", lock + "node tests/e2e/mediaproef.mjs")
+add("vensters", lock + "python3 tests/integratie/vensters.py", timeout=600)
 add("android", "python3 templates/android/bouw.py")
 add(
     "emulator",
@@ -181,7 +182,15 @@ containers = [
     "signaal",
     "webdienst",
 ]
-platforms = ["windows", "media", "android", "emulator", "catalogus", "opstartbeeld"]
+platforms = [
+    "windows",
+    "media",
+    "vensters",
+    "android",
+    "emulator",
+    "catalogus",
+    "opstartbeeld",
+]
 alles = (
     platforms
     + basis

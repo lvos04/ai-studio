@@ -58,6 +58,7 @@ def controleer(root):
                 ".dump",
                 ".db",
                 ".exe",
+                ".msi",
                 ".apk",
                 ".iso",
                 ".zip",

@@ -36,6 +36,9 @@ func TestVasteInventaris(t *testing.T) {
 	if name, b, ok := c.Read("mediaproef"); !ok || name != "MediaProef.exe" || string(b) != "mediaproef" {
 		t.Fatal("ontbrekende download")
 	}
+	if name, b, ok := c.Read("media-installatie"); !ok || name != "MediaProef.msi" || string(b) != "media-installatie" {
+		t.Fatal("ontbrekend installatiepakket")
+	}
 	if _, _, ok := c.Read("publiek"); ok {
 		t.Fatal("onbekend bestand aangeboden")
 	}

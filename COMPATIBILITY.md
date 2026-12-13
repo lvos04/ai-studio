@@ -16,7 +16,7 @@ Deze lijst beschrijft de onderzochte omgeving van 12 en 13 december 2026. Beschi
 | Herstel-VM | QEMU 10.2.1, Linux 7.0.0-48 en KVM met één CPU en 3.072 MiB | Nieuwe gast per poging. Geen netwerkkaart, hostopslag of gedeeld gegevensvolume. Terugval op softwarevirtualisatie voor deze proef is niet gemeten. |
 | Opstartvoorbeeld | QEMU 10.2.1, OVMF 2025.11, eigen UEFI-proefimage | Alleen het virtuele testdoel, geen ingreep aan een fysiek apparaat |
 | Android | SDK-platform 35, build-tools 36.0.0, Java 21, emulator 37.2.13, systeembeeld API 35 x86-64 | Afzonderlijke netwerknaamruimte en virtuele versnelling. Geen fysieke telefoon of publicatiedienst. |
-| Windows | PE32+ voor x86-64, dezelfde lokale toepassing en webweergave op Linux | Geen native Windows-VM, installatie of codecertificaat |
+| Windows | PE32+ voor x86-64, MSI met wixl, installatie en bediening via Wine 10 en Xvfb op Linux | Geen native Windows-VM of codecertificaat |
 | Tekstproef | Afzonderlijke programmaversies volgens [PROVIDERS.md](PROVIDERS.md), lokale rekenkern build b12977 | Aparte geïsoleerde processen met dezelfde lokale gegevensbron. Geen account of betaalde aanvraag. |
 | Contracten | OpenAPI 3.1, JSON Schema 2020-12 en gereedschapsprotocol 2025-11-25 | Beperkte set van negen taakfuncties, geen algemene beheer-API voor de host |
 | Inventaris | Syft 1.57.2, CycloneDX 1.6 en 1.7, Gitleaks 8.30.1 | Schema- en inhoudscontroles binnen de onderzochte bron en images |

@@ -1671,6 +1671,20 @@ if (process.env.LDS_VOORBEELDEN === '1')
       },
     )
     await check(
+      'F137',
+      'MSI uit de platformmatrix downloaden en vergelijken met het geïnstalleerde pakket uit de Wine-proef',
+      async () => {
+        const binary = await download(p, 'MediaProef.msi')
+        const h = createHash('sha256').update(binary).digest('hex')
+        const meting = JSON.parse(readFileSync(join(keten, 'logs', 'vensters', 'meting.json'), 'utf8'))
+        expect(binary.subarray(0, 8).toString('hex')).toBe('d0cf11e0a1b11ae1')
+        expect(h).toBe(meting.msi_sha256)
+        expect(meting.geinstalleerd && meting.bediend && meting.verwijderd).toBe(true)
+        await expect(box.getByText('SHA-256 ' + h)).toBeVisible()
+        await expect(box.getByText(/getest in Wine/)).toBeVisible()
+      },
+    )
+    await check(
       'F71',
       'Beide Android-pakketten op een smal scherm downloaden en met de emulatorproef vergelijken',
       async () => {

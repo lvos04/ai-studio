@@ -1,0 +1,62 @@
+{
+  "wine64": {
+    "pad": "pool/universe/w/wine/wine64_10.0~repack-12ubuntu1_amd64.deb",
+    "versie": "10.0~repack-12ubuntu1",
+    "sha256": "c3e8b68877ff154964687f41c91c1c69ad511408058b8b430a7c0e250c84c773",
+    "bytes": 282230
+  },
+  "wine-common": {
+    "pad": "pool/universe/w/wine/wine-common_10.0~repack-12ubuntu1_all.deb",
+    "versie": "10.0~repack-12ubuntu1",
+    "sha256": "7033c15ca540427e9ea3936c1e6e34e4fcda904e7b5066ba66983ab7d36120c2",
+    "bytes": 1866768
+  },
+  "libz-mingw-w64": {
+    "pad": "pool/universe/libz/libz-mingw-w64/libz-mingw-w64_1.3.1+dfsg-2_all.deb",
+    "versie": "1.3.1+dfsg-2",
+    "sha256": "7a22b145bbe7b89aeff075f96989d781bdc498884f1d603acdf001d7b69117b7",
+    "bytes": 139832
+  },
+  "libgcab-1.0-0": {
+    "pad": "pool/universe/g/gcab/libgcab-1.0-0_1.6-2_amd64.deb",
+    "versie": "1.6-2",
+    "sha256": "54ed85e7cf7986d688809d204405dd8586f0310b3727b2c73749dad56024b308",
+    "bytes": 28530
+  },
+  "libmsi-1.0-0": {
+    "pad": "pool/universe/m/msitools/libmsi-1.0-0_0.106+repack-2_amd64.deb",
+    "versie": "0.106+repack-2",
+    "sha256": "34e6acf61911d1dc7647a426e35f8b8f2ef9824e936ece8e4577c709d3cf0890",
+    "bytes": 70996
+  },
+  "libgsf-1-114": {
+    "pad": "pool/main/libg/libgsf/libgsf-1-114_1.14.53-1.1_amd64.deb",
+    "versie": "1.14.53-1.1",
+    "sha256": "f89d967ec790cdb28f3f22159b58ff068a42ac172a8961d66e7f7717e031068e",
+    "bytes": 105712
+  },
+  "wixl-data": {
+    "pad": "pool/universe/m/msitools/wixl-data_0.106+repack-2_all.deb",
+    "versie": "0.106+repack-2",
+    "sha256": "1a45d8939dba1419d0bb1c4a5c5f224f0b2030ea07654461ee319c4839b3dd17",
+    "bytes": 188624
+  },
+  "wixl": {
+    "pad": "pool/universe/m/msitools/wixl_0.106+repack-2_amd64.deb",
+    "versie": "0.106+repack-2",
+    "sha256": "ae7717ecc300e869dd49809a9175aa7a95b1e5dc7b32ce6cc672762f521a529e",
+    "bytes": 130078
+  },
+  "msitools": {
+    "pad": "pool/universe/m/msitools/msitools_0.106+repack-2_amd64.deb",
+    "versie": "0.106+repack-2",
+    "sha256": "60a28581c5712789adaa9940fa12d73cc2a13e8557fe3b873e3eff8bf2357820",
+    "bytes": 50236
+  },
+  "libwine": {
+    "pad": "pool/universe/w/wine/libwine_10.0~repack-12ubuntu1_amd64.deb",
+    "versie": "10.0~repack-12ubuntu1",
+    "sha256": "5fa58f821aac76ecb538051c98e67adbdf05e570d8a0985e79803592b8c720de",
+    "bytes": 205891274
+  }
+}
