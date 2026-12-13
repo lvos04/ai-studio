@@ -618,6 +618,7 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
     [buildImage, setBuildImage] = useState(false),
     [manual, setManual] = useState(false),
     [designer, setDesigner] = useState('')
+  const emptyCommand = /^\/(doel|goal)$/.test(prompt.trim())
   const profiles = Object.values(w.state.local_programs || {})
   const members = Object.values(w.state.studio.nodes).filter(
     (n) => n.project === p.id && n.state === 'READY' && n.program,
@@ -689,6 +690,11 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
           }
         />
       </label>
+      {emptyCommand && (
+        <p className="fine" role="status">
+          Schrijf na /doel of /goal wat je wilt maken.
+        </p>
+      )}
       {reqs.map((r, i) => (
         <div className="requirement" key={i}>
           <code>E{i + 1}</code>
@@ -716,6 +722,7 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
         <Submit
           disabled={
             !prompt.trim() ||
+            emptyCommand ||
             (!!designer && !duo) ||
             pending ||
             w.state.studio.stopped ||

@@ -431,3 +431,31 @@ func TestGeenOnbevoegdeRegistratie(t *testing.T) {
 		t.Fatal("registratie van ingetrokken worker bleef bestaan")
 	}
 }
+
+func TestOpdrachtcommando(t *testing.T) {
+	l := startLab(t, false)
+	l.setup()
+	g := l.read().Goals[l.goal]
+	if g.Prompt != "Een takenlijst" || len(g.Requirements) != 1 || g.Requirements[0] != g.Prompt {
+		t.Fatal("De standaard eis moet de opdrachttekst gebruiken")
+	}
+	for _, rejected := range []string{"/goal", "   /doel  ", "/goal\n\t", "\n/doel\u00a0", "/goal " + strings.Repeat("x", 1800)} {
+		l.refuse(func(m *change) (Result, error) { return m.Goal(GoalRequest{Project: l.project, Prompt: rejected}) })
+	}
+	for raw, expected := range map[string]string{
+		"/goal \n  Een teller  ":       "Een teller",
+		"/doel\u00a0Een teller":        "Een teller",
+		"/doelgroep":                   "/doelgroep",
+		"/goal/pagina":                 "/goal/pagina",
+		"Lees /doel in de uitleg":      "Lees /doel in de uitleg",
+		"/doel /goal is een voorbeeld": "/goal is een voorbeeld",
+	} {
+		result := l.do(func(m *change) (Result, error) {
+			return m.Goal(GoalRequest{Project: l.project, Prompt: raw, Requirements: []string{"/doel blijft hier letterlijk"}})
+		})
+		got := l.read().Goals[result["id"].(string)]
+		if got.Prompt != expected || got.Requirements[0] != "/doel blijft hier letterlijk" || expected == "Een teller" && got.Recipe != "teller" {
+			t.Fatalf("Onverwachte tekst voor %q", raw)
+		}
+	}
+}

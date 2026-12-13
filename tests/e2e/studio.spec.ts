@@ -223,7 +223,14 @@ test('Lokaal webproject van eerste aanmelding tot proefpakket', async ({ page, c
       .getByRole('button', { name: /Mijn takenlijst/ })
       .first()
       .click()
-    await page.getByLabel('Opdracht', { exact: true }).fill('Houd bij wat je deze week wilt doen.')
+    const assignment = page.getByLabel('Opdracht', { exact: true })
+    for (const prefix of ['/doel', '/goal']) {
+      await assignment.fill(prefix + '  ')
+      await expect(button(page, 'Start opdracht')).toBeDisabled()
+      await expect(page.getByText('Schrijf na /doel of /goal wat je wilt maken.')).toBeVisible()
+    }
+    const task = 'Houd bij wat je deze week wilt doen.'
+    await assignment.fill((withVM ? '/doel\n' : '/goal ') + task)
     if (process.env.LDS_PLAN_PATH) {
       const input = page.locator('input[type=file]')
       await input.setInputFiles(process.env.LDS_PLAN_PATH)
@@ -244,6 +251,9 @@ test('Lokaal webproject van eerste aanmelding tot proefpakket', async ({ page, c
     await button(page, 'Eis toevoegen').click()
     await button(page, 'Start opdracht').click()
     await expect(button(page, 'Beoordelen')).toBeVisible({ timeout: 40000 })
+    await expect(page.getByRole('heading', { name: task, exact: true })).toBeVisible()
+    if (!withVM)
+      console.log('F114 PASS Lege opdrachten geblokkeerd en de tekst na /goal als projectopdracht gebruikt')
     await page.locator('details.job summary').nth(3).click()
     await shot(page, '05-werkruimte')
     await button(page, 'Bekijk preview').click()

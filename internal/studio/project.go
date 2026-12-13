@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"studio.local/lds/internal/artifact"
 	"studio.local/lds/internal/contract"
@@ -141,6 +142,20 @@ var plan = []phase{
 	{"review", "Regelcontrole", "audit", []int{3}},
 }
 
+// Een opdracht mag beginnen met één los commandowoord. Paden en tekst in het
+// midden van een zin blijven letterlijk bewaard. Er wordt geen shell gestart.
+func goalText(s string) string {
+	s = strings.TrimSpace(s)
+	word := s
+	if i := strings.IndexFunc(s, unicode.IsSpace); i >= 0 {
+		word = s[:i]
+	}
+	if word == "/doel" || word == "/goal" {
+		return strings.TrimSpace(s[len(word):])
+	}
+	return s
+}
+
 func (m *change) Goal(in GoalRequest) (Result, error) {
 	p := m.Projects[in.Project]
 	if p == nil {
@@ -157,6 +172,10 @@ func (m *change) Goal(in GoalRequest) (Result, error) {
 	}
 	if !artifact.SafeText(in.Prompt, 1800) || len(in.Requirements) > 12 {
 		return nil, invalid("Geef een afgebakend doel zonder gevoelige informatie")
+	}
+	in.Prompt = goalText(in.Prompt)
+	if in.Prompt == "" {
+		return nil, invalid("Schrijf na /doel of /goal wat je wilt maken")
 	}
 	if len(in.Requirements) == 0 {
 		in.Requirements = []string{in.Prompt}
