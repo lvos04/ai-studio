@@ -347,6 +347,42 @@ def kluis(action, store, inputdata):
     return p.stdout
 
 
+def extra_kluisproef(cid):
+    from pathlib import Path
+    import tempfile
+    with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as td:
+        plek = Path(td)
+        secret, backup = plek/"sleutel", plek/"kopie"
+        tool = ["python3","scripts/labkopie.py"]
+        def opdracht(act, expected, store=volume, owner=label, key=secret):
+            args=[*tool,act,"--sleutel",key,"--kopie",backup,"--volume",store,"--eigenaar",owner]
+            result=sp.run(args,capture_output=True,timeout=140,text=True)
+            assert result.returncode==expected,(act,expected,result.returncode,result.stderr[:96])
+            return result.stdout.strip()
+        opdracht("nieuw",0)
+        opdracht("nieuw",1)
+        assert not secret.stat().st_mode & 0o077
+        opdracht("bewaar",1)
+        assert not backup.exists()
+        stop(cid)
+        opdracht("bewaar",1,owner=label+"-ander")
+        assert not backup.exists()
+        text=opdracht("bewaar",0)
+        with backup.open("rb") as f:
+            assert text == "SHA-256 " + hashlib.file_digest(f,"sha256").hexdigest()
+        assert not backup.stat().st_mode & 0o077
+        opdracht("bewaar",1)
+        empty=extra_volume()
+        wrong=plek/"andere"
+        opdracht("nieuw",0,key=wrong)
+        opdracht("herstel",1,empty,key=wrong)
+        opdracht("herstel",0,empty)
+        opdracht("herstel",1,empty)
+        print("F111 PASS Lokale kluis weigert een actief of vreemd volume en bewaart de controleerbare kopie")
+        print("F112 PASS Herstel geweigerd met een andere sleutel en in bezet doel, juiste sleutel opent leeg volume")
+        return empty
+
+
 def restore_drill(cid, auth, project, job, csrf):
     assert json.loads(docker("network", "inspect", network))[0]["Internal"]
     nodes = {role: koppel(cid, role, csrf) for role in ("maker", "audit", "ci")}
@@ -457,12 +493,20 @@ def restore_drill(cid, auth, project, job, csrf):
         raise RuntimeError("Geen bevestigde melding")
     for wid in containers[1:]:
         docker("stop", "--timeout", "8", wid)
-    stop(cid)
+    extra = extra_kluisproef(cid)
     key = (secrets.token_urlsafe(32) + "\n").encode()
     encrypted = kluis("bewaar", volume, key)
     assert encrypted.startswith(b"LDS-COLD-v1\n") and auth["password"].encode() not in encrypted
     store = extra_volume()
     kluis("herstel", store, key + encrypted)
+    aanvullend = boot(tag, extra)
+    start(aanvullend)
+    assert "user" not in api(aanvullend,"session")
+    api(aanvullend,"login",{"login":auth["login"],"password":auth["password"]})
+    herlezen = api(aanvullend,"state")["studio"]
+    assert herlezen["stopped"] and herlezen["releases"][release["id"]]["digest"] == release["digest"]
+    stop(aanvullend)
+    print("F113 PASS Kopie uit het beheercommando start met geldige uitgave en ingetrokken sessie")
     restored = boot(tag, store)
     start(restored)
     assert "user" not in api(restored, "session")
