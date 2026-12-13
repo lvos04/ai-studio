@@ -3577,6 +3577,7 @@ if (process.env.LDS_TEST_TOEGANG === '1') {
         return {
           versie: analyse.testEngine.version,
           regels: analyse.passes.length,
+          dialoog: document.querySelector('dialog[open]') !== null,
           onbeslist: analyse.incomplete.map((v: any) => v.id),
           handmatig: analyse.incomplete.map((v: any) => ({
             id: v.id,
@@ -3590,6 +3591,19 @@ if (process.env.LDS_TEST_TOEGANG === '1') {
       })
       expect(result.versie).toBe('4.14.1')
       expect(result.regels).toBeGreaterThan(5)
+      if (
+        [
+          'Zoeken',
+          'Nieuw project',
+          'Nieuw project uit een sjabloon',
+          'Runner toevoegen',
+          'Veldindeling in het plan',
+          'Uitvoeringsplan',
+          'Opgeslagen plan',
+          'Vrijgavebesluit',
+        ].includes(naam)
+      )
+        expect(result.dialoog, naam).toBe(true)
       results.push({ naam, ...result })
       writeFileSync(join(output, 'toegang.json'), JSON.stringify(results, null, 2))
       if (result.uitval.length) console.log('Afwijking', naam, JSON.stringify(result.uitval).slice(0, 800))
@@ -3665,6 +3679,7 @@ if (process.env.LDS_TEST_TOEGANG === '1') {
     await nav(p, 'Projecten')
     await btn(p, 'Nieuw project').focus()
     await p.keyboard.press('Enter')
+    await expect(btn(box, 'Sjabloon')).toBeVisible()
     await scan('Nieuw project')
     await btn(box, 'Sjabloon').click()
     await scan('Nieuw project uit een sjabloon')
@@ -3677,6 +3692,7 @@ if (process.env.LDS_TEST_TOEGANG === '1') {
     await expect(btn(p, 'Nieuw project')).toBeFocused()
     await makeProject(p, name)
     await btn(p, 'Runner maken').click()
+    await expect(box.locator('[name=name]')).toBeVisible()
     await scan('Runner toevoegen')
     await p.keyboard.press('Escape')
     await makeRunner(p, 'Ochtend')
@@ -3699,8 +3715,29 @@ if (process.env.LDS_TEST_TOEGANG === '1') {
     await p.setViewportSize({ width: 1440, height: 960 })
     await p.getByLabel('Bouwrecept').selectOption('taken')
     await p.locator('.compose details > summary').click()
+    // Bij terugkeer van de telefoonbreedte kan het document nog halverwege
+    // staan. Ga via het toetsenbord naar de projectkop en controleer ook of
+    // de vaste navigatie de metadata daar niet bedekt.
+    await p.keyboard.press('Control+Home')
+    await expect(p.locator('.pageTitle .meta > span')).toHaveCount(3)
+    await expect
+      .poll(() =>
+        p.locator('.pageTitle .meta > span').evaluateAll((regels) =>
+          regels.every((regel) => {
+            const r = regel.getBoundingClientRect()
+            const balk = document.querySelector('.bar')!.getBoundingClientRect()
+            return (
+              r.top > balk.bottom &&
+              regel.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+            )
+          }),
+        ),
+      )
+      .toBe(true)
+    await expect(p.locator('.compose details[open] > summary')).toBeVisible()
     await scan('Grenzen')
     await btn(p, 'Bekijk voorstel').click()
+    await expect(btn(box, 'Start volgens plan')).toBeVisible()
     await scan('Uitvoeringsplan')
     await btn(box, 'Start volgens plan').click()
     await expect(p.locator('.pipeline')).toBeVisible()
@@ -3739,9 +3776,11 @@ if (process.env.LDS_TEST_TOEGANG === '1') {
     }
     await p.locator('.reqs summary').first().click()
     await btn(p, 'Uitvoeringsplan').click()
+    await expect(btn(box, 'Terug')).toBeVisible()
     await scan('Opgeslagen plan')
     await btn(box, 'Terug').click()
     await btn(p, 'Beoordelen').click({ timeout: 27000 })
+    await expect(box.locator('[name=reason]')).toBeVisible()
     await scan('Vrijgavebesluit')
     await box.locator('[name=reason]').fill('Lokale controle van de gebruikersinterface.')
     for (const c of await box.getByRole('checkbox').all()) await c.check()
@@ -3785,6 +3824,19 @@ if (process.env.LDS_TEST_TOEGANG === '1') {
       'Toegankelijkheidsregels automatisch controleren op de hoofdpagina’s, dialoogvensters en projectschermen',
       async () => {
         expect(results.filter((s) => s.uitval.length)).toEqual([])
+        // Alleen het apart gemeten kleurverloop en het frame dat ook van
+        // binnen is gescand mogen zonder automatisch oordeel blijven.
+        expect(
+          results.flatMap(({ naam, onbeslist }) =>
+            onbeslist
+              .filter(
+                (regel) =>
+                  !(naam === 'Overzicht' && regel === 'color-contrast') &&
+                  !(naam === 'Voorvertoning' && regel === 'frame-tested'),
+              )
+              .map((regel) => ({ naam, regel })),
+          ),
+        ).toEqual([])
         console.log(
           results.length +
             ' schermen of toestanden gemeten. Onbesliste regels staan apart in het meetbestand.',

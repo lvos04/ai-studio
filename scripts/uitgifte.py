@@ -152,6 +152,16 @@ def controleer_programmas(pakket, stappen, commit):
             "Veldindeling in het plan",
         }.issubset({s["naam"] for s in schermen})
         and all(not s["uitval"] and s["regels"] > 5 for s in schermen)
+        and {
+            "Zoeken",
+            "Nieuw project",
+            "Nieuw project uit een sjabloon",
+            "Runner toevoegen",
+            "Veldindeling in het plan",
+            "Uitvoeringsplan",
+            "Opgeslagen plan",
+            "Vrijgavebesluit",
+        }.issubset({s["naam"] for s in schermen if s["dialoog"]})
         and all(
             (s["naam"], r)
             in {("Overzicht", "color-contrast"), ("Voorvertoning", "frame-tested")}

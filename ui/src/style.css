@@ -27,6 +27,7 @@
   --blue: #2264ab;
   --r: 15px;
   --g: 22px;
+  --bar-height: 66px;
   --shadow: 0 2px 3px #15293104, 0 1px 2px #15293104;
   font:
     14px/1.5 Inter,
@@ -47,6 +48,10 @@ h3,
 p,
 pre {
   margin: 0;
+}
+/* Houd de toetsenbordfocus en sprongen naar ankers onder de vaste balk. */
+html:has(.bar) {
+  scroll-padding-top: calc(var(--bar-height) + 8px);
 }
 body:has(dialog[open]) {
   overflow: hidden;
@@ -736,7 +741,7 @@ details[open] > summary {
   min-width: 0;
 }
 .bar {
-  height: 66px;
+  height: var(--bar-height);
   background: #fff;
   border-bottom: 1px solid var(--line);
   gap: 15px;
@@ -1957,8 +1962,8 @@ dialog::backdrop {
   .scrim:hover {
     background: #0e202e77;
   }
-  .bar {
-    height: 58px;
+  :root {
+    --bar-height: 58px;
   }
   .metric {
     padding: 16px;
@@ -2040,12 +2045,12 @@ dialog::backdrop {
   :root {
     --g: 15px;
     --r: 13px;
+    --bar-height: 56px;
   }
   .content {
     padding: 22px 15px 54px;
   }
   .bar {
-    height: 56px;
     padding: 0 15px;
     gap: 9px;
   }
