@@ -18,11 +18,14 @@ if not __debug__ or os.getuid() == 0:
 
 
 def controleer():
+    toegang = threading.Event()
     einde = threading.Event()
     vast = {}
 
     def regels():
         for regel in proc.stdout:
+            if regel.strip() == "De lokale labproef start nu.":
+                toegang.set()
             if regel.startswith("Open https://localhost:"):
                 vast["url"] = regel.split()[1]
             if regel.startswith("SHA-256 "):
@@ -36,6 +39,7 @@ def controleer():
                 einde.set()
             if "Testlab gestopt en opgeruimd" in regel:
                 vast["opgeruimd"] = True
+        toegang.set()
         einde.set()
 
     with tempfile.TemporaryFile(dir=keten / "tmp") as errors:
@@ -49,6 +53,9 @@ def controleer():
         lezer = threading.Thread(target=regels)
         lezer.start()
         try:
+            # De buitenste vergrendeling staat ook open voor andere lokale proefstapels.
+            if not toegang.wait(1200):
+                raise RuntimeError("De gedeelde proefomgeving bleef bezet.")
             if not einde.wait(140) or "pad" not in vast:
                 raise RuntimeError("De interactieve start is niet bereikbaar.")
             url = vast["url"]

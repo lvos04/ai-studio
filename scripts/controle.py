@@ -60,7 +60,7 @@ add(
     timeout=1200,
 )
 add("aanroepen", demo + "python3 tests/integratie/aanroepen.py", "aanroepen")
-add("gebruik", "python3 tests/integratie/start.py")
+add("gebruik", "python3 tests/integratie/start.py", timeout=1500)
 add(
     "werkvm",
     'CGO_ENABLED=0 go build -p 2 -trimpath -buildvcs=false -ldflags="-s -w" '

@@ -195,6 +195,8 @@ def interactief():
 
 def main():
     os.umask(0o077)
+    if sys.argv[1:] == ["python3", "scripts/demolab.py"]:
+        print("De lokale labproef start nu.", flush=True)
     keten = Path(os.environ["KETEN"]).resolve()
     tmp = keten / "tmp"
     if not tmp.is_dir() or not (keten / "bin").is_dir():
