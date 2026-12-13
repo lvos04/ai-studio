@@ -24,7 +24,7 @@ var Catalog = []Provider{
 	{"openai", "OpenAI", "Gebruik een afzonderlijke vertrouwde runtime. Controleer ondersteuning voor niet-interactief gebruik en de kosten van het account."},
 	{"antigravity", "Antigravity", "Gebruik de ongewijzigde CLI. Controleer extra verbruik bij de aanbieder en deel het account nooit tussen gebruikers."},
 	{"opencode", "OpenCode", "Controleer de gekozen achterliggende dienst, licentie, kosten en netwerkgrenzen. Ook een lokale dienst vereist een eigen capaciteitsproef."},
-	{"cursor", "Cursor", "Controleer de officiële agent-CLI op de worker en ga het tegoed en extra verbruik na."},
+	{"cursor", "Cursor", "De actuele leverancier gebruikt de opdracht cursor-agent voor de gedeelde CLI. Controleer herkomst en versie. Een meting geeft geen accountrechten."},
 	{"kiro", "Kiro", "Controleer de officiële CLI, aanmeldmethode, sessieondersteuning en het plan van de aanbieder."},
 	{"copilot", "GitHub Copilot", "Gebruik een eigen runtime en controleer toegang tot repositories en limieten van het abonnement."},
 }

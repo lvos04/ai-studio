@@ -80,7 +80,7 @@ functies(
     "gitstoring", "LDS_TEST_GITSTORING=1", "Herstelbediening bij uitgevallen Git-dienst"
 )
 functies("webimage", "LDS_TEST_APP=1", "Webapp als container")
-functies("cli-browser", "LDS_TEST_CLI=1 LDS_TEST_KIRO=1", "Programmacontroles")
+functies("cli-browser", "LDS_TEST_CLI=1 LDS_TEST_KIRO=1 LDS_TEST_CURSOR=1", "Programmacontroles")
 functies("ontwerp", "LDS_TEST_OFFLINE=1", "Twee lokale programma")
 for engine in ("chromium", "firefox", "webkit"):
     functies(engine, "LDS_TEST_BROWSER=" + engine, "Browsercontrole op tablet")

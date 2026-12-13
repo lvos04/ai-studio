@@ -1509,6 +1509,7 @@ if (process.env.LDS_TEST_CLI === '1')
         await p.setViewportSize({ width: 390, height: 844 })
         const providers = ['antigravity', 'openai', 'anthropic', 'copilot', 'opencode']
         if (process.env.LDS_TEST_KIRO === '1') providers.push('kiro')
+        if (process.env.LDS_TEST_CURSOR === '1') providers.push('cursor')
         for (const id of providers) {
           const b = loadReport(id)
           const r = JSON.parse(b.toString())

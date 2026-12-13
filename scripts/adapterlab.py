@@ -26,11 +26,12 @@ def uitvoer(dienst, programma, controle, proef):
     naam = "lds-controle-" + secrets.token_hex(7)
     if dienst not in diensten or programma.open("rb").read(4) != b"\x7fELF":
         raise ValueError("Alleen een bekende dienst met een Linux-programma.")
+    naam_in_gast = "cursor-agent" if dienst == "cursor" else "programma"
     opdracht = 'set -eu\ntar xf -\nexport HOME=/werk TMPDIR=/werk\n'
     if dienst == "multica":
         opdracht += 'export LDS_TEST_MULTICA=1\n./proef -test.v -test.run "^TestMulticaCLI$" -test.timeout 35s'
     else:
-        opdracht += 'exec ./controle -dienst ' + dienst + ' -programma /werk/programma'
+        opdracht += 'exec ./controle -dienst ' + dienst + ' -programma /werk/' + naam_in_gast
     args = [
         "docker", "run", "--rm", "--name", naam, "-i", "--network", "none", "--read-only",
         "--pids-limit", "96", "--memory", "1024m", "--cpus", "1", "--user", "16323:16323",
@@ -41,7 +42,7 @@ def uitvoer(dienst, programma, controle, proef):
     with sp.Popen(args, stdin=sp.PIPE, stdout=sp.PIPE, stderr=sp.PIPE) as proces:
         try:
             with tarfile.open(fileobj=proces.stdin, mode="w|") as archief:
-                archief.add(programma, arcname="programma")
+                archief.add(programma, arcname=naam_in_gast)
                 archief.add(controle, arcname="controle")
                 if dienst == "multica":
                     archief.add(proef, arcname="proef")
