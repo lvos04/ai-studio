@@ -90,7 +90,7 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/healthz" && r.Method == "GET" {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
-		if e := a.DB.Ping(ctx); e != nil {
+		if a.DB == nil || a.DB.Ping(ctx) != nil {
 			writeJSON(w, 503, Result{"status": "DATABASE_UNAVAILABLE"})
 			return
 		}
@@ -114,7 +114,7 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !strings.HasPrefix(r.URL.Path, "/v1/") {
-		if a.web != nil && r.Method == "GET" && (r.URL.Path == "/" || r.URL.Path == "/favicon.svg" || strings.HasPrefix(r.URL.Path, "/assets/") && !strings.HasSuffix(r.URL.Path, "/")) {
+		if a.web != nil && r.Method == "GET" && (r.URL.Path == "/" || r.URL.Path == "/favicon.svg" || r.URL.Path == "/manifest.webmanifest" || strings.HasPrefix(r.URL.Path, "/assets/") && !strings.HasSuffix(r.URL.Path, "/")) {
 			a.web.ServeHTTP(w, r)
 			return
 		}
@@ -125,6 +125,10 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/v1/")
 	if !a.rate("global:"+peer, 2400) {
 		fail(w, &Fault{429, "Tijdelijk te veel aanvragen"})
+		return
+	}
+	if path == "integrations/status" && r.Method == "GET" {
+		a.keyStatus(w, r)
 		return
 	}
 	if strings.HasPrefix(path, "ci/") {
@@ -356,6 +360,13 @@ func (a *API) post(w http.ResponseWriter, r *http.Request, path, peer string, b 
 		if op.Key == "" {
 			return nil, 0, invalid("Herhaalsleutel vereist")
 		}
+	}
+	if path == "integrations/key" {
+		if !a.rate("key:"+u.ID, 12) {
+			return nil, 0, &Fault{429, "Wacht een minuut voor een nieuwe poging"}
+		}
+		out, err := a.manageKey(b)
+		return out, 200, err
 	}
 	if path == "integrations" || path == "local-ai" {
 		if !a.rate("integrations:"+u.ID, 12) {

@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"studio.local/lds/internal/artifact"
+	"studio.local/lds/internal/privatefile"
 )
 
 // De ontvanger deelt geen poort of routes met het beheerscherm en accepteert
@@ -30,12 +31,12 @@ func (s *Service) EnableHooks(port string) (func(), error) {
 		return nil, errors.New("ongeldig intern poortnummer")
 	}
 	path := filepath.Join(s.Data, "lokale-berichten")
-	if _, e = os.Lstat(path); os.IsNotExist(e) {
-		if e = atomicFile(path, []byte(artifact.Random())); e != nil {
-			return nil, e
-		}
+	raw, e := privatefile.Read(path, false)
+	if errors.Is(e, os.ErrNotExist) {
+		raw = []byte(artifact.Random())
+		e = privatefile.Write(path, raw, false)
 	}
-	secret, e := ReadFile(path)
+	secret := string(raw)
 	if e != nil || len(secret) != 43 {
 		return nil, errors.New("sleutel van de berichtendienst ontbreekt")
 	}

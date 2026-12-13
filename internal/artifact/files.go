@@ -46,7 +46,7 @@ func JSON(v any) []byte {
 }
 
 var part = regexp.MustCompile(`^[\pL\pN._][\pL\pN._+ @()-]{0,89}$`)
-var sensitive = regexp.MustCompile(`(?i)(-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:password|passwd|secret|access[_-]?key|api[_-]?key|token|authorization|wachtwoord)\s*['"]?\s*[:=]\s*['"]?[^\s'"]{6,}|(?:https?|ssh)://[^/\s]+:[^/\s]+@|(?:gh[pousr]_|github_pat_|sk-)[a-zA-Z0-9_-]{16,}|bearer\s+\S{8,})`)
+var sensitive = regexp.MustCompile(`(?i)(-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:password|passwd|secret|access[_-]?key|api[_-]?key|token|authorization|wachtwoord)\s*['"]?\s*[:=]\s*['"]?[^\s'"]{6,}|(?:https?|ssh)://[^/\s]+:[^/\s]+@|(?:svc_|enr_|lds_)[a-zA-Z0-9_-]{43}|(?:gh[pousr]_|github_pat_|sk-)[a-zA-Z0-9_-]{16,}|bearer\s+\S{8,})`)
 
 func Sensitive(s string) bool { return sensitive.MatchString(s) }
 func SafeText(s string, max int) bool {

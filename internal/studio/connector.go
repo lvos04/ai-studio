@@ -8,13 +8,13 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
 	"studio.local/lds/internal/artifact"
 	"studio.local/lds/internal/checkedjson"
 	"studio.local/lds/internal/contract"
+	"studio.local/lds/internal/privatefile"
 )
 
 func traceID() string {
@@ -108,6 +108,10 @@ func (a *API) connector(w http.ResponseWriter, r *http.Request) {
 		reject(401, "unauthorized", reason)
 		return
 	}
+	if !p.registered(r.Context(), h) {
+		reject(401, "unauthorized", "not_linked")
+		return
+	}
 	if r.Method != "GET" && r.Method != "HEAD" {
 		fresh, err := a.rememberJWT(claims, now)
 		if err != nil {
@@ -156,7 +160,7 @@ func (a *API) connector(w http.ResponseWriter, r *http.Request) {
 		}
 		// De enige mutatie verwijdert duurzaam het vertrouwen zelf. Ook gelijktijdige
 		// herhaling met dezelfde JWT kan de nieuwe registratie nooit raken.
-		if !a.updateLink(h, link{Schema: "1.3", State: "ontkoppeld"}) {
+		if a.blockHub(h, "ontkoppeld", true) != nil {
 			reject(409, "conflict", "koppelen_bezig")
 			return
 		}
@@ -172,16 +176,15 @@ func (s *Service) rememberJWT(c hubClaims, now time.Time) (bool, error) {
 	p := &s.platform
 	p.write.Lock()
 	defer p.write.Unlock()
-	path := filepath.Join(s.secrets(), "replay.json")
+	dir, err := privatefile.Open(s.secrets())
+	if err != nil {
+		return false, err
+	}
+	defer dir.Close()
 	used := map[string]int64{}
-	if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
-		if err != nil || !privatePath(path, false) {
-			return false, denied
-		}
-		raw, err := os.ReadFile(path)
-		if err != nil || checkedjson.Decode(raw, &used) != nil {
-			return false, denied
-		}
+	raw, err := dir.Read("replay.json")
+	if !errors.Is(err, os.ErrNotExist) && (err != nil || checkedjson.Decode(raw, &used) != nil) {
+		return false, denied
 	}
 	for key, end := range used {
 		if end <= now.Unix() {
@@ -195,5 +198,5 @@ func (s *Service) rememberJWT(c hubClaims, now time.Time) (bool, error) {
 		return false, denied
 	}
 	used[c.Jti] = c.Exp + 30
-	return true, atomicFile(path, artifact.JSON(used))
+	return true, dir.Write("replay.json", artifact.JSON(used), true)
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Cpu, Link2, MessagesSquare, RefreshCw, ShieldCheck, type LucideIcon } from 'lucide-react'
+import { Copy, KeyRound, Cpu, Link2, MessagesSquare, RefreshCw, ShieldCheck, type LucideIcon } from 'lucide-react'
 import { api, type Project } from './model'
 
 type Measurement = { status: string; at: string }
@@ -11,6 +11,10 @@ type Connections = {
   engine: Measurement
   manager: Measurement
   unreadable: boolean
+  key_active: boolean
+  first_allowed: boolean
+  fingerprint: string
+  storage_pending: boolean
 }
 
 function Reading({ sample }: { sample: Measurement }) {
@@ -24,8 +28,6 @@ function Reading({ sample }: { sample: Measurement }) {
 }
 
 const choices: [keyof Connections['settings'], string, LucideIcon, string][] = [
-  ['engine', 'Lokale teksthulp', MessagesSquare,
-    'Kies de lokale tekstserver van Zoeken en persoonlijke AI of een compatibele dienst. Studio zoekt het eerste beschikbare profiel. Alleen je losse vraag gaat mee.'],
   ['manager', 'Hardware en GPU', Cpu,
     'Optionele reserveringsadapter via HTTPS. Bereikbaar betekent dat de dienst antwoordt. Pas bij je vraag vraagt Studio rekenruimte aan. Zonder toewijzing wacht je met teksthulp.'],
   ['proxy', 'Leon Gateway', ShieldCheck,
@@ -47,12 +49,43 @@ export function PlatformSettings() {
     const timer = window.setInterval(() => { if (!busy) void read() }, 60000)
     return () => { controller.abort(); window.clearInterval(timer) }
   }, [busy])
+  const [fallback, setFallback] = useState('')
+  useEffect(() => {
+    if (!fallback) return
+    const id = window.setTimeout(() => setFallback(''), 30000)
+    return () => window.clearTimeout(id)
+  }, [fallback])
+  async function manage(action: 'copy' | 'rotate' | 'revoke') {
+    if (busy) return
+    if (action !== 'copy' && !window.confirm('De huidige API-key vervalt meteen. Doorgaan?')) return
+    setBusy(true)
+    setFallback('')
+    try {
+      const result = await api<{ api_key?: string }>('integrations/key', { action })
+      if (result.api_key) {
+        try {
+          await navigator.clipboard.writeText(result.api_key)
+          show('API-key gekopieerd. Plak deze in de andere app.')
+        } catch {
+          setFallback(result.api_key)
+          show('Automatisch kopiëren is geblokkeerd. Selecteer de sleutel in de kaart.')
+        }
+      } else {
+        show(action === 'rotate' ? 'API-key vernieuwd. Kopieer de nieuwe sleutel naar de gekoppelde app.' : 'API-key ingetrokken.')
+      }
+    } catch (e) {
+      show(e instanceof Error ? e.message : 'De sleutel kon niet worden bijgewerkt.')
+    } finally {
+      setBusy(false)
+    }
+  }
   async function change(action: string, form?: HTMLFormElement) {
     if (busy) return
     setBusy(true)
     show('')
     const fields = form ? Object.fromEntries(new FormData(form)) : {}
-    if (action === 'enroll') form?.reset()
+    const key = form?.querySelector<HTMLInputElement>('input[name="api_key"]')
+    if (key) key.value = ''
     try {
       const current = await api<Connections>('integrations', { action, ...fields })
       set(current)
@@ -69,11 +102,53 @@ export function PlatformSettings() {
         <h2>Koppelingen</h2>
         <button disabled={busy} onClick={() => change('check')}><RefreshCw size={16}/> Nu controleren</button>
       </div>
-      <p>Alle diensten zijn optioneel. Je webprojecten blijven lokaal werken. Maak een adres leeg en sla op om die dienst uit te schakelen.</p>
+      <p>Alle diensten zijn optioneel. Je webprojecten blijven lokaal werken. Gebruik voor koppelingen een lokale HTTPS-URL zonder pad.</p>
       <p role="status">{busy ? 'Bezig met controleren…' : message}</p>
+      {data?.storage_pending && <p role="alert">Hub geblokkeerd. Studio probeert de blokkade opnieuw op te slaan.</p>}
       {data?.unreadable && <p role="alert">Controleer de rechten en integratiebestanden. Koppelingen staan uit.</p>}
       {data && !data.unreadable && (
         <div className="peilGrid">
+          <article className="keyCard">
+            <h3><KeyRound size={20}/> Eigen API-key</h3>
+            <p>Geef een andere app alleen leesrecht op de status van Studio. Plak de sleutel uitsluitend in een vertrouwde app.</p>
+            <p className="reading" data-ok={data.key_active}>{data.key_active ? 'Actief' : 'Nog geen actieve sleutel'}</p>
+            <button disabled={busy} onClick={() => manage('copy')}><Copy size={16}/> API-key kopiëren</button>
+            {data.key_active && <div className="pair">
+              <button className="secondary" disabled={busy} onClick={() => manage('rotate')}>Vernieuwen</button>
+              <button className="secondary" disabled={busy} onClick={() => manage('revoke')}>Intrekken</button>
+            </div>}
+            {fallback && <label>Handmatig kopiëren · verdwijnt na 30 seconden
+              <input readOnly value={fallback} onFocus={e => e.currentTarget.select()} onBlur={() => setFallback('')}/>
+            </label>}
+          </article>
+          {(['enroll', 'engine'] as const).map(action => {
+            const hub = action === 'enroll'
+            const title = hub ? 'Centrale Hub' : 'Local AI Engine'
+            const url = hub ? data.hub : data.settings.engine
+            return (
+              <form key={action + url} aria-label={title} onSubmit={e => { e.preventDefault(); change(action, e.currentTarget) }}>
+                <h3>{hub ? <Link2 size={20}/> : <MessagesSquare size={20}/>} {title}</h3>
+                <p>{hub ? 'Deel status en aantallen. Gebruik de eenmalige API-key uit de Hub voor Studio.' :
+                  'Stel een losse tekstvraag vanuit een webproject. Alleen je vraag gaat naar de lokale dienst.'}</p>
+                {hub ? <p>{data.link || 'Zelfstandig'} {url}</p> :
+                  url ? <Reading sample={data.engine}/> : <p>Uitgeschakeld</p>}
+                {hub && !data.first_allowed ? <>
+                  {data.link === 'gekoppeld' && <><Reading sample={data.heartbeat}/><p>Vingerafdruk {data.fingerprint}</p></>}
+                  <p>Ontkoppelen of opnieuw koppelen gaat via de Hub of de TrueNAS-beheerder.</p>
+                </> : <>
+                  <label>URL
+                    <input name="address" type="url" required autoComplete="off" defaultValue={url}
+                      placeholder={hub ? 'https://hub.invalid' : 'https://tekst.invalid'}/>
+                  </label>
+                  <label>API-key
+                    <input name="api_key" type="password" required maxLength={512} autoComplete="off" spellCheck={false}/>
+                  </label>
+                  <button disabled={busy}>Verbinding testen en koppelen</button>
+                  {!hub && url && <button className="secondary" type="button" disabled={busy} onClick={() => change('engine')}>Teksthulp ontkoppelen</button>}
+                </>}
+              </form>
+            )
+          })}
           {choices.map(([key, title, Icon, description]) => (
             <form key={key} onSubmit={e => { e.preventDefault(); change(key, e.currentTarget) }}>
               <h3><Icon size={20}/> {title}</h3>
@@ -87,21 +162,6 @@ export function PlatformSettings() {
               <button disabled={busy}>{title} opslaan</button>
             </form>
           ))}
-          <form onSubmit={e => { e.preventDefault(); change('enroll', e.currentTarget) }}>
-            <h3><Link2 size={20}/> Centrale Hub</h3>
-            <p>Deel alleen de status en aantallen. Controleer de vingerafdruk in de Hub voordat je koppelt.</p>
-            <p>{data.link || 'Zelfstandig'} {data.hub}</p>
-            {data.link === 'gekoppeld' ? <>
-              <Reading sample={data.heartbeat}/>
-              <button type="button" disabled={busy} onClick={()=>change('unlink')}>Lokaal ontkoppelen</button>
-              <p>Trek de registratie ook in de Hub in.</p>
-            </> : <>
-              <label>Hub-adres via HTTPS<input required name="address" type="url" autoComplete="off"/></label>
-              <label>Vingerafdruk van de sleutelset<input required name="fingerprint" maxLength={19} autoComplete="off"/></label>
-              <label>Koppelcode of inschrijftoken<input required name="code" type="password" autoComplete="off" maxLength={47}/></label>
-              <button disabled={busy}>Hub koppelen</button>
-            </>}
-          </form>
         </div>
       )}
     </section>

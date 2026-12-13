@@ -3,6 +3,7 @@ package studio
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 
 	"studio.local/lds/internal/artifact"
@@ -15,9 +16,9 @@ type LocalQuestion struct {
 	Text    string `json:"text"`
 }
 
-func (p *integrations) detect(ctx context.Context, base string) (string, error) {
+func (p *integrations) detect(ctx context.Context, base, key string) (string, error) {
 	var catalog struct{ Data []struct{ ID string } }
-	code, err := p.call(ctx, "GET", base+"/v1/models", "", nil, &catalog)
+	code, err := p.call(ctx, "GET", base+"/v1/models", key, nil, &catalog)
 	if err != nil || code != 200 || len(catalog.Data) == 0 || !artifact.SafeText(catalog.Data[0].ID, 256) {
 		return "", denied
 	}
@@ -64,7 +65,7 @@ func (a *API) question(r *http.Request, u session, b []byte) (Result, error) {
 	defer cancel()
 	p := &a.platform
 	p.mu.Lock()
-	cfg := p.cfg
+	cfg, key := p.cfg, p.engineKey
 	if cfg.Engine == "" || p.active != nil {
 		p.mu.Unlock()
 		return nil, conflict("Controleer de lokale teksthulp of wacht op de lopende vraag.")
@@ -87,7 +88,7 @@ func (a *API) question(r *http.Request, u session, b []byte) (Result, error) {
 	if !allowed() {
 		return nil, denied
 	}
-	id, err := p.detect(ctx, cfg.Engine)
+	id, err := p.detect(ctx, cfg.Engine, key)
 	if err != nil {
 		return nil, conflict("Geen lokale teksthulp beschikbaar. De webrecepten blijven bruikbaar.")
 	}
@@ -111,12 +112,12 @@ func (a *API) question(r *http.Request, u session, b []byte) (Result, error) {
 			Message struct{ Role, Content string }
 		}
 	}
-	code, err := p.call(ctx, "POST", cfg.Engine+"/v1/chat/completions", "", body, &result)
+	code, err := p.call(ctx, "POST", cfg.Engine+"/v1/chat/completions", key, body, &result)
 	if err != nil || code != 200 || len(result.Choices) != 1 {
 		return nil, conflict("Geen volledig antwoord van de lokale teksthulp.")
 	}
 	choice := result.Choices[0]
-	if choice.Finish != "stop" || choice.Message.Role != "assistant" || !artifact.SafeText(choice.Message.Content, 8192) || !allowed() {
+	if choice.Finish != "stop" || choice.Message.Role != "assistant" || !artifact.SafeText(choice.Message.Content, 8192) || (key != "" && strings.Contains(choice.Message.Content, key)) || !allowed() {
 		return nil, conflict("Antwoord geweigerd. Controleer de projectversie, toegang en capaciteit.")
 	}
 	return Result{"reply": choice.Message.Content}, nil

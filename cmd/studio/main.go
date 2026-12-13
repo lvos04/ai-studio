@@ -27,6 +27,7 @@ import (
 	"studio.local/lds/internal/contract"
 	"studio.local/lds/internal/examples"
 	"studio.local/lds/internal/forge"
+	"studio.local/lds/internal/privatefile"
 	"studio.local/lds/internal/studio"
 	"studio.local/lds/internal/workerkit"
 	"studio.local/lds/ui"
@@ -39,8 +40,7 @@ func env(key, def string) string {
 	return def
 }
 func localCert(name, cert, key string) error {
-	if _, e := os.Stat(cert); e == nil {
-		_, e = tls.LoadX509KeyPair(cert, key)
+	if _, e := privatefile.Read(cert, true); !errors.Is(e, os.ErrNotExist) {
 		return e
 	}
 	private, e := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -61,10 +61,10 @@ func localCert(name, cert, key string) error {
 	if e != nil {
 		return e
 	}
-	if e = os.WriteFile(key, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: raw}), 0600); e != nil {
+	if e = privatefile.Write(key, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: raw}), false); e != nil {
 		return e
 	}
-	return os.WriteFile(cert, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0644)
+	return privatefile.Write(cert, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), false)
 }
 func run() error {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -142,7 +142,15 @@ func run() error {
 		}
 		slog.Info("Installatiecertificaat in gebruik. Controleer de vingerafdruk via een onafhankelijk kanaal.")
 	}
-	pair, e := tls.LoadX509KeyPair(cert, key)
+	public, e := privatefile.Read(cert, true)
+	if e != nil {
+		return errors.New("TLS-certificaat onleesbaar")
+	}
+	secret, e := privatefile.Read(key, false)
+	if e != nil {
+		return errors.New("TLS-sleutel onleesbaar")
+	}
+	pair, e := tls.X509KeyPair(public, secret)
 	if e != nil {
 		return errors.New("TLS-sleutelpaar onleesbaar")
 	}
@@ -194,9 +202,16 @@ func fscheck() (bool, error) {
 	return true, nil
 }
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "opslag" {
+		if storage(os.Args[2:]) != nil {
+			fmt.Fprintln(os.Stderr, "Privébestand ontbreekt of is onveilig")
+			os.Exit(78)
+		}
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "vingerafdruk" {
 		data := env("LDS_DATA", "/data/studio")
-		raw, err := os.ReadFile(env("LDS_TLS_CERT", filepath.Join(data, "tls.crt")))
+		raw, err := privatefile.Read(env("LDS_TLS_CERT", filepath.Join(data, "tls.crt")), true)
 		block, _ := pem.Decode(raw)
 		if err != nil || block == nil || block.Type != "CERTIFICATE" {
 			fmt.Fprintln(os.Stderr, "Openbaar installatiecertificaat ontbreekt")

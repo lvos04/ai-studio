@@ -62,16 +62,17 @@ func TestProxyEnLokaleBestemming(t *testing.T) {
 	if !a.forwarded(req) || req.RemoteAddr != net.JoinHostPort(netip.IPv6Loopback().String(), "0") {
 		t.Fatal("proxyadres niet verwerkt")
 	}
+	var redirects atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		redirects.Add(1)
 		if r.URL.Path != "/v1/models" {
 			t.Error("doorverwijzing gevolgd")
 		}
 		http.Redirect(w, r, "/verboden", http.StatusFound)
 	}))
 	defer server.Close()
-	p := integrations{client: localClient()}
-	_, port, _ := net.SplitHostPort(server.Listener.Addr().String())
-	if _, err := p.detect(t.Context(), "http://localhost:"+port); err == nil {
+	p := integrations{client: networkClient(true)}
+	if _, err := p.detect(t.Context(), server.URL, ""); err == nil || redirects.Load() != 1 {
 		t.Fatal("omleiding geaccepteerd")
 	}
 }
@@ -147,6 +148,7 @@ func TestPlatformLab(t *testing.T) {
 	k := testKey("beleid", raw64.EncodeToString(policy))
 	pin := fingerprint(keys, k)
 	sid, token, grant := traceID(), "svc_"+artifact.Random(), "enr_"+artifact.Random()
+	engineKey := artifact.Random()
 	var revoked, refuse, offline atomic.Bool
 	var sent, released atomic.Int32
 	mock := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -163,6 +165,12 @@ func TestPlatformLab(t *testing.T) {
 				t.Error("onjuiste dienstidentiteit")
 			}
 			if revoked.Load() {
+				w.WriteHeader(401)
+				return
+			}
+		} else if r.URL.Path == "/v1/models" || r.URL.Path == "/v1/chat/completions" {
+			if r.Header.Get("Authorization") != "Bearer "+engineKey {
+				t.Error("onjuiste tekstsleutel")
 				w.WriteHeader(401)
 				return
 			}
@@ -212,15 +220,23 @@ func TestPlatformLab(t *testing.T) {
 	}))
 	defer mock.Close()
 	s.platform.client = mock.Client()
+	s.platform.allowLoopback = true
 	enroll := IntegrationRequest{Action: "enroll", Address: mock.URL, Code: grant, Fingerprint: strings.Repeat("X", 19)}
 	b.request("integrations", enroll, 409)
-	enroll.Fingerprint = pin
+	enroll = IntegrationRequest{Action: "enroll", Address: mock.URL, APIKey: grant + "#" + pin}
 	out := b.request("integrations", enroll, 200)
 	if out["heartbeat"].(Result)["status"] != "bevestigd" || strings.Contains(string(artifact.JSON(out)), token) || strings.Contains(string(artifact.JSON(out)), grant) {
 		t.Fatal("onveilige of onbevestigde koppeling")
 	}
 	for _, action := range []string{"engine", "manager"} {
-		b.request("integrations", IntegrationRequest{Action: action, Address: mock.URL}, 200)
+		request := IntegrationRequest{Action: action, Address: mock.URL}
+		if action == "engine" {
+			request.APIKey = engineKey
+		}
+		result := b.request("integrations", request, 200)
+		if strings.Contains(string(artifact.JSON(result)), engineKey) {
+			t.Fatal("tekstsleutel in status")
+		}
 	}
 	wrong := q
 	wrong.Commit = artifact.ID()
@@ -253,12 +269,12 @@ func TestPlatformLab(t *testing.T) {
 		t.Fatal("intrekking niet verwerkt")
 	}
 	revoked.Store(false)
-	b.request("integrations", enroll, 200)
+	b.request("integrations", enroll, 409)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	restart := &Service{Data: s.Data, Now: s.Now, DB: s.DB}
+	restart := &Service{Lab: true, Data: s.Data, Now: s.Now, DB: s.DB}
 	restart.StartIntegrations(ctx)
-	if restart.platform.hub.ID != sid || restart.platform.cfg.Engine != mock.URL {
+	if restart.platform.hub.State != "ingetrokken" || restart.platform.hub.Token != "" || restart.platform.hub.First.IsZero() || restart.platform.engineKey != engineKey || restart.platform.cfg.Engine != mock.URL {
 		t.Fatal("koppeling na herstart ontbreekt")
 	}
 }
@@ -331,5 +347,60 @@ func TestHubOpslag(t *testing.T) {
 	s = start()
 	if !s.platform.unreadable || s.platform.hub.Token != "" {
 		t.Fatal("onvolledige status geaccepteerd")
+	}
+}
+
+func TestTekstfilterLab(t *testing.T) {
+	l := startLab(t, false)
+	s := l.s
+	if s.Bootstrap(l.ctx) != nil || os.Mkdir(s.secrets(), 0700) != nil {
+		t.Fatal("testopslag")
+	}
+	code, _ := ReadFile(filepath.Join(s.Data, "startcode"))
+	web := httptest.NewTLSServer(s.Handler(nil, ""))
+	defer web.Close()
+	jar, _ := cookiejar.New(nil)
+	b := browser{t: t, base: web.URL, client: &http.Client{Transport: web.Client().Transport, Jar: jar}}
+	b.request("bootstrap", Login{Login: "beheer", Password: artifact.Random(), Code: code}, 200)
+	b.request("integrations/key", KeyRequest{Action: "copy"}, 403)
+	b.session()
+	b.request("integrations/key", KeyRequest{Action: "copy"}, 200)
+	project := b.request("projects/import", ImportRequest{Name: "Kleurproef", Target: "web", Confirm: true}, 202)["id"].(string)
+	q := LocalQuestion{Project: project, Commit: l.read().Projects[project].SHA, Text: "Welke kleur?"}
+	var answer atomic.Value
+	var calls atomic.Int32
+	engineKey := artifact.Random()
+	mock := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer "+engineKey {
+			w.WriteHeader(401)
+			return
+		}
+		calls.Add(1)
+		if r.URL.Path == "/v1/models" {
+			writeJSON(w, 200, Result{"data": []Result{{"id": "auto"}}})
+			return
+		}
+		writeJSON(w, 200, Result{"choices": []Result{{"finish_reason": "stop", "message": Result{"role": "assistant", "content": answer.Load()}}}})
+	}))
+	defer mock.Close()
+	s.platform.client = mock.Client()
+	s.platform.allowLoopback = true
+	in := IntegrationRequest{Action: "engine", Address: mock.URL, APIKey: engineKey}
+	b.request("integrations", in, 200)
+	in.APIKey = artifact.Random()
+	b.request("integrations", in, 409)
+	for _, prefix := range []string{"svc_", "enr_"} {
+		bad := q
+		bad.Text = prefix + artifact.Random()
+		count := calls.Load()
+		b.request("local-ai", bad, 400)
+		if calls.Load() != count {
+			t.Fatal("gevoelige vraag doorgestuurd")
+		}
+		answer.Store(bad.Text)
+		b.request("local-ai", q, 409)
+		if calls.Load() != count+2 {
+			t.Fatal("antwoordfilter niet bereikt")
+		}
 	}
 }

@@ -22,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/crypto/argon2"
 	"studio.local/lds/internal/artifact"
+	"studio.local/lds/internal/privatefile"
 )
 
 const cookieName = "__Host-lds"
@@ -115,21 +116,7 @@ func (s *Service) Bootstrap(ctx context.Context) error {
 	return tx.Commit(ctx)
 }
 func atomicFile(path string, body []byte) error {
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".nieuw-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(tmp.Name())
-	if _, err = tmp.Write(body); err == nil {
-		err = tmp.Sync()
-	}
-	if e := tmp.Close(); e != nil {
-		return e
-	}
-	if err != nil {
-		return err
-	}
-	return os.Rename(tmp.Name(), path)
+	return privatefile.Write(path, body, true)
 }
 
 type Login struct {

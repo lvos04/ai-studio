@@ -3,22 +3,21 @@ package studio
 import (
 	"context"
 	"crypto/ed25519"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base32"
 	"encoding/base64"
-	"errors"
+	"log/slog"
 	"net/http"
-	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
-	"syscall"
 	"time"
 
+	"golang.org/x/sys/unix"
 	"studio.local/lds/internal/artifact"
 	"studio.local/lds/internal/contract"
+	"studio.local/lds/internal/privatefile"
 )
 
 type hubKey struct {
@@ -93,18 +92,30 @@ func (h link) valid() bool {
 	if h.State != "gekoppeld" {
 		return (h.State == "nooit_gekoppeld" || h.State == "ontkoppeld" || h.State == "ingetrokken") && h.Token == ""
 	}
-	return localBase(h.URL, true) && uuid.MatchString(h.ID) && serviceToken.MatchString(h.Token) && h.Sequence >= 0 && h.Fingerprint != "" && fingerprint(h.Keys, h.Policy) == h.Fingerprint
+	return validBase(h.URL, true, true) && uuid.MatchString(h.ID) && serviceToken.MatchString(h.Token) && h.Sequence >= 0 && h.Fingerprint != "" && fingerprint(h.Keys, h.Policy) == h.Fingerprint
 }
-func privatePath(path string, dir bool) bool {
-	info, err := os.Lstat(path)
-	if err != nil || info.Sys().(*syscall.Stat_t).Uid != uint32(os.Geteuid()) || (os.Geteuid() == 568 && info.Sys().(*syscall.Stat_t).Gid != 568) {
-		return false
-	}
-	if dir {
-		return info.IsDir() && info.Mode().Perm() == 0700
-	}
-	return info.Mode().IsRegular() && info.Mode().Perm() == 0600
+func (h link) firstAllowed() bool {
+	return h.First.IsZero() && (h.State == "" || h.State == "nooit_gekoppeld") && h.Previous == nil
 }
+
+func (s *Service) persistLink(h link) error {
+	d, err := privatefile.Open(s.secrets())
+	if err != nil {
+		return err
+	}
+	defer d.Close()
+	lock, err := d.Lock("hub-link.lock")
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	body, err := s.seal("hub-link.json", h)
+	if err != nil {
+		return err
+	}
+	return d.Write("hub-link.json", body, true)
+}
+
 func (s *Service) saveLink(h link, expected string) error {
 	p := &s.platform
 	p.write.Lock()
@@ -121,56 +132,112 @@ func (s *Service) saveLink(h link, expected string) error {
 	if h.State == "gekoppeld" && h.First.IsZero() {
 		h.First = h.Linked
 	}
-	if current.Token != "" && current.Token != h.Token {
-		h.Previous = current.pins()
-	} else if h.Previous == nil {
-		h.Previous = current.Previous
-	}
-	dir := s.secrets()
-	lock, err := os.OpenFile(filepath.Join(dir, "hub-link.lock"), os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, 0600)
-	if err != nil {
+	if err := s.persistLink(h); err != nil {
 		return err
 	}
-	defer lock.Close()
-	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		return err
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.hub.Token != expected {
+		return denied
 	}
-	if err = atomicFile(filepath.Join(dir, "hub-link.json"), artifact.JSON(h)); err != nil {
-		return err
-	}
-	s.platform.mu.Lock()
-	s.platform.hub = h
-	s.platform.heartbeat = observation{}
-	s.platform.mu.Unlock()
-	f, err := os.Open(dir)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	return f.Sync()
+	p.hub = h
+	p.heartbeat = observation{}
+	return nil
 }
+
+// Bewaar de blokkade ook buiten het vergrendelde bestand. Bij een volle of
+// alleen-lezen schijf vereist elke herstart alsnog een nieuwe Hub-bevestiging.
+func (s *Service) flushBlock() error {
+	p := &s.platform
+	p.write.Lock()
+	defer p.write.Unlock()
+	p.mu.Lock()
+	h, retry := p.hub, p.retryBlock
+	p.mu.Unlock()
+	if !retry {
+		return nil
+	}
+	marker := filepath.Join(s.secrets(), "hub-block.json")
+	markerErr := privatefile.Write(marker, artifact.JSON(h), true)
+	if err := s.persistLink(h); err != nil {
+		return err
+	}
+	if markerErr != nil {
+		return markerErr
+	}
+	d, err := privatefile.Open(s.secrets())
+	if err != nil {
+		return err
+	}
+	defer d.Close()
+	if err = unix.Unlinkat(int(d.Fd()), "hub-block.json", 0); err != nil {
+		return err
+	}
+	if err = d.Sync(); err != nil {
+		return err
+	}
+	p.mu.Lock()
+	p.retryBlock = false
+	p.mu.Unlock()
+	return nil
+}
+
+func (s *Service) blockHub(old link, state string, wait bool) error {
+	p := &s.platform
+	p.mu.Lock()
+	if old.Token == "" || p.hub.Token != old.Token || p.hub.ID != old.ID {
+		p.mu.Unlock()
+		return denied
+	}
+	h := link{State: state, Schema: "1.3", First: old.First, Previous: old.pins()}
+	if state == "ingetrokken" {
+		h.Failure = &linkError{Code: "ingetrokken_door_hub", At: s.Now()}
+	}
+	p.hub = h
+	p.retryBlock = true
+	p.heartbeat = observation{}
+	run := p.reporting
+	if run != nil {
+		run.cancel()
+	}
+	p.mu.Unlock()
+	if wait && run != nil {
+		<-run.done
+	}
+	return s.flushBlock()
+}
+
 func (s *Service) unlink(state string) error {
 	s.platform.mu.Lock()
-	token := s.platform.hub.Token
+	h := s.platform.hub
 	s.platform.mu.Unlock()
-	return s.saveLink(link{State: state, Schema: "1.3"}, token)
+	return s.blockHub(h, state, true)
 }
+
 func (s *Service) identity() (string, error) {
-	path := filepath.Join(s.secrets(), "service.key")
-	seed, err := os.ReadFile(path)
-	if errors.Is(err, os.ErrNotExist) {
-		seed = make([]byte, ed25519.SeedSize)
-		rand.Read(seed)
-		err = atomicFile(path, seed)
-	}
-	if err != nil || !privatePath(path, false) || len(seed) != ed25519.SeedSize {
+	seed, err := privatefile.Random(filepath.Join(s.secrets(), "service.key"), ed25519.SeedSize)
+	if err != nil {
 		return "", denied
 	}
 	return raw64.EncodeToString(ed25519.NewKeyFromSeed(seed).Public().(ed25519.PublicKey)), nil
 }
 
 func (a *API) enroll(r *http.Request, in IntegrationRequest) error {
-	if !localBase(in.Address, true) || len(in.Fingerprint) != 19 || len(in.Code) > 47 {
+	p := &a.platform
+	p.mu.Lock()
+	allowed := p.hub.firstAllowed()
+	p.mu.Unlock()
+	if !allowed {
+		return conflict("Opnieuw koppelen kan alleen via de Hub of de TrueNAS-beheerder.")
+	}
+	if in.APIKey != "" {
+		if in.Code != "" || in.Fingerprint != "" {
+			return invalid("Gebruik één Hub-sleutel.")
+		}
+		in.Code, in.Fingerprint, _ = strings.Cut(in.APIKey, "#")
+	}
+	token := regexp.MustCompile(`^enr_[a-zA-Z0-9_-]{43}$`).MatchString(in.Code)
+	if !validBase(in.Address, true, p.allowLoopback) || (len(in.Fingerprint) != 19 && !(token && in.APIKey != "" && in.Fingerprint == "")) || len(in.Code) > 47 {
 		return invalid("Controleer het HTTPS-adres, de koppelcode en de vingerafdruk.")
 	}
 	x, err := a.identity()
@@ -184,7 +251,7 @@ func (a *API) enroll(r *http.Request, in IntegrationRequest) error {
 	kind := "token"
 	request := Result{"app_id": appID, "version": contract.Version, "base_url": portal, "public_key_jwk": Result{"kty": "OKP", "crv": "Ed25519", "x": x}}
 	switch {
-	case regexp.MustCompile(`^enr_[a-zA-Z0-9_-]{43}$`).MatchString(in.Code):
+	case token:
 		request["enrollment_token"] = in.Code
 	case regexp.MustCompile(`^[a-zA-Z0-9 -]{12,32}$`).MatchString(in.Code):
 		kind = "koppelcode"
@@ -196,7 +263,6 @@ func (a *API) enroll(r *http.Request, in IntegrationRequest) error {
 	default:
 		return invalid("Ongeldige koppelcode")
 	}
-	p := &a.platform
 	if !p.poll.TryLock() {
 		return conflict("Wacht tot de controle van de koppelingen klaar is.")
 	}
@@ -204,6 +270,9 @@ func (a *API) enroll(r *http.Request, in IntegrationRequest) error {
 	p.mu.Lock()
 	old := p.hub
 	p.mu.Unlock()
+	if !old.firstAllowed() {
+		return denied
+	}
 	if old.State == "" {
 		old.State = "nooit_gekoppeld"
 		old.Schema = "1.3"
@@ -248,9 +317,15 @@ func (a *API) enroll(r *http.Request, in IntegrationRequest) error {
 		return denied
 	}
 	h := link{Via: kind, Schema: res.Schema, State: "gekoppeld", URL: in.Address, ID: res.ID, Token: res.Token, Keys: res.JWKS.Keys, Policy: res.Policy, Fingerprint: res.Fingerprint, Sequence: *res.Sequence, Linked: a.Now()}
-	if !h.valid() || h.Fingerprint != strings.ToUpper(in.Fingerprint) {
+	if !h.valid() || (in.Fingerprint != "" && h.Fingerprint != strings.ToUpper(in.Fingerprint)) {
 		failure = "hub_vingerafdruk_onjuist"
 		return conflict("De sleutelcontrole is mislukt. Controleer de vingerafdruk via de Hub.")
+	}
+	if in.APIKey != "" {
+		if _, ok := a.confirm(ctx, h); !ok {
+			return conflict("De Hub heeft de dienst niet bevestigd. Controleer de API-key.")
+		}
+		h.Confirmed = a.Now()
 	}
 	if _, err = a.auth(r); err != nil {
 		return err
@@ -270,8 +345,35 @@ func (s *Service) confirm(ctx context.Context, h link) (int, bool) {
 	return code, err == nil && code == 200 && me.Status == "active" && me.ID == h.ID && me.App == appID && me.Fingerprint == h.Fingerprint
 }
 
+type hubRun struct {
+	cancel context.CancelFunc
+	done   chan struct{}
+}
+
+func (p *integrations) registered(ctx context.Context, h link) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return ctx.Err() == nil && h.Token != "" && p.hub.Token == h.Token && p.hub.ID == h.ID && p.hub.State == "gekoppeld"
+}
+
 func (s *Service) report(ctx context.Context, h link) {
 	p := &s.platform
+	p.mu.Lock()
+	if ctx.Err() != nil || p.reporting != nil || p.hub.Token != h.Token || p.hub.ID != h.ID || h.Token == "" {
+		p.mu.Unlock()
+		return
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	run := &hubRun{cancel, make(chan struct{})}
+	p.reporting = run
+	p.mu.Unlock()
+	defer func() {
+		cancel()
+		p.mu.Lock()
+		p.reporting = nil
+		close(run.done)
+		p.mu.Unlock()
+	}()
 	status := "onbereikbaar"
 	defer func() {
 		p.mu.Lock()
@@ -281,6 +383,9 @@ func (s *Service) report(ctx context.Context, h link) {
 		}
 	}()
 	if h.Confirmed.IsZero() {
+		if !p.registered(ctx, h) {
+			return
+		}
 		code, ok := s.confirm(ctx, h)
 		if !ok {
 			if code == 401 {
@@ -289,7 +394,7 @@ func (s *Service) report(ctx context.Context, h link) {
 			return
 		}
 		h.Confirmed = s.Now()
-		if !s.updateLink(h, h) {
+		if s.saveLink(h, h.Token) != nil {
 			return
 		}
 	}
@@ -335,6 +440,9 @@ func (s *Service) report(ctx context.Context, h link) {
 	}
 	body["status"] = health
 	var answer struct{ Status string }
+	if !p.registered(ctx, h) {
+		return
+	}
 	code, err := p.call(ctx, "POST", h.URL+"/api/v1/monitoring/heartbeat", h.Token, body, &answer)
 	if code == 401 {
 		s.checkRevocation(ctx, h)
@@ -345,10 +453,13 @@ func (s *Service) report(ctx context.Context, h link) {
 	}
 }
 func (s *Service) checkRevocation(ctx context.Context, h link) {
-	if code, _ := s.confirm(ctx, h); code == 401 {
-		s.updateLink(h, link{Schema: "1.3", State: "ingetrokken", Failure: &linkError{Code: "ingetrokken_door_hub", At: s.Now()}})
+	if !s.platform.registered(ctx, h) {
+		return
 	}
-}
-func (s *Service) updateLink(old, next link) bool {
-	return old.Token != "" && s.saveLink(next, old.Token) == nil
+	if code, _ := s.confirm(ctx, h); code == 401 {
+		// De lopende rapportage mag niet op zichzelf wachten.
+		if err := s.blockHub(h, "ingetrokken", false); err != nil {
+			slog.Warn("Hub lokaal geblokkeerd, opslag wordt opnieuw geprobeerd")
+		}
+	}
 }

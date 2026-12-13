@@ -24,7 +24,7 @@ done
 cp "$KETEN/bin/forgejo" "$ctx/forgejo"
 python3 scripts/haal-gereedschap.py postgres-bron
 cp "$KETEN/downloads/postgresql-18.7.tar.bz2" "$ctx/"
-cp packaging/truenas/{Dockerfile,Worker.Dockerfile,Proef.Dockerfile,beperk.sh,controle.sh,starten.sh} "$ctx/"
+cp packaging/truenas/{Dockerfile,Worker.Dockerfile,Proef.Dockerfile,icon.svg,beperk.sh,controle.sh,starten.sh} "$ctx/"
 if [[ ${1:-} == wizard ]]; then
   docker build --target wizard --build-arg REVISION="$sha" -t "$LDS_IMAGE" "$ctx"
   docker image inspect "$LDS_IMAGE" --format '{{.Id}} {{.Config.User}}'

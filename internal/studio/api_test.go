@@ -111,6 +111,7 @@ func TestWebrechten(t *testing.T) {
 	reader.request("events?project="+other, nil, 403)
 	reader.request("projects/import", Result{}, 403)
 	reader.request("emergency", Result{}, 403)
+	reader.request("integrations/key", KeyRequest{Action: "copy"}, 403)
 	reader.request("integrations", nil, 403)
 	reader.request("integrations", Result{"action": "unlink"}, 403)
 	reader.request("local-ai", Result{}, 403)

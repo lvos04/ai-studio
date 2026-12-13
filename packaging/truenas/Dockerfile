@@ -47,6 +47,8 @@ RUN --network=none --mount=type=bind,from=databank,source=/bouw,target=/bouw \
     test -x /bin/setpriv; test -x /sbin/tini
 ENV PATH="/usr/local/bin:/usr/lib/postgresql/18/bin:/usr/sbin:/usr/bin:/sbin:/bin" PGHOST=/var/run/postgresql
 COPY --chmod=0755 lds-studio lds-kluis forgejo /usr/local/bin/
+COPY --chmod=0644 icon.svg /usr/share/ai-studio/icon.svg
+LABEL nl.peil.icon="/usr/share/ai-studio/icon.svg"
 COPY --chmod=0755 beperk.sh starten.sh controle.sh /usr/local/lib/lds/
 ENV LDS_DATA=/data/studio LDS_LISTEN=:8443 GOMAXPROCS=2
 EXPOSE 8443

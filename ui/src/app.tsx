@@ -431,6 +431,7 @@ function Shell({ user, refreshSession }: { user: User; refreshSession: () => Pro
           <button className="icon desktop" aria-label="Zijbalk wisselen" onClick={() => setSmall(!small)}>
             <PanelLeft size={18} />
           </button>
+          <img src="/favicon.svg" width="28" height="28" alt="" />
           <div className="crumb">
             <span>Studio</span>
             <ChevronRight size={14} />

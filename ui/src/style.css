@@ -3683,7 +3683,7 @@ dialog:has(.proposal) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
 }
 .peilSettings .pair { flex-wrap: wrap; gap: 10px }
-.peilSettings form {
+.peilSettings form, .peilSettings .keyCard {
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -3718,3 +3718,18 @@ dialog:has(.proposal) {
 .peilSettings button { background: var(--action); color: var(--on-action); border: none }
 .peilSettings button:hover { filter: brightness(1.1) }
 .peilSettings :focus-visible { outline: 3px solid var(--action); outline-offset: 3px }
+.peilSettings .keyCard {
+  border-radius: 12px;
+  border: 1px solid var(--action);
+  background: color-mix(in srgb, var(--action) 6%, var(--surface));
+  padding: 18px;
+  align-self: start;
+}
+.peilSettings .secondary {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--stroke);
+  flex: 1;
+}
+.peilSettings form > button:first-of-type { margin-top: auto }
+.peilSettings .keyCard input { font-family: monospace }

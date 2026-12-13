@@ -46,17 +46,12 @@ if [[ $EUID == 568 && $(id -g) == 568 ]]; then
     [[ $(stat -c '%u:%g:%a' "$root/$dir") == 568:568:700 ]] || exit 78
   done
   # Ook op de lokale socket is een apart beheerderswachtwoord vereist.
-  [[ ! -L $root/pgpass ]] || exit 78
-  if [[ ! -s $root/pgpass && ! -s $root/db/PG_VERSION ]]; then
-    { printf '*:*:*:postgres:'; od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; echo; } > "$root/pgpass"
+  bestaat=$(lds-studio opslag bestaat "$root/pgpass")
+  if [[ $bestaat == nee && ! -s $root/db/PG_VERSION ]]; then
+    { printf '*:*:*:postgres:'; od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; echo; } | lds-studio opslag maak "$root/pgpass"
   fi
-  [[ -f $root/pgpass && -s $root/pgpass && ! -L $root/pgpass && $(stat -c '%u:%g:%a' "$root/pgpass") == 568:568:600 ]] || exit 78
-  for bestand in .instelling .geconfigureerd studio/db.url studio/forge.token smid/app.ini; do
-    [[ ! -L $root/$bestand ]] || exit 78
-    if [[ -e $root/$bestand ]]; then
-      [[ -f $root/$bestand && $(stat -c '%u:%g:%a' "$root/$bestand") == 568:568:600 ]] || exit 78
-    fi
-  done
+  bestaat=$(lds-studio opslag bestaat "$root/pgpass")
+  [[ $bestaat == ja ]] || exit 78
   auth=(--username=postgres --auth-local=scram-sha-256 --pwfile=/dev/stdin)
 else
   root=/data
@@ -85,8 +80,16 @@ fi
 room=$(df -Pk "$root" | awk 'NR==2 {print $4}')
 ((room > 524288)) || { echo "Minder dan 512 MiB ruimte vrij" >&2;exit 78; }
 export PGDATA="$root/db"
-db() { "${postgres_as[@]}" env -i PATH="$PATH" HOME="$PGDATA" PGHOST="$socket" PGPASSFILE="$root/pgpass" TMPDIR="$PGDATA" "$@"; }
-gitdienst() { "${smid_as[@]}" env -i PATH="$PATH" HOME="$root/smid" TMPDIR="$root/smid/tmp" GOMAXPROCS=2 forgejo -w "$root/smid" -c "$root/smid/app.ini" "$@"; }
+db() {
+  local start=()
+  if (( wizard )); then start=(lds-studio opslag database "$root/pgpass"); fi
+  "${postgres_as[@]}" env -i PATH="$PATH" HOME="$PGDATA" PGHOST="$socket" TMPDIR="$PGDATA" "${start[@]}" "$@"
+}
+gitdienst() {
+  local start=(lds-studio opslag git "$root/smid/app.ini")
+  if [[ $1 == generate ]]; then start=(forgejo -w "$root/smid" -c /dev/null); fi
+  "${smid_as[@]}" env -i PATH="$PATH" HOME="$root/smid" TMPDIR="$root/smid/tmp" GOMAXPROCS=2 "${start[@]}" "$@"
+}
 stop_diensten() {
  trap - EXIT INT TERM
  set +e
@@ -97,15 +100,20 @@ stop_diensten() {
 trap stop_diensten EXIT
 trap 'exit 0' INT TERM
 if [[ ! -s $PGDATA/PG_VERSION ]]; then
- if (( wizard )); then cut -d: -f5 "$root/pgpass"; fi | db initdb -D "$PGDATA" --locale=C --encoding=UTF8 --auth-host=scram-sha-256 "${auth[@]}" >/dev/null
+ if (( wizard )); then lds-studio opslag lees "$root/pgpass" | cut -d: -f5; fi | db initdb -D "$PGDATA" --locale=C --encoding=UTF8 --auth-host=scram-sha-256 "${auth[@]}" >/dev/null
 fi
 [[ $(cat "$PGDATA/PG_VERSION") == 18 ]] || { echo "Onbekende databaseversie. Herstel een compatibele kopie." >&2;exit 78; }
 "${postgres_as[@]}" env -i PATH="$PATH" HOME="$root"/db PGHOST="$socket" TMPDIR="$root"/db postgres -D "$PGDATA" -h localhost -k "$socket" -c log_statement=none -c log_min_error_statement=panic -c max_connections=50 -c shared_buffers=64MB &
 db_pid=$!
 for _ in {1..60};do if db pg_isready -q -U postgres;then break;fi;sleep 1;done
 db pg_isready -q -U postgres
-if [[ ! -s "$root"/.geconfigureerd ]];then
- if [[ ! -s "$root"/.instelling ]];then
+klaar=$(lds-studio opslag bestaat "$root/.geconfigureerd")
+instelling=$(lds-studio opslag bestaat "$root/.instelling")
+database=$("${studio_as[@]}" lds-studio opslag bestaat "$root/studio/db.url")
+config=$("${smid_as[@]}" lds-studio opslag bestaat "$root/smid/app.ini")
+token=$("${studio_as[@]}" lds-studio opslag bestaat "$root/studio/forge.token")
+if [[ $klaar == nee ]];then
+ if [[ $instelling == nee ]];then
   # Alleen bestemd voor de eerste start. Na initialisatie wordt dit bestand verwijderd.
   (
     umask 077
@@ -113,10 +121,10 @@ if [[ ! -s "$root"/.geconfigureerd ]];then
       od -An -N32 -tx1 /dev/urandom | tr -d ' \n'
       echo
     done
-  ) > "$root"/.instelling
+  ) | lds-studio opslag maak "$root/.instelling"
  fi
- pw_studio=$(sed -n 1p "$root"/.instelling)
- pw_smid=$(sed -n 2p "$root"/.instelling)
+ pw_studio=$(lds-studio opslag lees "$root/.instelling" | sed -n 1p)
+ pw_smid=$(lds-studio opslag lees "$root/.instelling" | sed -n 2p)
  for role in studio smid;do
   value="pw_$role"
   [[ ${!value} =~ ^[0-9a-f]{64}$ ]] || exit 78
@@ -127,9 +135,11 @@ SELECT 'CREATE DATABASE $role OWNER $role' WHERE NOT EXISTS(SELECT 1 FROM pg_dat
 REVOKE ALL ON DATABASE $role FROM PUBLIC;
 SQL
  done
- printf 'postgres://studio:%s@localhost:5432/studio?sslmode=disable\n' "$pw_studio" | "${studio_as[@]}" tee "$root"/studio/db.url >/dev/null
- if [[ ! -s "$root"/smid/app.ini ]];then
-  "${smid_as[@]}" tee "$root"/smid/app.ini >/dev/null <<INI
+ if [[ $database == nee ]]; then
+  printf 'postgres://studio:%s@localhost:5432/studio?sslmode=disable\n' "$pw_studio" | "${studio_as[@]}" lds-studio opslag maak "$root/studio/db.url"
+ fi
+ if [[ $config == nee ]];then
+  "${smid_as[@]}" lds-studio opslag maak "$root/smid/app.ini" <<INI
 APP_NAME = Studio
 RUN_USER = $git_user
 RUN_MODE = prod
@@ -173,13 +183,13 @@ INI
  if ! gitdienst admin user list | awk '$2=="werkplaats"{gevonden=1} END{exit !gevonden}';then
   gitdienst admin user create --username werkplaats --email werkplaats@lds.invalid --random-password --must-change-password=false >/dev/null
  fi
- if [[ ! -s "$root"/studio/forge.token ]];then
-  gitdienst admin user generate-access-token --username werkplaats --token-name "studio-$(date +%s)" --scopes write:repository,write:user,write:issue --raw |tail -n1 |"${studio_as[@]}" tee "$root"/studio/forge.token >/dev/null
+ if [[ $token == nee ]];then
+  gitdienst admin user generate-access-token --username werkplaats --token-name "studio-$(date +%s)" --scopes write:repository,write:user,write:issue --raw |tail -n1 |"${studio_as[@]}" lds-studio opslag maak "$root/studio/forge.token"
  fi
- printf '%s\n' '1' > "$root"/.geconfigureerd
- rm -f "$root"/.instelling
+ printf '%s\n' '1' | lds-studio opslag maak "$root/.geconfigureerd"
+ lds-studio opslag verwijder "$root/.instelling"
 fi
-"${smid_as[@]}" env -i PATH="$PATH" HOME="$root"/smid TMPDIR="$root"/smid/tmp GOMAXPROCS=2 forgejo -w "$root"/smid -c "$root"/smid/app.ini web &
+"${smid_as[@]}" env -i PATH="$PATH" HOME="$root"/smid TMPDIR="$root"/smid/tmp GOMAXPROCS=2 lds-studio opslag git "$root/smid/app.ini" web &
 git_pid=$!
 for _ in {1..60};do if curl -q --noproxy '*' -fs --max-time 2 http://localhost:3000/api/healthz >/dev/null;then break;fi;sleep 1;done
 curl -q --noproxy '*' -fs --max-time 2 http://localhost:3000/api/healthz >/dev/null || { echo "Forgejo niet beschikbaar" >&2; exit 1; }

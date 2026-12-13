@@ -45,6 +45,8 @@ func security(r route) []M {
 	switch r.access {
 	case "open", "pair":
 		return []M{}
+	case "key":
+		return []M{{"apiKey": []string{}}, {"apiBearer": []string{}}}
 	case "hub":
 		return []M{{"hub": []string{}}}
 	case "worker", "ci":
@@ -91,11 +93,53 @@ func response(c catalog, r route) M {
 	if download {
 		ok["headers"] = M{"X-Content-SHA256": M{"schema": M{"type": "string", "pattern": "^[a-f0-9]{64}$"}}, "Content-Disposition": M{"schema": text()}}
 	}
-	return M{code: ok, "default": M{"description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout", "content": M{"application/json": M{"schema": ref("Fout")}}}}
+	result := M{code: ok, "default": failure("Weigering, ongeldige invoer, conflict, limiet of dienstfout", ref("Fout"))}
+	switch r.path {
+	case "healthz":
+		result["503"] = failure("Database niet bereikbaar", object(M{"status": choice("DATABASE_UNAVAILABLE")}, "status"))
+	case "readyz", "lifecycle/v1/status":
+		result["503"] = failure("Kerndienst niet beschikbaar", lifecycleSchema(r.path, "unavailable"))
+	case "integrations/status":
+		result["401"] = failure("Ongeldige API-key", ref("Fout"))
+	}
+	if r.access == "hub" {
+		result["401"] = failure("Hub-machtiging geweigerd", ref("HubWeigering"))
+		result["503"] = failure("Controle op herhaling niet beschikbaar", ref("HubFout"))
+		for _, status := range []string{"400", "409", "413", "422", "501"} {
+			result[status] = failure("Connectorfout", ref("HubFout"))
+		}
+	}
+	return result
+}
+func failure(description string, schema M) M {
+	return M{"description": description, "content": M{"application/json": M{"schema": schema}}}
+}
+func lifecycleSchema(path, status string) M {
+	fields := M{"status": choice(status), "version": text(), "last_error": object(M{"code": choice("koppelstatus_onleesbaar")}, "code")}
+	required := "status version"
+	if path == "lifecycle/v1/status" {
+		fields["app_id"] = choice("ai-studio")
+		fields["contract_version"] = choice("1.5")
+		fields["observed_at"] = M{"type": "string", "format": "date-time"}
+		fields["reason_code"] = text()
+		fields["portal"] = choice("/")
+		fields["capabilities"] = array(text())
+		required += " app_id contract_version observed_at reason_code portal capabilities"
+	}
+	return object(fields, required)
+}
+func hubError(unauthorized bool) M {
+	fields := M{"code": text(), "message": text(), "trace_id": M{"type": "string", "format": "uuid"}, "details": object(M{"reason": text()}, "reason")}
+	required := "code message trace_id"
+	if unauthorized {
+		fields["code"] = choice("unauthorized")
+		required += " details"
+	}
+	return object(fields, required)
 }
 func documents() map[string]any {
 	paths := map[string]M{}
-	c := catalog{"Fout": object(M{"error": text()}, "error")}
+	c := catalog{"HubFout": hubError(false), "HubWeigering": hubError(true), "Fout": object(M{"error": text()}, "error")}
 	for _, r := range routes {
 		path := "/v1/" + r.path
 		if r.path == "healthz" || r.path == "readyz" || strings.HasPrefix(r.path, "connector/") || strings.HasPrefix(r.path, "lifecycle/") {
@@ -122,11 +166,13 @@ func documents() map[string]any {
 		paths[path][method] = op
 	}
 	auth := M{
-		"sessie": M{"type": "apiKey", "in": "cookie", "name": "__Host-lds"},
-		"csrf":   M{"type": "apiKey", "in": "header", "name": "X-LDS-CSRF"},
-		"hub":    M{"type": "http", "scheme": "bearer", "bearerFormat": "JWT", "description": "Alleen de gekoppelde Hub met een ondertekende dienstmachtiging."},
-		"worker": M{"type": "http", "scheme": "bearer", "description": "Alleen de gekoppelde worker."},
-		"taak":   M{"type": "http", "scheme": "bearer", "description": "Tijdelijk recht van de actieve toewijzing."},
+		"apiKey":    M{"type": "apiKey", "in": "header", "name": "X-API-Key"},
+		"apiBearer": M{"type": "http", "scheme": "bearer"},
+		"sessie":    M{"type": "apiKey", "in": "cookie", "name": "__Host-lds"},
+		"csrf":      M{"type": "apiKey", "in": "header", "name": "X-LDS-CSRF"},
+		"hub":       M{"type": "http", "scheme": "bearer", "bearerFormat": "JWT", "description": "Alleen de gekoppelde Hub met een ondertekende dienstmachtiging."},
+		"worker":    M{"type": "http", "scheme": "bearer", "description": "Alleen de gekoppelde worker."},
+		"taak":      M{"type": "http", "scheme": "bearer", "description": "Tijdelijk recht van de actieve toewijzing."},
 	}
 	openapi := M{"openapi": "3.1.1", "info": M{"title": "Leon Development Studio", "version": contract.Version, "description": "Experimentele beheer-API. Gebruik uitsluitend TLS. De eigenschap x-lds-access beschrijft de vereiste rol. De interne registratieverbinding en de lus voor Git-meldingen zijn afzonderlijke protocollen."}, "paths": paths, "components": M{"schemas": c, "securitySchemes": auth}}
 	return map[string]any{"openapi.json": openapi, "project.schema.json": projectSchema(), "event.schema.json": eventSchema(), "tools.json": M{"protocolVersion": broker.Protocol, "tools": broker.Catalog()}}

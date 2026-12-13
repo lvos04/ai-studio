@@ -4,11 +4,17 @@ Kies als eigenaar **Integraties → Koppelingen**. Laat alle velden leeg voor ee
 
 De instellingen vereisen de lokale eigenaarssessie en CSRF-controle. Gebruik uitsluitend bekende lokale diensten. Studio controleert de bestemming opnieuw bij het verbinden, weigert publieke bestemmingen en doorverwijzingen en gebruikt geen omgevingsproxy. Gebruik DNS-namen, een basisadres zonder pad en voor HTTPS een vertrouwde certificaatketen. Plak geen toegangsgegevens in een adres. Beperk uitgaand verkeer ook op netwerkniveau. Een lokale dienst kan zelf externe verbindingen maken.
 
+## Eigen API-key
+
+Kies **API-key kopiëren**. Bij het eerste gebruik maakt Studio een willekeurige sleutel aan. De ontvangende app kan met die sleutel alleen de status opvragen via `GET /v1/integrations/status`. Gebruik één header, `X-API-Key` of `Authorization` met het schema `Bearer`. Een geldige sleutel geeft HTTP 200. Een ontbrekende, vervangen of ingetrokken sleutel geeft HTTP 401. Deze sleutel verleent geen toegang tot projecten of beheer.
+
+Met **Vernieuwen** vervang je na bevestiging de sleutel direct. Kopieer hem daarna opnieuw naar de andere app. Met **Intrekken** vervalt de toegang. Alleen de eigenaar kan deze acties uitvoeren. De gewone status bevat geen sleutels. Als de browser kopiëren blokkeert, verschijnt de sleutel maximaal 30 seconden in een selecteerbaar veld. Wis je klembord na gebruik.
+
 ## Centrale Hub
 
-1. Maak voor `ai-studio` in de Hub een korte koppelcode of inschrijftoken aan. Noteer de vingerafdruk van de sleutelset via je vertrouwde Hub-sessie.
-2. Voer het lokale HTTPS-basisadres, de vingerafdruk en de code in. Kies **Hub koppelen**. Controleer of de statusrapportage is bevestigd. Bij uitval blijft de koppeling bewaard en volgt een nieuwe meting. Bij een afwijkende vingerafdruk stopt het inschrijven. Controleer de dienst en maak zo nodig een nieuwe code aan.
-3. Trek bij vervanging de registratie in de Hub in. Je kunt ook **Lokaal ontkoppelen** kiezen en de registratie daarna in de Hub intrekken. Koppel opnieuw met een verse code. Verouderde of vervangen sleutels krijgen geen stilzwijgend vertrouwen.
+1. Maak voor `ai-studio` een eenmalige API-key in de Centrale Hub aan. Gebruik de inschrijfsleutel met het voorvoegsel `enr_`. Gebruik geen beheerderssleutel.
+2. Vul **URL** en **API-key** in en kies **Verbinding testen en koppelen**. Studio controleert de TLS-keten, berekent de sleutelsetvingerafdruk en controleert de registratie bij de Hub. Vergelijk ook de getoonde vingerafdruk met die in je vertrouwde Hub-sessie. Je kunt de verwachte vingerafdruk vooraf achter de sleutel plakken, gescheiden door `#`. Bij een korte koppelcode is dit verplicht. Een afwijking blokkeert de koppeling.
+3. Het formulier verschijnt uitsluitend vóór de eerste koppeling. Na intrekking of ontkoppeling blijft de eerste koppeldatum bewaard. Gebruik voor verder beheer de Hub of de TrueNAS-beheerder. Studio ondersteunt geen lokale vervanging van het Hub-vertrouwen.
 
 ### Contractgrens
 
@@ -22,7 +28,11 @@ De instellingen vereisen de lokale eigenaarssessie en CSRF-controle. Gebruik uit
 | Hub → Studio | Alleen `POST /connector/v1/hub-link/unlink` kan de koppeling beëindigen. Een UUID als herhaalsleutel is vereist. Studio bewaart gebruikte JWT-identificaties van mutaties tot na verval. Na ontkoppeling verliezen ook eerdere leesrechten hun werking. Overige connectorfuncties antwoorden na authenticatie met 501 |
 | Eigenaar → Studio | `GET` en `POST /v1/integrations` voor bediening en controle. `POST /v1/local-ai` voor een tijdelijke tekstvraag. Geen projecttoegang voor de Hub |
 
-Het wizardprofiel bewaart de registratie en het lokale sleutelmateriaal in `/appdata/secrets`, buiten de database. Bij onleesbare instellingen blijven de verbindingen uit. Een 401 telt pas na een tweede 401 op `services/self` als intrekking. Volledige interoperabiliteit, centrale sleutelrotatie, de centrale installatiecatalogus, automatische inschrijving via omgevingsvariabelen en een duurzame gebeurtenissenwachtrij zijn niet aangetoond. De huidige koppeling rapporteert actuele metingen. Gemiste meetintervallen worden niet achteraf ingevuld.
+Studio versleutelt de registratie en de API-keys met AES-GCM. In het wizardprofiel staan de kluis en de afzonderlijke installatiesleutel in `/appdata/secrets`. Behoud de volledige dataset tijdens updates. Wie de hele dataset kan lezen, kan ook de kluis ontsleutelen. De koude export sluit deze map uit. Controleer oude toegangsrechten bij herstel. Bij onleesbare instellingen blijven de verbindingen uit.
+
+Een 401 telt pas na een tweede 401 op `services/self` als intrekking. Studio blokkeert dan direct het vertrouwen en probeert een mislukte opslag opnieuw. Na iedere herstart vereist Studio een nieuwe bevestiging van de Hub voordat het dienstmachtigingen accepteert. Bij ontkoppeling annuleert Studio de lopende rapportage en wacht het op de beëindiging ervan.
+
+Volledige interoperabiliteit, centrale sleutelrotatie, de centrale installatiecatalogus, automatische inschrijving via omgevingsvariabelen en een duurzame gebeurtenissenwachtrij zijn niet aangetoond. De huidige koppeling rapporteert actuele metingen. Gemiste meetintervallen worden niet achteraf ingevuld.
 
 ## Leon Gateway
 
@@ -34,7 +44,7 @@ Gebruik [het lokale registratievoorbeeld](../packaging/gateway/ai-studio.json). 
 
 ## Lokale teksthulp en rekenruimte
 
-Stel als eerste keuze het basisadres van de lokale OpenAI-compatibele tekstserver in. De onderzochte zoekdienst is zelf een afnemer van dit protocol. Kies dus de **tekstserver achter de zoekdienst** als de zoekdienst deze routes niet aanbiedt. De detectie leest `GET /v1/models` en kiest de eerste vermelding. Er is geen netwerkzoektocht. HTTP is alleen bedoeld voor een geïsoleerd lokaal testnet. Kies zo mogelijk HTTPS. Alleen een lokale dienst zonder verplichte sleutel wordt ondersteund.
+Vul bij **Local AI Engine** de lokale HTTPS-URL en de API-key van de tekstdienst in. Kies **Verbinding testen en koppelen**. Studio stuurt de sleutel als Bearer-token mee naar `GET /v1/models` en kiest de eerste vermelding. Als de controle mislukt, blijft de vorige instelling behouden. De sleutel gaat alleen naar de geconfigureerde tekstdienst, ook bij `POST /v1/chat/completions`. Kies **Teksthulp ontkoppelen** om het adres en de opgeslagen sleutel te verwijderen. Loopback is alleen beschikbaar in het expliciete lokale testlab.
 
 Bij een nieuw webproject verschijnt onder **Gesprek → Lokale teksthulp** een tijdelijke vraag. Studio controleert de projectversie, de actuele sessie, de noodstop en de capaciteit. Alleen de gekozen vraag van maximaal 500 bytes gaat naar `POST /v1/chat/completions`. Eén beurt tegelijk, maximaal 512 uitvoertokens en 25 seconden voor de aanvraag. Een onvolledig antwoord, een te lange tekst of een gewijzigde projectversie wordt geweigerd. Het antwoord is tekst, voert niets uit en wordt niet in de gespreksgeschiedenis bewaard. Stoppen annuleert de aanvraag. Er is geen betaalde uitwijkroute.
 

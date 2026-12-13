@@ -32,6 +32,10 @@ func TestBevoegdhedenEnHerhaling(t *testing.T) {
 			if len(schemes) > 0 {
 				t.Error(r.path)
 			}
+		case "key":
+			if schemes[0]["apiKey"] == nil || schemes[1]["apiBearer"] == nil {
+				t.Error(r.path)
+			}
 		case "hub":
 			if schemes[0]["hub"] == nil {
 				t.Error(r.path)

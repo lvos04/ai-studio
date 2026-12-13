@@ -11,7 +11,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -19,6 +18,7 @@ import (
 
 	"studio.local/lds/internal/artifact"
 	"studio.local/lds/internal/gitstore"
+	"studio.local/lds/internal/privatefile"
 )
 
 type Client struct {
@@ -54,7 +54,7 @@ func New(base, user, file string) (*Client, error) {
 	if e != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.Path != "" || !safeName.MatchString(user) || (u.Scheme != "https" && !(u.Scheme == "http" && u.Hostname() == "localhost")) {
 		return nil, errors.New("ongeldig Forgejo-adres of serviceaccount")
 	}
-	token, e := os.ReadFile(file)
+	token, e := privatefile.Read(file, false)
 	if e != nil || len(bytes.TrimSpace(token)) < 16 {
 		return nil, errors.New("Forgejo-sleutel niet beschikbaar")
 	}

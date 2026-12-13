@@ -27,7 +27,7 @@ De [velden voor SCALE 25.10](https://www.truenas.com/docs/scale/25.10/scaleuiref
 | Repository en Tag | Eigen beheerrepository en `<tag>@sha256:<registerdigest>`. Pull Policy **Only pull if not present** |
 | Hostname, Entrypoint, Command | Leeg |
 | Timezone en Restart Policy | `Europe/Amsterdam` en **Unless Stopped** |
-| Environment Variables | `LDS_ORIGIN` met bijvoorbeeld `https://studio.invalid:8443`. Geen pad of afsluitende slash. De activeringswaarde volgt later |
+| Environment Variables | `LDS_ORIGIN` met bijvoorbeeld `https://studio.invalid:8443`. Geen pad of afsluitende slash. De activeringswaarde voor de eerste eigenaar volgt later. Laat alle velden voor koppelingen weg |
 | Disable Builtin Healthcheck, TTY en STDIN | Alle drie uit |
 | Security Context → Custom User | Aan, **User ID 568** en **Group ID 568**. Controleer beide na opslaan |
 | Devices, GPU, Privileged en Capabilities | Geen toewijzingen of extra rechten, privileged uit |
@@ -58,7 +58,7 @@ Kies **Install**. Open **Installed → ai-studio → Edit** en controleer identi
 
 De ingebouwde controle loopt elke 30 seconden met een startperiode van 75 seconden. Geef bij herhaalde fouten geen extra rechten. Controleer eerst opslag, vrije ruimte, databaseversie en certificaat. Uitval van een optionele dienst verandert de lokale startcontrole niet.
 
-Onder **Integraties → Koppelingen** kan de eigenaar de Hub koppelen, de Gateway instellen en lokale teksthulp met optioneel hardwarebeheer kiezen. Zie [berichten, bediening en beperkingen](docs/INTEGRATIES.md). Alle koppelingen mogen leeg blijven. Bij **Runners → Worker koppelen** krijg je de afzonderlijke pakketten voor maker, bouw en audit. De uitvoering vereist nog een eigen geïsoleerde [workeromgeving](RUNNERS.md). De wizard start die omgeving niet.
+Onder **Integraties → Koppelingen** kan de eigenaar de eigen API-key kopiëren, vernieuwen of intrekken. Vul bij **Centrale Hub** of **Local AI Engine** de HTTPS-URL en de API-key van die dienst in. Kies **Verbinding testen en koppelen**. Er zijn geen koppelvariabelen, handmatige sleutelbestanden of herstarts nodig. De Gateway en het hardwarebeheer blijven optioneel. Zie [berichten, bediening en beperkingen](docs/INTEGRATIES.md). Alle koppelingen mogen leeg blijven. Bij **Runners → Worker koppelen** krijg je de afzonderlijke pakketten voor maker, bouw en audit. De uitvoering vereist nog een eigen geïsoleerde [workeromgeving](RUNNERS.md). De wizard start die omgeving niet.
 
 ## 5. Bijwerken en terugkeren
 

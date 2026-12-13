@@ -32,6 +32,8 @@ var routes = []route{
 	{"connector/v1/health", "Lees de gezondheid van kerndiensten", "hub", nil, ""},
 	{"connector/v1/hub-link", "Lees de koppelstatus", "hub", nil, ""},
 	{"connector/v1/hub-link/unlink", "Beëindig het Hub-vertrouwen", "hub", empty{}, ""},
+	{"integrations/key", "Kopieer, roteer of trek de Studio-sleutel in", "owner", studio.KeyRequest{}, "action"},
+	{"integrations/status", "Test een Studio-sleutel met uitsluitend leesrecht", "key", nil, ""},
 	{"integrations", "Lees lokale koppelingen", "owner", nil, ""},
 	{"integrations", "Wijzig of controleer een koppeling", "owner", studio.IntegrationRequest{}, "action"},
 	{"local-ai", "Stel een tijdelijke lokale tekstvraag", "owner", studio.LocalQuestion{}, "project commit text"},

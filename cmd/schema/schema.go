@@ -52,7 +52,7 @@ func (c catalog) properties(t reflect.Type) M {
 		}
 		entry := c.typ(f.Type)
 		switch name {
-		case "password", "otp", "grant", "code":
+		case "api_key", "password", "otp", "grant", "code":
 			entry["writeOnly"] = true
 		case "sha256", "data_sha256", "dialog_sha256", "engine_sha256", "draft_sha256", "plan_sha256", "arguments_hash":
 			entry["pattern"] = "^[0-9a-f]{64}$"
@@ -184,8 +184,10 @@ func (c catalog) body(r route) M {
 func (c catalog) reply(r route) M {
 	if r.body == nil {
 		switch r.path {
-		case "readyz":
-			return object(M{"status": text(), "version": text(), "last_error": object(M{"code": text()}, "code")}, "status version")
+		case "readyz", "lifecycle/v1/status":
+			return lifecycleSchema(r.path, "ready")
+		case "integrations/status":
+			return object(M{"app_id": choice("ai-studio"), "status": choice("ok")}, "app_id status")
 		case "healthz":
 			return object(M{"status": text(), "version": text()}, "status version")
 		case "accounts":
@@ -214,6 +216,8 @@ func (c catalog) reply(r route) M {
 		}
 	} else {
 		switch r.path {
+		case "integrations/key":
+			return M{"oneOf": []M{object(M{"api_key": text()}, "api_key"), object(M{"active": yes()}, "active")}}
 		case "bootstrap", "login", "logout":
 			return object(M{"authenticated": yes()}, "authenticated")
 		case "goals/proposal":

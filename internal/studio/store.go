@@ -21,6 +21,7 @@ import (
 	"studio.local/lds/internal/examples"
 	"studio.local/lds/internal/forge"
 	"studio.local/lds/internal/gitstore"
+	"studio.local/lds/internal/privatefile"
 	"studio.local/lds/internal/upstream"
 	"studio.local/lds/internal/webimage"
 	"studio.local/lds/internal/workerkit"
@@ -463,11 +464,7 @@ func (s *Service) Loop(ctx context.Context) {
 	}
 }
 func ReadFile(path string) (string, error) {
-	info, e := os.Stat(path)
-	if e != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0007 != 0 {
-		return "", errors.New("beschermd configuratiebestand ontbreekt of is voor iedereen leesbaar")
-	}
-	b, e := os.ReadFile(path)
+	b, e := privatefile.Read(path, false)
 	if e != nil {
 		return "", errors.New("configuratiebestand niet leesbaar")
 	}

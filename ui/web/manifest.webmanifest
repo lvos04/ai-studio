@@ -1,0 +1,12 @@
+{
+  "name": "Leon Development Studio",
+  "short_name": "AI Studio",
+  "lang": "nl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#123da3",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

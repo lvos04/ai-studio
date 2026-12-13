@@ -5122,6 +5122,28 @@ test('Koppelingen blijven optioneel op smalle en brede schermen', async ({ page 
       expect(minimum).toBeGreaterThanOrEqual(44)
     }
   }
+  for (const name of ['Centrale Hub', 'Local AI Engine']) {
+    const form = region.getByRole('form', { name })
+    await expect(form.getByLabel('URL')).toBeVisible()
+    await expect(form.getByLabel('API-key')).toHaveAttribute('type', 'password')
+    await expect(btn(form, 'Verbinding testen en koppelen')).toBeEnabled()
+  }
+  // Houd de testsleutel in de testpagina, buiten het echte klembord en de uitvoer.
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      writeText: async (key: string) => {
+        if (!key.startsWith('lds_')) throw Error('Onverwacht formaat')
+      },
+    } })
+  })
+  await btn(region, 'API-key kopiëren').click()
+  await expect(region.getByRole('status')).toContainText('gekopieerd')
+  page.once('dialog', d => d.accept())
+  await btn(region, 'Vernieuwen').click()
+  await expect(region.getByRole('status')).toContainText('vernieuwd')
+  page.once('dialog', d => d.accept())
+  await btn(region, 'Intrekken').click()
+  await expect(region.getByRole('status')).toContainText('ingetrokken')
   const proxy = region.getByLabel('Vertrouwd proxyadres')
   await proxy.fill('onbekend')
   await proxy.press('Enter')

@@ -4,13 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -25,6 +23,7 @@ import (
 const appID = "ai-studio"
 
 type IntegrationRequest struct {
+	APIKey      string `json:"api_key"`
 	Action      string `json:"action"`
 	Address     string `json:"address"`
 	Fingerprint string `json:"fingerprint"`
@@ -48,6 +47,10 @@ type integrations struct {
 	write                      sync.Mutex
 	poll                       sync.Mutex
 	cfg                        settings
+	engineKey, studioKey       string
+	reporting                  *hubRun
+	retryBlock                 bool
+	allowLoopback              bool
 	hub                        link
 	unreadable                 bool
 	engine, manager, heartbeat observation
@@ -57,7 +60,8 @@ type integrations struct {
 
 // Valideer bij het verbinden de werkelijke bestemming, ook na een DNS-wijziging.
 // Geen omgevingsproxy, doorverwijzing, publiek adres of link-local metadatadienst.
-func localClient() *http.Client {
+func localClient() *http.Client { return networkClient(false) }
+func networkClient(allowLoopback bool) *http.Client {
 	transport := &http.Transport{DisableKeepAlives: true, MaxResponseHeaderBytes: 16384,
 		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
 			host, port, err := net.SplitHostPort(address)
@@ -69,7 +73,7 @@ func localClient() *http.Client {
 				return nil, denied
 			}
 			for _, ip := range addresses {
-				if !ip.Unmap().IsPrivate() && !(host == "localhost" && ip.IsLoopback()) {
+				if !ip.Unmap().IsPrivate() && !(allowLoopback && ip.Unmap().IsLoopback()) {
 					return nil, denied
 				}
 			}
@@ -82,9 +86,18 @@ func localClient() *http.Client {
 var hostname = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9.-]{0,251}[a-zA-Z0-9]$`)
 
 func localBase(raw string, secure bool) bool {
+	return validBase(raw, secure, false)
+}
+func validBase(raw string, secure, allowLoopback bool) bool {
 	u, err := url.Parse(raw)
 	if err != nil || !hostname.MatchString(u.Hostname()) || u.User != nil || raw != u.Scheme+"://"+u.Host || strings.HasSuffix(raw, ":") {
 		return false
+	}
+	if !allowLoopback {
+		ip, _ := netip.ParseAddr(u.Hostname())
+		if strings.EqualFold(u.Hostname(), "localhost") || (ip.IsValid() && !ip.Unmap().IsPrivate()) {
+			return false
+		}
 	}
 	if u.Scheme != "https" && (secure || u.Scheme != "http") {
 		return false
@@ -142,47 +155,14 @@ func (s *Service) secrets() string {
 
 func (s *Service) StartIntegrations(ctx context.Context) {
 	p := &s.platform
-	p.client = localClient()
-	dir := s.secrets()
-	if err := os.Mkdir(dir, 0700); err != nil && !errors.Is(err, os.ErrExist) {
+	p.allowLoopback = s.Lab
+	p.client = networkClient(p.allowLoopback)
+	if err := s.loadIntegrations(); err != nil {
 		p.unreadable = true
-		return
-	}
-	if !privatePath(dir, true) {
-		p.unreadable = true
-		return
-	}
-	for name, v := range map[string]any{"settings.json": &p.cfg, "hub-link.json": &p.hub} {
-		path := filepath.Join(dir, name)
-		if _, err := os.Lstat(path); errors.Is(err, os.ErrNotExist) {
-			continue
-		}
-		if !privatePath(path, false) {
-			p.unreadable = true
-			break
-		}
-		raw, err := os.ReadFile(path)
-		if err != nil || checkedjson.Decode(raw, v) != nil {
-			p.unreadable = true
-			break
-		}
-	}
-	if p.unreadable || !p.hub.valid() || !p.cfg.valid() {
-		p.unreadable = true
-		p.cfg = settings{}
 		p.hub = link{}
+		p.cfg = settings{}
+		p.engineKey, p.studioKey = "", ""
 		return
-	}
-	if p.hub.Pending != nil {
-		h := p.hub
-		h.Pending = nil
-		h.Failure = &linkError{Code: "koppelen_onderbroken", At: s.Now()}
-		if s.saveLink(h, h.Token) != nil {
-			p.hub = link{}
-			p.cfg = settings{}
-			p.unreadable = true
-			return
-		}
 	}
 	if ctx.Err() != nil {
 		return
@@ -201,14 +181,14 @@ func (s *Service) StartIntegrations(ctx context.Context) {
 	}()
 }
 
-func (c settings) valid() bool {
+func (c settings) valid(allowLoopback bool) bool {
 	if c.Proxy != "" {
 		ip, err := netip.ParseAddr(c.Proxy)
 		if err != nil || !ip.IsPrivate() || ip.Zone() != "" {
 			return false
 		}
 	}
-	return (c.Engine == "" || localBase(c.Engine, false)) && (c.Manager == "" || localBase(c.Manager, true))
+	return (c.Engine == "" || validBase(c.Engine, false, allowLoopback)) && (c.Manager == "" || validBase(c.Manager, true, allowLoopback))
 }
 
 func (a *API) forwarded(r *http.Request) bool {
@@ -250,7 +230,11 @@ func (s *Service) integrationStatus() Result {
 		}
 		return o
 	}
-	return Result{"settings": p.cfg, "hub": p.hub.URL, "link": p.hub.State, "unreadable": p.unreadable,
+	return Result{
+		"first_allowed": !p.unreadable && p.hub.firstAllowed(),
+		"key_active":    p.studioKey != "", "fingerprint": p.hub.Fingerprint,
+		"storage_pending": p.retryBlock, "settings": p.cfg, "hub": p.hub.URL,
+		"link": p.hub.State, "unreadable": p.unreadable,
 		"heartbeat": fresh(p.heartbeat), "engine": fresh(p.engine), "manager": fresh(p.manager)}
 }
 
@@ -259,6 +243,9 @@ func (a *API) configure(r *http.Request, b []byte) (Result, error) {
 	if err := strict(b, &in); err != nil {
 		return nil, err
 	}
+	if in.APIKey != "" && in.Action != "enroll" && in.Action != "engine" {
+		return nil, invalid("Onverwachte sleutel")
+	}
 	if in.Action != "enroll" && (in.Fingerprint != "" || in.Code != "") {
 		return nil, invalid("Onverwachte koppelgegevens")
 	}
@@ -266,6 +253,10 @@ func (a *API) configure(r *http.Request, b []byte) (Result, error) {
 		return nil, invalid("Onverwacht adres")
 	}
 	p := &a.platform
+	if in.Action == "check" && !p.unreadable {
+		a.refresh(r.Context(), "check")
+		return a.integrationStatus(), nil
+	}
 	if !p.edit.TryLock() {
 		return nil, conflict("Er loopt al een wijziging.")
 	}
@@ -274,7 +265,7 @@ func (a *API) configure(r *http.Request, b []byte) (Result, error) {
 		return nil, conflict("Controleer de rechten en integratiebestanden.")
 	}
 	p.mu.Lock()
-	cfg := p.cfg
+	cfg, engineKey, own := p.cfg, p.engineKey, p.studioKey
 	p.mu.Unlock()
 	switch in.Action {
 	case "enroll":
@@ -291,35 +282,49 @@ func (a *API) configure(r *http.Request, b []byte) (Result, error) {
 			cfg.Proxy = in.Address
 		case "engine":
 			cfg.Engine = in.Address
+			engineKey = in.APIKey
+			if in.Address == "" && engineKey != "" {
+				return nil, invalid("URL ontbreekt.")
+			}
+			if in.Address != "" && (!validKey.MatchString(engineKey) || !validBase(in.Address, true, p.allowLoopback)) {
+				return nil, invalid("Gebruik de HTTPS-URL en de API-key van de Local AI Engine.")
+			}
 		case "manager":
 			cfg.Manager = in.Address
 		}
-		if !cfg.valid() {
+		if !cfg.valid(p.allowLoopback) {
 			return nil, invalid("Controleer het lokale basisadres of het privé-adres van de proxy.")
+		}
+		if in.Action == "engine" && cfg.Engine != "" {
+			if _, err := p.detect(r.Context(), cfg.Engine, engineKey); err != nil {
+				return nil, conflict("Controleer de URL, het certificaat en de API-key. De vorige instelling is behouden.")
+			}
 		}
 		if _, err := a.auth(r); err != nil {
 			return nil, err
 		}
-		if err := atomicFile(filepath.Join(a.secrets(), "settings.json"), artifact.JSON(cfg)); err != nil {
+		if err := a.saveConfiguration(configuration{cfg, engineKey, own}); err != nil {
 			return nil, err
 		}
 		p.mu.Lock()
 		if p.active != nil {
 			p.active()
 		}
-		p.cfg = cfg
+		p.cfg, p.engineKey = cfg, engineKey
 		if in.Action == "engine" {
 			p.engine = observation{}
+			if cfg.Engine != "" {
+				p.engine = observation{"beschikbaar", time.Now().UTC()}
+			}
 		}
 		if in.Action == "manager" {
 			p.manager = observation{}
 		}
 		p.mu.Unlock()
-	case "check":
 	default:
 		return nil, invalid("Onbekende instelling")
 	}
-	if in.Action != "proxy" && in.Action != "unlink" {
+	if in.Action == "enroll" || in.Action == "manager" {
 		a.refresh(r.Context(), in.Action)
 	}
 	return a.integrationStatus(), nil
@@ -332,20 +337,23 @@ func (s *Service) refresh(ctx context.Context, action string) {
 	}
 	defer p.poll.Unlock()
 	p.mu.Lock()
-	cfg, h := p.cfg, p.hub
+	cfg, h, engineKey, retry := p.cfg, p.hub, p.engineKey, p.retryBlock
 	p.mu.Unlock()
 	ctx, cancel := context.WithTimeout(ctx, 6*time.Second)
 	defer cancel()
+	if retry {
+		_ = s.flushBlock()
+	}
 	var wg sync.WaitGroup
 	if cfg.Engine != "" {
 		wg.Go(func() {
 			status := "onbereikbaar"
-			if _, err := p.detect(ctx, cfg.Engine); err == nil {
+			if _, err := p.detect(ctx, cfg.Engine, engineKey); err == nil {
 				status = "beschikbaar"
 			}
 			p.mu.Lock()
 			defer p.mu.Unlock()
-			if p.cfg.Engine == cfg.Engine {
+			if p.cfg.Engine == cfg.Engine && p.engineKey == engineKey {
 				p.engine = observation{status, time.Now().UTC()}
 			}
 		})

@@ -765,6 +765,76 @@
         },
         "type": "object"
       },
+      "HubFout": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": false,
+            "properties": {
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason"
+            ],
+            "type": "object"
+          },
+          "message": {
+            "type": "string"
+          },
+          "trace_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "trace_id"
+        ],
+        "type": "object"
+      },
+      "HubWeigering": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "enum": [
+              "unauthorized"
+            ],
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": false,
+            "properties": {
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason"
+            ],
+            "type": "object"
+          },
+          "message": {
+            "type": "string"
+          },
+          "trace_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "trace_id",
+          "details"
+        ],
+        "type": "object"
+      },
       "Image": {
         "additionalProperties": false,
         "properties": {
@@ -1974,6 +2044,15 @@
       }
     },
     "securitySchemes": {
+      "apiBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "apiKey": {
+        "in": "header",
+        "name": "X-API-Key",
+        "type": "apiKey"
+      },
       "csrf": {
         "in": "header",
         "name": "X-LDS-CSRF",
@@ -2023,6 +2102,76 @@
             },
             "description": "Verwerkt"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubWeigering"
+                }
+              }
+            },
+            "description": "Hub-machtiging geweigerd"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Controle op herhaling niet beschikbaar"
+          },
           "default": {
             "content": {
               "application/json": {
@@ -2057,6 +2206,76 @@
             },
             "description": "Verwerkt"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubWeigering"
+                }
+              }
+            },
+            "description": "Hub-machtiging geweigerd"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Controle op herhaling niet beschikbaar"
+          },
           "default": {
             "content": {
               "application/json": {
@@ -2090,6 +2309,76 @@
               }
             },
             "description": "Verwerkt"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubWeigering"
+                }
+              }
+            },
+            "description": "Hub-machtiging geweigerd"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Controle op herhaling niet beschikbaar"
           },
           "default": {
             "content": {
@@ -2150,6 +2439,76 @@
             },
             "description": "Verwerkt"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubWeigering"
+                }
+              }
+            },
+            "description": "Hub-machtiging geweigerd"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Connectorfout"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubFout"
+                }
+              }
+            },
+            "description": "Controle op herhaling niet beschikbaar"
+          },
           "default": {
             "content": {
               "application/json": {
@@ -2197,6 +2556,28 @@
             },
             "description": "Verwerkt"
           },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "DATABASE_UNAVAILABLE"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Database niet bereikbaar"
+          },
           "default": {
             "content": {
               "application/json": {
@@ -2221,11 +2602,157 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "app_id": {
+                      "enum": [
+                        "ai-studio"
+                      ],
+                      "type": "string"
+                    },
+                    "capabilities": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "contract_version": {
+                      "enum": [
+                        "1.5"
+                      ],
+                      "type": "string"
+                    },
+                    "last_error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "koppelstatus_onleesbaar"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
+                      "type": "object"
+                    },
+                    "observed_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "portal": {
+                      "enum": [
+                        "/"
+                      ],
+                      "type": "string"
+                    },
+                    "reason_code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "ready"
+                      ],
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "version",
+                    "app_id",
+                    "contract_version",
+                    "observed_at",
+                    "reason_code",
+                    "portal",
+                    "capabilities"
+                  ],
                   "type": "object"
                 }
               }
             },
             "description": "Verwerkt"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "app_id": {
+                      "enum": [
+                        "ai-studio"
+                      ],
+                      "type": "string"
+                    },
+                    "capabilities": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "contract_version": {
+                      "enum": [
+                        "1.5"
+                      ],
+                      "type": "string"
+                    },
+                    "last_error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "koppelstatus_onleesbaar"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
+                      "type": "object"
+                    },
+                    "observed_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "portal": {
+                      "enum": [
+                        "/"
+                      ],
+                      "type": "string"
+                    },
+                    "reason_code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "unavailable"
+                      ],
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "version",
+                    "app_id",
+                    "contract_version",
+                    "observed_at",
+                    "reason_code",
+                    "portal",
+                    "capabilities"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Kerndienst niet beschikbaar"
           },
           "default": {
             "content": {
@@ -2257,6 +2784,9 @@
                       "additionalProperties": false,
                       "properties": {
                         "code": {
+                          "enum": [
+                            "koppelstatus_onleesbaar"
+                          ],
                           "type": "string"
                         }
                       },
@@ -2266,6 +2796,9 @@
                       "type": "object"
                     },
                     "status": {
+                      "enum": [
+                        "ready"
+                      ],
                       "type": "string"
                     },
                     "version": {
@@ -2281,6 +2814,47 @@
               }
             },
             "description": "Verwerkt"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "last_error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "koppelstatus_onleesbaar"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
+                      "type": "object"
+                    },
+                    "status": {
+                      "enum": [
+                        "unavailable"
+                      ],
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "version"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Kerndienst niet beschikbaar"
           },
           "default": {
             "content": {
@@ -4033,6 +4607,10 @@
                   "address": {
                     "type": "string"
                   },
+                  "api_key": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
                   "code": {
                     "type": "string",
                     "writeOnly": true
@@ -4080,6 +4658,151 @@
         ],
         "summary": "Wijzig of controleer een koppeling",
         "x-lds-access": "owner"
+      }
+    },
+    "/v1/integrations/key": {
+      "post": {
+        "operationId": "post_integrations_key",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "action"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "api_key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "api_key"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "active": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "active"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Kopieer, roteer of trek de Studio-sleutel in",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/integrations/status": {
+      "get": {
+        "operationId": "get_integrations_status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "app_id": {
+                      "enum": [
+                        "ai-studio"
+                      ],
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "ok"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "app_id",
+                    "status"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Ongeldige API-key"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "apiBearer": []
+          }
+        ],
+        "summary": "Test een Studio-sleutel met uitsluitend leesrecht",
+        "x-lds-access": "key"
       }
     },
     "/v1/issues": {
