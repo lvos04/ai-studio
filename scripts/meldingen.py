@@ -13,11 +13,13 @@ import subprocess as sp
 import tempfile
 
 from imagebewijs import gegevens
+import secdb
 
 repo = Path(__file__).resolve().parents[1]
 keten = Path(os.environ["KETEN"]).resolve()
 cache = keten / "cache/trivy"
 binair = keten / "bin/trivy"
+lijsten = keten / "cache/secdb"
 bron = repo / "release/bron.cdx.json"
 ernst = ("CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN")
 omgevingen = ("Bronlijst", "Beheercontainer", "Worker", "Proefworker")
@@ -119,23 +121,28 @@ def samenvatten(nr, identiteit, data):
         )
         if nr == 1:
             eis(
-                typen["debian"] > 0 and "gosu" not in binaries,
-                "De verwachte Debian-basis met setpriv ontbreekt",
+                typen["alpine"] > 0
+                and "gosu" not in binaries
+                and data["Metadata"]["OS"]["Name"].startswith(secdb.tak[1:] + "."),
+                "De vastgelegde Alpine-basis ontbreekt",
             )
-            deb = [
-                p["Name"]
+            alpine = [
+                p
                 for r in data["Results"]
-                if r["Type"] == "debian"
+                if r["Type"] == "alpine"
                 for p in r["Packages"]
             ]
+            versies = {pakket["Name"]: pakket["Version"] for pakket in alpine}
             eis(
-                "lds-postgresql-18" in deb and "libxml2" not in deb,
+                versies.get("lds-postgresql-18") == "18.7-r1"
+                and {"git", "bash", "setpriv", "tini"} <= versies.keys()
+                and not ({"libxml2", "gosu"} & versies.keys()),
                 "Controleer de samenstelling van de databasecontainer",
             )
     lijst.sort(
         key=lambda i: (ernst.index(i["ernst"]), i["melding"], i["pakket"], i["in"])
     )
-    return {
+    totaalbeeld = {
         "onderdeel": omgevingen[nr],
         "identiteit": identiteit,
         "pakketten": totaal,
@@ -148,6 +155,9 @@ def samenvatten(nr, identiteit, data):
         "met_herstelversie": sum(bool(v["herstelversie"]) for v in lijst),
         "meldingen": lijst,
     }
+    if nr == 1:
+        totaalbeeld["alpine"] = secdb.controleer(lijsten, identiteit, alpine)
+    return totaalbeeld
 
 
 def tabel(items):
@@ -186,9 +196,12 @@ def tekst(data):
     items = data["invoer"]
     hoog = sum(v["klassen"]["HIGH"] for v in items)
     kritiek = sum(v["klassen"]["CRITICAL"] for v in items)
+    onbekend = sum(v["klassen"]["UNKNOWN"] for v in items)
+    extra = items[1]["alpine"]
     return (
         f"Trivy vergeleek de bronlijst en drie lokale images met de databank van {data['databank']['bijgewerkt'][:10]}. "
-        f"Er zijn {kritiek} kritieke en {hoog} hoge versiemeldingen per pakket. "
+        f"Er zijn {kritiek} kritieke en {hoog} hoge versiemeldingen per pakket. Bij {onbekend} meldingen is de ernst onbekend. "
+        f"De afzonderlijke controle van {extra['pakketten']} Alpine-pakketten bestond uit {extra['vergelijkingen']} versievergelijkingen met de reparatielijsten. "
         "Eén melding kan bij meerdere pakketten terugkomen. De telling zegt niet of de betrokken code tijdens gebruik bereikbaar is. "
         "Dit is een gecontroleerde inventarisatie. De uitgave blijft beperkt tot een lokaal testlab."
     )
@@ -196,6 +209,8 @@ def tekst(data):
 
 def verslag(data):
     rijen = tabel(data["invoer"])
+    extra = data["invoer"][1]["alpine"]
+    bronnen = extra["bronnen"]
     regels = [
         "# Versiemeldingen in de lokale uitgave",
         "",
@@ -209,6 +224,17 @@ def verslag(data):
     ]
     regels += ["| " + " | ".join(r) + " |" for r in rijen[1:]]
     regels += [
+        "",
+        "## Onafhankelijke pakketvergelijking",
+        "",
+        f"Trivy kent de onderhoudstermijn van Alpine {extra['tak']} nog niet. De [versietabel](https://alpinelinux.org/releases/) en "
+        f"de [reparatielijsten](https://secdb.alpinelinux.org/{extra['tak']}/) zijn afzonderlijk beschikbaar. "
+        "De pakketnamen en versies komen overeen met de lokale installatie. "
+        f"Voor {extra['met_reparaties']} van de {extra['bronpakketten']} herkende Alpine-bronpakketten bevat de distributie expliciete reparatieversies. "
+        "De eigen versiecontrole van Alpine vond daar geen oudere geïnstalleerde versie. "
+        "Over pakketten zonder vermelding, de zelfgebouwde database en nieuwe of onbekende problemen geeft deze vergelijking geen uitsluitsel.",
+        "",
+        f"Opgehaald op {bronnen['opgehaald']} UTC. Het manifest bevat de controlewaarden van beide bestanden.",
         "",
         "## Opvolging",
         "",
@@ -247,15 +273,21 @@ def main():
     parser.add_argument(
         "--ophalen",
         action="store_true",
-        help="Haal alleen de publieke Trivy-databank op",
+        help="Haal de publieke Trivy-databank en de twee Alpine-reparatielijsten op",
     )
     args = parser.parse_args()
     eis(
         sha(binair)
-        == "d89bcc6510a267f11b773398cbf1be5520ce39f9e8b6633178c4487f05b7d791",
+        == "ced1c210b96d6c27142c6d08b2abcd5a818cc3248c9d98deb23e8f93ed39ac37",
         "Andere scanner dan de vastgelegde versie",
     )
-    common = ["--cache-dir", str(cache), "--disable-telemetry", "--no-progress"]
+    common = [
+        "--cache-dir",
+        str(cache),
+        "--disable-telemetry",
+        "--no-progress",
+        "--skip-version-check",
+    ]
     md = cache / "db/metadata.json"
     db = cache / "db/trivy.db"
     with tempfile.TemporaryDirectory(dir=keten / "tmp") as pad:
@@ -269,8 +301,9 @@ def main():
                 "--timeout",
                 "6m",
             )
+            secdb.ophalen(lijsten)
             print(
-                "Trivy-databank bijgewerkt tot",
+                "Alpine-lijsten opgehaald en Trivy-databank bijgewerkt tot",
                 json.loads(md.read_bytes())["UpdatedAt"],
             )
             return
@@ -303,7 +336,7 @@ def main():
         data = {
             "schema": "lds.meldingen/v1",
             "commit": commit,
-            "scanner": {"versie": "0.74.0", "sha256": sha(binair)},
+            "scanner": {"versie": "0.77.0", "sha256": sha(binair)},
             "databank": {"bijgewerkt": info["UpdatedAt"], "sha256": dbhash},
             "invoer": [],
             "productie": "Niet vrijgegeven",

@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 
-from controle import alles, sha, schrijf, tests
+from controle import alles, browser_hash, sha, schrijf, tests
 import meldingen
 
 
@@ -71,6 +71,7 @@ groepen = {
     "hulpmiddelen": "Ontwikkelomgeving",
     "statisch": "Bron en contracten",
     "protocol": "Tekstcontrole",
+    "hervatten": "Onderbreking van de lokale testreeks",
     "go": "Integratietests",
     "invoer": "Bronnen openen",
     "browser": "Eerste gebruikersroute",
@@ -173,6 +174,10 @@ def controleer(meting, commit):
             "Oorspronkelijk log wijkt af voor " + naam,
         )
         eis("stukken" in stap, "Geen inventaris bij " + naam)
+        eis(
+            stap["browser_hash"] == browser_hash(meting, naam),
+            "Andere browserdekking bij " + naam,
+        )
         for obj in stap["stukken"]:
             path = meting / obj["bestand"]
             eis(
@@ -236,6 +241,19 @@ def controleer(meting, commit):
                 == [sha(Path("release/bron.cdx.json"))] + [x["id"] for x in images]
                 and (mapje / "MELDINGEN.md").read_text() == meldingen.verslag(scan),
                 "De scanneruitvoer hoort niet bij deze software.",
+            )
+            oslijst = scan["invoer"][1]
+            extra = oslijst["alpine"]
+            eis(
+                extra["tak"] == "v3.25"
+                and extra["ontbrekende_reparaties"] == 0
+                and extra["pakketten"] + 1
+                == len(extra["installatie"])
+                == oslijst["typen"]["alpine"]
+                and extra["vergelijkingen"] >= extra["met_reparaties"] > 0
+                and set(extra["bronnen"]) == {"main", "community", "opgehaald"}
+                and scan["scanner"]["versie"] == "0.77.0",
+                "De afzonderlijke pakketvergelijking ontbreekt",
             )
             for x in scan["invoer"]:
                 eis(
@@ -413,10 +431,22 @@ def maak_tabellen(root, proeven, api):
 
 def bereik(data):
     m = data["schermdekking"]
+    hervat = data.get("onderbrekingen", [])
+    info = " ".join(
+        "De onderbroken meetreeks is opnieuw gestart bij "
+        + x["bij"]
+        + " op "
+        + x["hervat"]
+        + "."
+        for x in hervat
+    )
+    if hervat:
+        info += " De eerdere uitvoer van die stap telt niet mee."
     return (
         f"Chromium voerde {m['functies_geraakt']} van {m['functies']} herkende JavaScript-functies "
         f"en {m['regels_geraakt']} van {m['regels']} gekoppelde bronregels uit in de hoofdbundel van Studio. "
         "Dit telt ook hulpfuncties en reacties op gebeurtenissen. De genummerde controles beschrijven wat er in de app is getoetst."
+        + (" " + info if hervat else "")
     )
 
 

@@ -119,7 +119,7 @@ Gebruik na de voorbereiding `bash studio.sh testen image wizard register` voor d
 
 ## Controle van softwareversies
 
-Gebruik vooraf `python3 scripts/haal-gereedschap.py trivy` en `python3 scripts/meldingen.py --ophalen` voor de vastgelegde scanner en publieke databank. `bash studio.sh testen image software meldingen` inventariseert de drie eigen images en vergelijkt die en de bronlijst met de lokale databank. De scanner leest alleen de lokaal gecontroleerde image-ID’s. De vergelijking gebruikt geen externe profiel- of pakketdiensten en verzendt geen telemetrie. Het tijdstip en de hash van de databank staan in `meldingen.json`. Een geslaagde meetopdracht betekent dat alle vier inventarissen zijn gecontroleerd. De ernst, de pakketversie en een eventuele herstelversie staan per melding in `MELDINGEN.md`. Zie ook [opvolging en afbakening](THREAT_MODEL.md).
+Gebruik vooraf `python3 scripts/haal-gereedschap.py trivy` en `python3 scripts/meldingen.py --ophalen` voor de vastgelegde scanner, de publieke databank en de [Alpine-lijsten](https://secdb.alpinelinux.org/v3.25/) voor main en community. `bash studio.sh testen image software meldingen` inventariseert de drie eigen images en vergelijkt die en de bronlijst met de lokale databank. De scanner leest alleen de lokaal gecontroleerde image-ID’s. De vergelijking gebruikt geen externe profiel- of pakketdiensten en verzendt geen telemetrie. De scanner kent de einddatum van deze tak van Alpine nog niet. Een extra proef leest de pakketdatabase van hetzelfde image en vergelijkt die met de inventaris. Daarna controleert `apk version -t` de geïnstalleerde versies tegen de distributielijsten. Vier afwijzingsproeven voeren wijzigingen alleen door in een tijdelijke kopie van de invoer. De gegevensbronnen, tijdstippen, versies en controlewaarden staan in `meldingen.json`. Een geslaagde meetopdracht betekent dat alle vier inventarissen zijn gecontroleerd. De ernst, de pakketversie en een eventuele herstelversie staan per melding in `MELDINGEN.md`. Zie ook [opvolging en afbakening](THREAT_MODEL.md).
 
 ## Opdrachten onder belasting
 
@@ -132,6 +132,8 @@ De ronde duurt vanaf het aanbieden van de eerste opdracht tot de browser-API de 
 Bij het laatste project wordt krap geheugen gemeld. De twee lichte stappen moeten doorlopen, de bouw wacht. Bij een gesimuleerd extern alarm mag geen nieuwe taak starten. De planning blijft geblokkeerd tijdens de afkoeltijd en hervat daarna zonder tweede bouwpoging. Productiebelasting, hardwareversnelling en afspeelkwaliteit zijn niet onderzocht.
 
 ## Diagnose en opruimen
+
+Is de besturende terminal of het proces zelf onderbroken, wacht dan tot de eigen testinstantie is afgesloten. Geef daarna op dezelfde schone commit `bash studio.sh testen --alles --hervat MEETMAP`. Vervang `MEETMAP` door alleen de getoonde mapnaam. De opdracht controleert de volgorde, logboeken, programmabestanden, browsermetingen, images en bewijsstukken van de volledig vastgelegde stappen. Alleen de onderbroken stap begint opnieuw. Haar eventuele gedeeltelijke uitvoer verhuist buiten de bewijsset. Het manifest vermeldt de hervatting. Een geregistreerde foutcode, gewijzigde commit, actieve meting of reeds afgesloten rapport weigert hervatting.
 
 Bij een fout staat de meetmap boven in de terminal. Houd de ruwe bestanden van die proef privé. Herhaal eerst de kleinste relevante stap. Wijzig bij een visuele afwijking de referentie alleen na handmatige beoordeling van beide beelden. Een lege of afgebroken meting levert geen positief resultaat.
 

@@ -3,6 +3,7 @@
 
 import argparse
 import datetime as dt
+import fcntl
 import hashlib
 import json
 import os
@@ -38,7 +39,11 @@ def functies(name, env, pattern, timeout=600):
 add("bouwen", "bash studio.sh bouwen")
 add("onderdelen", "python3 scripts/afhankelijkheden.py")
 add("software", lock + "python3 scripts/software.py")
-add("meldingen", lock + "python3 scripts/meldingen.py")
+add(
+    "meldingen",
+    lock
+    + """bash -ec 'python3 scripts/meldingen.py && PYTHONPATH="$PWD/scripts" python3 tests/integratie/versies.py'""",
+)
 add(
     "hulpmiddelen",
     "go version && node --version && npm --version && python3 --version && "
@@ -117,7 +122,12 @@ functies(
     "LDS_TEST_CLI=1 LDS_TEST_KIRO=1 LDS_TEST_CURSOR=1",
     "Programmacontroles",
 )
-functies("ontwerp", "LDS_TEST_OFFLINE=1", "Twee lokale programma", timeout=1400)
+functies(
+    "ontwerp",
+    "LDS_TEST_OFFLINE=1",
+    "Twee lokale programma’s en een aparte functieproef",
+    timeout=1400,
+)
 functies(
     "projectvraag",
     'LDS_TEST_OFFLINE=1 LDS_TEST_VRAAG=1 LDS_MATERIAAL="${LDS_GESPREKSMATERIAAL:-$LDS_MATERIAAL}"',
@@ -167,6 +177,7 @@ add(
     "python3 templates/os/scherm.py --test'",
     timeout=1200,
 )
+add("hervatten", 'PYTHONPATH="$PWD/scripts" python3 tests/integratie/hervatten.py')
 add("schermdekking", "node scripts/schermdekking.mjs")
 add("geheimen", "gitleaks git --redact --no-banner && python3 scripts/broncontrole.py")
 
@@ -175,6 +186,7 @@ basis = [
     "hulpmiddelen",
     "statisch",
     "protocol",
+    "hervatten",
     "go",
     "invoer",
     "browser",
@@ -277,7 +289,118 @@ def resultaten(name, summary, start):
     summary["contract"] = samples
 
 
-def command(name, dest, env):
+def browser_hash(dest, name):
+    pad = dest / "bereik" / name
+    if not pad.exists():
+        return None
+    if not pad.is_dir() or pad.is_symlink():
+        raise ValueError("Ongeldige map voor browserdekking")
+    h = hashlib.sha256()
+    for entry in sorted(pad.iterdir()):
+        if not entry.is_file() or entry.is_symlink() or entry.suffix != ".json":
+            raise ValueError("Onverwachte invoer voor browserdekking")
+        h.update(entry.name.encode() + b"\0" + sha(entry).encode())
+    return h.hexdigest()
+
+
+def meetmap(rev, naam):
+    basis = (logs / "ci").resolve()
+    if not re.fullmatch(re.escape(rev[:12]) + r"-[a-f0-9]{8}", naam):
+        raise ValueError("Geef de meetmap van deze commit op, zonder pad")
+    dest = basis / naam
+    if not dest.is_dir() or dest.is_symlink() or dest.resolve().parent != basis:
+        raise ValueError("Ongeldige meetmap")
+    return dest
+
+
+def controleer_omgeving(dest, state, rev):
+    if (
+        state["schema"] != "lds.controle/v1"
+        or state["commit"] != rev
+        or state["gewijzigd"]
+        or "einde" in state
+        or state["keuze"] != alles
+        or [s["naam"] for s in state["stappen"]] != alles[: len(state["stappen"])]
+    ):
+        raise ValueError(
+            "Hervatten kan alleen bij een onderbroken volledige reeks op dezelfde schone commit"
+        )
+    for s in state["stappen"]:
+        name = s["naam"]
+        log = dest / (name + ".txt")
+        if (
+            s["exitcode"] != 0
+            or s["commando"] != tests[name][0]
+            or s["bestand"] != log.name
+            or log.is_symlink()
+            or s["sha256"] != sha(log)
+        ):
+            raise ValueError("Mislukte of gewijzigde stap " + name)
+        if browser_hash(dest, name) != s["browser_hash"]:
+            raise ValueError("Afwijkende browserdekking bij " + name)
+        if "junit_sha256" in s:
+            xml = dest / (name + ".xml")
+            if xml.is_symlink() or sha(xml) != s["junit_sha256"]:
+                raise ValueError("Andere browserresultaten bij " + name)
+        for obj in s["stukken"]:
+            pad = dest / obj["bestand"]
+            if (
+                pad.resolve().parent != dest / "stukken" / name
+                or pad.is_symlink()
+                or pad.stat().st_size != obj["bytes"]
+                or sha(pad) != obj["sha256"]
+            ):
+                raise ValueError("Gewijzigd bewijs bij " + name)
+        if name == "bouwen":
+            if set(s["linux"]) != {
+                "lds-" + t
+                for t in ("studio", "worker", "kluis", "koppeling", "attest", "mcp")
+            } or any(sha(k / "bin" / t) != h for t, h in s["linux"].items()):
+                raise ValueError("Gewijzigde Linux-bouw")
+        if name == "image" and s["images"] != gegevens(rev):
+            raise ValueError("Gewijzigd containerimage")
+    toegestaan = {s["naam"] for s in state["stappen"]}
+    if len(toegestaan) < len(alles):
+        toegestaan.add(alles[len(toegestaan)])
+    for groep in ("stukken", "bereik"):
+        basis = dest / groep
+        if basis.is_symlink() or (
+            basis.exists()
+            and any(p.name not in toegestaan or p.is_symlink() for p in basis.iterdir())
+        ):
+            raise ValueError("Onverwacht materiaal in " + groep)
+
+
+def hervat(dest, rev):
+    pad = dest / "meting.json"
+    if pad.is_symlink() or (dest / "afgebroken").is_symlink():
+        raise ValueError("De meetmap moet eigen bestanden bevatten")
+    state = json.loads(pad.read_bytes())
+    controleer_omgeving(dest, state, rev)
+    n = len(state["stappen"])
+    naam = alles[n] if n < len(alles) else "afronding"
+    onderbroken = dest / "afgebroken" / secrets.token_hex(8)
+    onderbroken.mkdir(parents=True)
+    voorval = {"bij": naam, "hervat": utc()}
+    if n < len(alles):
+        for p in [
+            dest / (naam + ".txt"),
+            dest / (naam + ".xml"),
+            dest / "stukken" / naam,
+            dest / "bereik" / naam,
+        ]:
+            if p.is_symlink():
+                raise ValueError("Onverwachte koppeling in de afgebroken stap")
+            if p.exists():
+                if p.suffix == ".txt":
+                    voorval["log_sha256"] = sha(p)
+                p.rename(onderbroken / (p.parent.name + "-" + p.name))
+    state.setdefault("onderbrekingen", []).append(voorval)
+    schrijf(pad, state)
+    return state
+
+
+def command(name, dest, env, mapfd):
     cmd, meet, timeout = tests[name]
     file = dest / (name + ".txt")
     print("Start", name, flush=True)
@@ -290,6 +413,7 @@ def command(name, dest, env):
             env=env,
             cwd=root,
             start_new_session=True,
+            pass_fds=(mapfd,),
         )
         try:
             code = proc.wait(timeout)
@@ -327,6 +451,7 @@ def command(name, dest, env):
                 summary["functies"][m[1]] = m[2]
         resultaten(meet, summary, initial)
         summary["stukken"] = verzamel(k, dest, name, initial)
+        summary["browser_hash"] = browser_hash(dest, name)
         if name == "image":
             summary["images"] = gegevens(git("rev-parse", "HEAD"))
         if name == "bouwen":
@@ -362,8 +487,15 @@ def main():
     parser.add_argument(
         "--schoon", action="store_true", help="eis een ongewijzigde Git-werkmap"
     )
+    parser.add_argument(
+        "--hervat",
+        metavar="MEETMAP",
+        help="alleen met --alles, herhaal de onderbroken stap van dezelfde commit",
+    )
     parser.add_argument("stappen", nargs="*", help="zonder keuzes volgt de basismeting")
     args = parser.parse_args()
+    if args.hervat and not args.alles:
+        parser.error("--hervat vereist --alles")
     if args.alles and args.stappen:
         parser.error("Kies --alles of afzonderlijke stappen.")
     choices = alles if args.alles else args.stappen or basis
@@ -396,8 +528,23 @@ def main():
     env.update(LDS_TEST_SCHEMA="1", NO_PROXY="localhost", PYTHONDONTWRITEBYTECODE="1")
     if args.alles:
         env["LDS_VOORBEELDEN"] = "1"
-    dest = logs / "ci" / (rev[:12] + "-" + secrets.token_hex(4))
-    dest.mkdir(parents=True)
+    if args.hervat:
+        dest = meetmap(rev, args.hervat)
+    else:
+        dest = logs / "ci" / (rev[:12] + "-" + secrets.token_hex(4))
+        dest.mkdir(parents=True)
+    mapfd = os.open(dest, os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        try:
+            fcntl.flock(mapfd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SystemExit("Deze meetmap wordt nog gebruikt")
+        uitvoeren(dest, rev, dirty, env, args, choices, mapfd)
+    finally:
+        os.close(mapfd)
+
+
+def uitvoeren(dest, rev, dirty, env, args, choices, mapfd):
     env["LDS_CI_DIR"] = str(dest)
     print("Meetmap", dest.name, flush=True)
     state = {
@@ -410,17 +557,28 @@ def main():
         "keuze": choices,
     }
     path = dest / "meting.json"
-    schrijf(path, state)
-    for name in choices:
-        if git("rev-parse", "HEAD") != rev:
+    if args.hervat:
+        state = hervat(dest, rev)
+        print(
+            f"{len(state['stappen'])} volledige stappen opnieuw gecontroleerd op integriteit",
+            flush=True,
+        )
+    else:
+        schrijf(path, state)
+    for name in choices[len(state["stappen"]) :]:
+        if git("rev-parse", "HEAD") != rev or (
+            not dirty and git("status", "--porcelain")
+        ):
             raise SystemExit("Broncommit tussentijds gewijzigd")
-        summary = command(name, dest, env)
+        summary = command(name, dest, env, mapfd)
         state["stappen"].append(summary)
         schrijf(path, state)
         if summary["exitcode"]:
             raise SystemExit(summary["exitcode"])
     if git("rev-parse", "HEAD") != rev or (not dirty and git("status", "--porcelain")):
         raise SystemExit("Wijzigingen tijdens de controle")
+    if args.alles:
+        controleer_omgeving(dest, state, rev)
     state["einde"] = utc()
     schrijf(path, state)
     print(f"{len(choices)} lokale opdrachten uitgevoerd op {rev}", flush=True)

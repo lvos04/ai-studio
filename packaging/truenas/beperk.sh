@@ -20,7 +20,7 @@ if (( (16#$huidig & 0xeb) != 0xeb )); then
 fi
 if (( 16#$huidig != 0xeb )); then
   # Alleen deze bevoegdheden zijn nodig voor de gegevensmappen, identiteitswissel en afsluiting.
-  extra+=(--bounding-set=-all,+chown,+dac_override,+fowner,+kill,+setgid,+setuid)
+  extra+=("--bounding-set=-all,+chown,+dac_override,+fowner,+kill,+setgid,+setuid")
 fi
-exec /usr/bin/setpriv --no-new-privs --clear-groups --inh-caps=-all --ambient-caps=-all "${extra[@]}" \
-  /usr/bin/tini -- /usr/local/lib/lds/starten.sh
+exec /bin/setpriv --no-new-privs --clear-groups --inh-caps=-all --ambient-caps=-all "${extra[@]}" \
+  /sbin/tini -- /usr/local/lib/lds/starten.sh

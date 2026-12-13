@@ -165,7 +165,7 @@ func dienst() {
 	if unix.Mount("proc", "/proc", "proc", 0, "") != nil {
 		return
 	}
-	args := []string{"/usr/bin/setpriv", "--no-new-privs", "--clear-groups", "--bounding-set=-all,+chown,+dac_override,+kill,+setuid,+setgid,+fowner", "/usr/local/lib/lds/beperk.sh"}
+	args := []string{"/bin/setpriv", "--no-new-privs", "--clear-groups", "--bounding-set=-all,+chown,+dac_override,+kill,+setuid,+setgid,+fowner", "/usr/local/lib/lds/beperk.sh"}
 	_ = syscall.Exec(args[0], args, []string{"PATH=" + pad, "LDS_ORIGIN=" + origin, "HOME=/root", "GOMAXPROCS=1", "LANG=C.UTF-8"})
 }
 

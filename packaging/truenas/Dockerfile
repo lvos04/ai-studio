@@ -1,11 +1,7 @@
-# Alleen de beheerlaag. De worker heeft een afzonderlijk uitvoerprofiel.
-# Beide fasen gebruiken dezelfde vastgelegde Debian-basis. De server gebruikt
-# C/UTF-8 en een lokale socket. Ongebruikte XML-, JIT- en LDAP-ondersteuning
-# en het bouwgereedschap horen niet in het uiteindelijke image.
-FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS databank
-ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc libc6-dev make pkg-config bison flex perl bzip2 zlib1g-dev libssl-dev liblz4-dev libzstd-dev
+# Beheerlaag op Alpine. Eén afgeschermde bouw van PostgreSQL.
+# De tijdelijke ondertekeningssleutel blijft in het geheugen van de bouwstap.
+FROM docker.io/library/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS databank
+RUN apk add --no-cache gcc musl-dev linux-headers make pkgconf bison flex perl bzip2 openssl-dev lz4-dev zstd-dev zlib-dev tzdata openssl coreutils
 COPY postgresql-18.7.tar.bz2 /bouw/
 WORKDIR /bouw
 RUN --network=none set -eux; \
@@ -18,30 +14,35 @@ RUN --network=none set -eux; \
       nice -n 10 make -s -j2 -C "contrib/$onderdeel"; make -s -C "contrib/$onderdeel" DESTDIR=/pakket install; \
     done; \
     install -D -m 0644 COPYRIGHT /pakket/usr/share/doc/lds-postgresql-18/copyright; \
-    mkdir /pakket/DEBIAN; \
-    printf '%s\n' 'Package: lds-postgresql-18' 'Source: postgresql-18' 'Version: 18.7-1' \
-        'Architecture: amd64' 'Maintainer: LDS Ontwikkeling <ontwikkeling@lds.invalid>' \
-        'Description: PostgreSQL voor uitsluitend het lokale Studio-lab' \
-        'Depends: libc6, libssl3t64, liblz4-1, libzstd1, zlib1g, tzdata' > /pakket/DEBIAN/control; \
-    dpkg-deb --threads-max=1 -Zgzip -z2 --build /pakket /bouw/database.deb
+    mkdir -p /bouw/vertrouwd
+RUN --mount=type=tmpfs,target=/sleutel --network=none set -eu; \
+    openssl genrsa -out /sleutel/lds.rsa 2048; \
+    openssl rsa -in /sleutel/lds.rsa -pubout -out /bouw/vertrouwd/lds.rsa.pub; \
+    apk mkpkg --sign-key /sleutel/lds.rsa --files /pakket --info name:lds-postgresql-18 --info version:18.7-r1 \
+      --info arch:x86_64 --info license:PostgreSQL --info description:'Database voor de lokale proef' --output /bouw/database.apk; \
+    apk --keys-dir /bouw/vertrouwd verify /bouw/database.apk
 
-FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+FROM docker.io/library/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 ARG REVISION
 LABEL org.opencontainers.image.title="Leon Development Studio" \
       org.opencontainers.image.version="0.1.0" \
       org.opencontainers.image.revision=$REVISION \
       org.opencontainers.image.description="Experimentele beheerlaag, geen uitvoerder"
-RUN --mount=type=bind,from=databank,source=/bouw/database.deb,target=/bouw/database.deb \
-    set -eux; export DEBIAN_FRONTEND=noninteractive; apt-get update; \
-    apt-get upgrade -y --no-install-recommends; \
-    apt-get install -y --no-install-recommends git ca-certificates curl tini util-linux passwd /bouw/database.deb; \
-    rm -rf /var/lib/apt/lists/*; \
-    groupadd --gid 999 postgres; useradd --uid 999 --gid 999 --no-create-home --home-dir /data/db --shell /usr/sbin/nologin postgres; \
-    groupadd --gid 16321 studio; useradd --uid 16321 --gid 16321 --no-create-home --home-dir /data/studio --shell /usr/sbin/nologin studio; \
-    groupadd --gid 16322 smid; useradd --uid 16322 --gid 16322 --no-create-home --home-dir /data/smid --shell /usr/sbin/nologin smid; \
+RUN apk upgrade --no-cache && apk add --no-cache git bash curl ca-certificates setpriv tini coreutils libssl3 libcrypto3 lz4-libs zstd-libs zlib tzdata
+RUN --network=none --mount=type=bind,from=databank,source=/bouw,target=/bouw \
+    set -eux; apk --no-network --repositories-file /dev/null --keys-dir /bouw/vertrouwd add /bouw/database.apk; \
+    apk info -e lds-postgresql-18; which setpriv; which tini; \
+    grep -Fx 'ping:x:999:' /etc/group; \
+    bestanden="$(find /usr /bin /sbin -group ping -print)"; test -z "$bestanden"; \
+    delgroup ping; addgroup -S -g 16324 ping; \
+    addgroup -S -g 999 postgres; adduser -S -D -H -u 999 -G postgres -h /data/db -s /sbin/nologin postgres; \
+    addgroup -S -g 16321 studio; adduser -S -D -H -u 16321 -G studio -h /data/studio -s /sbin/nologin studio; \
+    addgroup -S -g 16322 smid; adduser -S -D -H -u 16322 -G smid -h /data/smid -s /sbin/nologin smid; \
     install -d -m 0750 -o postgres -g postgres /var/run/postgresql; \
+    setpriv --reuid=studio --regid=studio --clear-groups -- id -u; \
     /usr/lib/postgresql/18/bin/postgres --version | grep -Fx 'postgres (PostgreSQL) 18.7'; \
-    ! command -v gosu; test ! -e /usr/lib/x86_64-linux-gnu/libxml2.so.2
+    ! command -v gosu; test ! -e /usr/lib/libxml2.so.2; test ! -e /usr/lib/libxml2.so.16; \
+    test -x /bin/setpriv; test -x /sbin/tini
 ENV PATH="/usr/local/bin:/usr/lib/postgresql/18/bin:/usr/sbin:/usr/bin:/sbin:/bin" PGHOST=/var/run/postgresql
 COPY --chmod=0755 lds-studio lds-kluis forgejo /usr/local/bin/
 COPY --chmod=0755 beperk.sh starten.sh controle.sh /usr/local/lib/lds/

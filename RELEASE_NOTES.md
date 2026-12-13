@@ -16,7 +16,7 @@ De Git-bundel bevat de geschiedenis vanaf de eerste haalbaarheidsproef. In de ZI
 | 5 | Eisenrapport, beoordeling, vrijgave, integriteitsbewijs, optionele handtekening, proefplaatsing en terugzetten | Gewijzigde gegevens en verlopen of gebruikte besluiten geweigerd. Koude kopie en migratie getoetst |
 | 6 | Afzonderlijke programma- en platformprofielen, verbruiksmeting en mogelijkheden per omgeving | Afgeschermde CLI-meting en browsercontrole van de ingelezen resultaten |
 
-De beheercontainer gebruikt een eigen PostgreSQL-bouw met een kleinere selectie bibliotheken. De [eenmalige proefrunner](release/runner/README.md) gebruikt bijgewerkte afhankelijkheden. De uitgave vermeldt de bekende versiemeldingen per pakket en de nog te beoordelen risico’s.
+De beheercontainer gebruikt een vaste Alpine-basis en een eigen PostgreSQL-bouw met een kleinere selectie bibliotheken. De databasegebruiker behoudt zijn numerieke identiteit. De pakketcontrole vergelijkt de uitvoer van de scanner met de distributielijsten. De [eenmalige proefrunner](release/runner/README.md) gebruikt bijgewerkte afhankelijkheden. De uitgave vermeldt de bekende versiemeldingen per pakket en de nog te beoordelen risico’s.
 
 De eigenaar kan een projectvraag aan een van de gekoppelde lokale programma’s sturen. Vervolgcontext, stoprecht, leesruimte en het downloaden van bewijzen zijn op desktop en mobiel onderzocht.
 
