@@ -121,6 +121,7 @@ def main():
         if gekoppeld:
             sp.run(sys.argv[2:], check=True)
             return
+        sp.run(["lds-studio", "vingerafdruk"], check=True, env=env)
         print(f"Open {url} met gebruiker beheer. Controleer het certificaat in {cert}.", flush=True)
         print("Het tijdelijke wachtwoord staat afgeschermd in", root / "aanmelding", flush=True)
         print("Dit is een wegwerplab. Exporteer eerst wat je wilt bewaren. Stop met Ctrl+C.", flush=True)

@@ -23,6 +23,7 @@ import (
 	"syscall"
 	"time"
 
+	"studio.local/lds/internal/artifact"
 	"studio.local/lds/internal/contract"
 	"studio.local/lds/internal/examples"
 	"studio.local/lds/internal/forge"
@@ -177,9 +178,29 @@ func fscheck() (bool, error) {
 	return true, nil
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "vingerafdruk" {
+		data := env("LDS_DATA", "/data/studio")
+		raw, err := os.ReadFile(env("LDS_TLS_CERT", filepath.Join(data, "tls.crt")))
+		block, _ := pem.Decode(raw)
+		if err != nil || block == nil || block.Type != "CERTIFICATE" {
+			fmt.Fprintln(os.Stderr, "Openbaar installatiecertificaat ontbreekt")
+			os.Exit(1)
+		}
+		cert, err := x509.ParseCertificate(block.Bytes)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Ongeldig installatiecertificaat")
+			os.Exit(1)
+		}
+		fmt.Printf("SHA-256 %s\nGeldig tot %s\n", artifact.Hash(cert.Raw), cert.NotAfter.UTC().Format(time.RFC3339))
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "version" {
 		fmt.Println(contract.Version)
 		return
+	}
+	if len(os.Args) != 1 {
+		fmt.Fprintln(os.Stderr, "Gebruik lds-studio zonder argumenten of kies version of vingerafdruk")
+		os.Exit(2)
 	}
 	if e := run(); e != nil {
 		// Geen database-URL of autorisatiegegevens in het log.

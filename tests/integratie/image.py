@@ -651,10 +651,18 @@ try:
     assert len(software.split()[0])==64
     for gebruiker in ("studio","smid","postgres"):
         docker("exec","-u",gebruiker,cid,"test","!","-w","/usr/local/bin/lds-studio")
+    if not upgrade:
+        import ssl
+        leaf = docker("exec", "-u", "studio", cid, "cat", "/data/studio/tls.crt")
+        shown = docker("exec", "-u", "studio", cid, "lds-studio", "vingerafdruk")
+        assert shown.splitlines()[0] == "SHA-256 " + hashlib.sha256(ssl.PEM_cert_to_DER_cert(leaf)).hexdigest()
+        assert len(shown.splitlines()) == 2 and "Geldig tot " in shown
+        print("Openbare vingerafdruk onafhankelijk nagerekend voor de eerste aanmelding", flush=True)
     code = docker("exec", "-u", "studio", cid, "cat", "/data/studio/startcode")
     assert len(code) > 30
     auth = {"login": "eigenaar", "password": secrets.token_urlsafe(27), "code": code}
     api(cid, "bootstrap", auth)
+    docker("exec","-u","studio",cid,"test","!","-e","/data/studio/startcode")
     csrf = api(cid, "session")["user"]["csrf"]
     p = api(cid, "projects/import", {"name": "Herstartproef", "target": "web", "confirm": True}, csrf)
     job = api(cid, "goals", {"goal": "Controleer na een herstart", "project": p["id"], "build_image": True, "advice": True}, csrf)

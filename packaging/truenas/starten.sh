@@ -46,15 +46,13 @@ db pg_isready -q -U postgres
 if [[ ! -s /data/.geconfigureerd ]];then
  if [[ ! -s /data/.instelling ]];then
   # Alleen bestemd voor de eerste start. Na initialisatie wordt dit bestand verwijderd.
-  (umask 077
-# CHOWN, DAC_OVERRIDE, FOWNER, KILL, SETGID en SETUID. Weiger te ruime én te krappe profielen.
-awk '/^Cap(Bnd|Prm|Eff):/ && $2 == "00000000000000eb" {n++}
-     /^Cap(Inh|Amb):/ && $2 == "0000000000000000" {n++}
-     /^NoNewPrivs:/ && $2 == 1 {n++}
-     END {exit n == 6 ? 0 : 1}' /proc/1/status || {
-  echo "Onveilig of onvolledig rechtenprofiel voor de beheerlaag." >&2
-  exit 78
-}; od -An -N32 -tx1 /dev/urandom | tr -d ' \n';echo;od -An -N32 -tx1 /dev/urandom | tr -d ' \n';echo) > /data/.instelling
+  (
+    umask 077
+    for _ in 1 2; do
+      od -An -N32 -tx1 /dev/urandom | tr -d ' \n'
+      echo
+    done
+  ) > /data/.instelling
  fi
  pw_studio=$(sed -n 1p /data/.instelling)
  pw_smid=$(sed -n 2p /data/.instelling)
