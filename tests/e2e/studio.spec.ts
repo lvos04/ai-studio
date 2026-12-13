@@ -92,7 +92,32 @@ test('Lokaal webproject van eerste aanmelding tot proefpakket', async ({ page, c
       expect(zip.suggestedFilename()).toBe('lds-worker-' + role + '-linux-amd64.zip')
       const target = join(work, 'pakket.zip')
       await zip.saveAs(target)
-      expect(readFileSync(target).includes(Buffer.from(code))).toBeFalsy()
+      const rawKit = readFileSync(target)
+      expect(rawKit.includes(Buffer.from(code))).toBeFalsy()
+      if (role === 'maker') {
+        // Chromium stuurt voor een bestandsdownload niet altijd een response-event.
+        // Lees dezelfde, nog geldige uitnodiging vóór gebruik ook via de gewone web-API.
+        const observed = await page.evaluate(async (href) => {
+          if (!href || !href.startsWith('/v1/workers/')) throw Error('Onverwacht downloadadres')
+          const response = await fetch(href, { cache: 'no-store', redirect: 'error' })
+          const data = await response.arrayBuffer()
+          const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data))
+          return {
+            status: response.status,
+            bytes: data.byteLength,
+            hash: Array.from(digest, (x) => x.toString(16).padStart(2, '0')).join(''),
+          }
+        }, path)
+        expect(observed).toEqual({
+          status: 200,
+          bytes: rawKit.byteLength,
+          hash: createHash('sha256').update(rawKit).digest('hex'),
+        })
+        if (!withVM)
+          console.log(
+            'F116 PASS Browserdownload en HTTPS-opvraag van dezelfde workeruitnodiging zijn bytegelijk',
+          )
+      }
       await dialog.getByText('Vingerafdrukken controleren').click()
       await dialog.getByText('Handmatig starten').click()
       const env = { PATH: '/usr/bin:/bin', TMPDIR: work, HOME: work, GOMAXPROCS: '1' }
