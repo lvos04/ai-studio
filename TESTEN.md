@@ -39,7 +39,7 @@ Playwright opent in iedere fase een schone browser. De eerste sessie maakt het p
 | Eerste start zonder internet | `bash studio.sh testen image archief` | Eigen lokale tags uit dezelfde broncommit, ZIP, Bubblewrap, Chromium, uitsluitend de lokale netwerkinterface |
 | Overstappen naar de nieuwe worker | `bash studio.sh testen workerwissel` | Volledige Git-geschiedenis met de eerdere werkerversie |
 | Virtuele worker | `bash studio.sh testen werkvm` | Kernel en QEMU uit de eigen ketenmap |
-| Webimage | `bash studio.sh testen webimage webdienst` | Docker en Skopeo. De tweede test gebruikt de download uit de eerste |
+| Webimage | `bash studio.sh testen bouwen image webimage appwizard webdienst` | Docker, de gecontroleerde wizard en Skopeo. Bewaar de volgorde voor twee echte downloads uit hetzelfde project |
 | Beheercontainer | `bash studio.sh testen image software wizard afscherming herstel signaal` | Eigen tag, Docker, kernel, QEMU, gecontroleerde formulieren en softwarelijsten |
 | Migratie | `bash studio.sh testen upgrade` | Zowel het getoetste image als de voorganger |
 | Aansluitingen | `bash studio.sh testen koppelingen cli-browser ontwerp projectvraag` | Afgeschermd testimage, programma’s en lokale rekenkern |
@@ -115,6 +115,14 @@ Bij de volledige reeks komen eerst de platformproeven. De gecontroleerde voorbee
 ## Dezelfde imageversie in formulier en register
 
 Gebruik na de voorbereiding `bash studio.sh testen image wizard register` voor de gekoppelde proef. Hiervoor zijn ook OpenSSL, Skopeo, de standaardinstallatie van de containergereedschappen en Bubblewrap nodig. Het registerprogramma komt uit het op SHA-256 gecontroleerde Ubuntu-pakket. De test bewaart geen register, certificaat of data na afloop. De meetreeks koppelt de nieuwe Git-revisie aan de tag en de volledige OCI-index.
+
+## Van webapp naar installatieprofiel
+
+Gebruik na de voorbereiding `bash studio.sh testen bouwen image webimage appwizard webdienst`. De stap `webimage` maakt via de browser eerst een teller en daarna een informatiepagina in één project. De SHA-256-controle moet bij de verkeerde versie, een gewijzigd bestand en een leeg bestand falen. De browser mag voor het narekenen niets uploaden.
+
+De stap `appwizard` vult twee officiële formulieren in en toetst de resulterende aanvragen met het sjabloon. De middleware is gesimuleerd. Alleen het sjabloon weigert een halve CPU. Dezelfde proef bewaart beide images in een afgescheiden register, verplaatst tijdelijk één tag en controleert of de oorspronkelijke digest nog steeds dezelfde inhoud geeft.
+
+De stap `webdienst` gebruikt Docker zonder externe netwerkverbinding. Een tweede exemplaar kan dezelfde poort in dezelfde netwerkruimte niet innemen. De teller blijft bruikbaar. De proef wisselt naar de informatiepagina, keert terug naar de teller en controleert de weergave en bediening op computer en telefoon. De dienst stopt na elke fase. De test controleert na afloop zijn eigen tags, containers en de SHA-256 van beide downloads.
 
 ## Afzonderlijke projectvragen
 

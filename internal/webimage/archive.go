@@ -11,7 +11,6 @@ import (
 	"embed"
 	"encoding/base64"
 	"errors"
-	"fmt"
 	"io"
 	"regexp"
 	"strings"
@@ -266,22 +265,4 @@ func bill(name, commit, digest string, l layer, web string) []byte {
 		"metadata":   record{"component": component("container", name, commit, digest)},
 		"components": []record{component("file", "web.zip", commit, web), component("application", "lds-web", Version, l.program), {"type": "framework", "name": "Go-standaardbibliotheek", "version": l.version}},
 	})
-}
-func Instructions(c contract.Image, sha string) []byte {
-	return []byte(fmt.Sprintf(`# Installatie van de webapp in een afzonderlijk lab
-
-Het archief bevat een Linux-image voor amd64. Getest bronpad %s.
-
-* De vaste lokale naam is %s.
-* SHA-256 van het bestand is %s.
-* De OCI-manifestdigest is %s.
-* De SHA-256 van de configuratie is %s.
-* De SHA-256 van de softwarelijst is %s.
-
-Controleer eerst het bestand. Importeer het op een geïsoleerde proefmachine met docker image load. Start als gebruiker en groep 16324, met een alleen-lezen bestandssysteem, zonder extra capabilities, volumes, apparaten of andere toegang. De interne HTTP-poort is 8080. Controleer /healthz. Een aanvangslimiet van een halve CPU en 128 MiB past bij het vaste webrecept. Verbind een vertrouwde TLS-ingang voor toegang door een browser. Het image verwerkt geen aanmeldingen en bewaart geen gegevens.
-
-Voor de gewone Custom App-wizard is een afzonderlijk toegankelijke, vertrouwde registry nodig. Er is niets naar een registry verstuurd. Controleer bij publicatie opnieuw de digest. Kies de gecontroleerde repository en vaste tag, koppel een vrije poort aan containerpoort 8080 en laat hostnetwerk en hostapparaten uit. Draai eerst als aparte testinstallatie. Een Docker-proef bewijst geen TrueNAS-installatie.
-
-Bewaar voor terugkeer het vorige getoetste archief en de bijbehorende softwarelijst. De dienst is stateless. Na vervanging of verwijdering blijft de bronuitgave in Studio beschikbaar.
-`, sha, c.Name, c.Archive, c.Digest, c.Config, c.SBOM))
 }

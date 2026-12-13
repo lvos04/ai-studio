@@ -78,7 +78,7 @@ func response(c catalog, r route) M {
 		media := map[string]string{"workers/{id}/package": "application/zip", "projects/{id}/export": "application/zip", "examples/{id}/download": "application/octet-stream", "releases/{id}/image": "application/x-tar", "releases/{id}/image-manual": "text/markdown"}
 		content = M{media[r.path]: M{}}
 		download = true
-	case "projects/{id}/report", "projects/{id}/brief", "releases/{id}/image-sbom":
+	case "projects/{id}/report", "projects/{id}/brief", "releases/{id}/image-sbom", "releases/{id}/image-profile":
 		download = true
 	case "artifacts/{id}/download":
 		content["application/zip"] = M{}

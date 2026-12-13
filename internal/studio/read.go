@@ -214,7 +214,7 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 		}
 		download(w, "bron-"+commit[:10]+".zip", "application/zip", b)
 		return nil
-	case "releases/image", "releases/image-sbom", "releases/image-manual":
+	case "releases/image", "releases/image-sbom", "releases/image-manual", "releases/image-profile":
 		return a.releaseImage(w, r, u, s.Releases[id], parts[2])
 	case "artifacts/download":
 		var pid, kind, digest string

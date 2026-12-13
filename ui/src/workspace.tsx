@@ -1,3 +1,4 @@
+import { Installation } from './installatie'
 import { FormFields, fieldError } from './fields'
 import { PlanStatus, ProposalDialog, type Proposed } from './proposal'
 import { Board, StopGoal, toestand } from './board'
@@ -1594,6 +1595,9 @@ function ReleaseList({ w, project }: { w: Work; project?: string }) {
                   </a>
                 ))}
               </div>
+              {r.install_profile && (
+                <Installation key={r.id} id={r.id} image={r.image} profile={r.install_profile} />
+              )}
             </details>
           )}
           <Signature w={w} r={r} />

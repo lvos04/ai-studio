@@ -144,6 +144,11 @@ for engine in ("chromium", "firefox", "webkit"):
 add("image", lock + "bash packaging/truenas/maak-image.sh", timeout=1200)
 add("archief", lock + "python3 tests/integratie/offline.py")
 add("wizard", lock + "python3 tests/integratie/formulier.py")
+add(
+    "appwizard",
+    lock
+    + "bash -ec 'python3 tests/integratie/appformulier.py && python3 tests/integratie/register.py --webapp'",
+)
 add("register", lock + "python3 tests/integratie/register.py")
 add("afscherming", lock + "python3 tests/integratie/afscherming.py")
 add(
@@ -229,6 +234,7 @@ containers = [
     "software",
     "meldingen",
     "wizard",
+    "appwizard",
     "register",
     "afscherming",
     "herstel",

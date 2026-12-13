@@ -94,6 +94,7 @@ var routes = []route{
 	{"releases/{id}/retry", "Probeer de uitgifte in Forgejo opnieuw", "owner", empty{}, ""},
 	{"releases/{id}/image", "Download het controleerbare OCI-archief", "project", nil, ""},
 	{"releases/{id}/image-sbom", "Download de softwarelijst van het webimage", "project", nil, ""},
+	{"releases/{id}/image-profile", "Download het gecontroleerde profiel voor de Custom App-wizard", "project", nil, ""},
 	{"releases/{id}/image-manual", "Download de instructie van deze versie", "project", nil, ""},
 	{"deployments/request", "Vraag een apart besluit over de lokale testomgeving", "owner", studio.StagePlan{}, "action target release_id digest current"},
 	{"deployments", "Voer het bevestigde besluit over de testomgeving uit", "owner", studio.DeployRequest{}, "approval_id arguments_hash target confirm"},

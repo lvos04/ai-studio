@@ -656,6 +656,9 @@ func (m *change) Publish(in PublishRequest) (Result, error) {
 		}
 		r.Image = g.Image
 		r.Runtime = g.Runtime
+		profile := webimage.Profile(*r.Image, r.SHA)
+		r.Install = &profile
+		evidence["install_profile_sha256"] = artifact.Hash(artifact.JSON(profile))
 		evidence["image"] = r.Image
 		evidence["niet_gecontroleerd"] = append(unknown, "start van deze specifieke imageversie op het doelplatform")
 	}

@@ -21,8 +21,9 @@ afbeeldingen = {
     "import": ("logs/import", 3),
     "incident": ("logs/incident", 3),
     "gitstoring": ("logs/gitstoring", 4),
-    "webimage": ("logs/webimage", 2),
-    "webdienst": ("logs/webimage", 1),
+    "webimage": ("logs/webimage", 4),
+    "webdienst": ("logs/webimage", 3),
+    "appwizard": ("logs/appformulier", 6),
     "herstel": ("logs/beelden", 3),
     "wizard": ("logs/formulier", 5),
     "emulator": ("android", 2),
@@ -94,10 +95,34 @@ bestanden = {
         )
     ],
     "webimage": [
-        "logs/webimage/" + f
-        for f in ("bewijs.json", "software.cdx.json", "installatie.md")
+        "logs/webimage/" + prefix + f
+        for prefix in ("", "nieuw-")
+        for f in (
+            "bewijs.json",
+            "software.cdx.json",
+            "installatie.md",
+            "wizard.json",
+            "webapp.tar",
+        )
     ],
-    "webdienst": ["logs/webimage/container.json"],
+    "appwizard": [
+        "logs/appformulier/" + f
+        for f in (
+            "aanvraag.json",
+            "nieuw-aanvraag.json",
+            "weergave.json",
+            "register.json",
+        )
+    ],
+    "webdienst": [
+        "logs/webimage/" + f
+        for f in (
+            "container.json",
+            "container-tweede.json",
+            "container-terug.json",
+            "wissel.json",
+        )
+    ],
     "projectvraag": [
         "logs/projectvraag/" + f
         for f in ("vraag.json", "vervolg.json", "stop.json", "tweede.json")

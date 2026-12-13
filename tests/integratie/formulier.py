@@ -142,7 +142,7 @@ def voorbereiden(downloaden):
     print("Webinterface 25.10.8 en 54 catalogusbestanden op SHA-256 gecontroleerd", flush=True)
 
 
-def afgezonderd(taak, inhoud):
+def afgezonderd(taak, inhoud, fout_opvangen=False):
     # Het sjabloon bevat een optionele Docker-client. De naamruimte heeft geen netwerk,
     # Docker-socket, gebruikersmap, apparaten of schrijfrecht op de programmabestanden.
     p = sp.run(
@@ -185,6 +185,7 @@ def afgezonderd(taak, inhoud):
             taak,
         ],
         input=inhoud,
+        stderr=sp.PIPE if fout_opvangen else None,
         stdout=sp.PIPE,
         check=True,
         timeout=30,

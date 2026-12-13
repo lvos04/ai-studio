@@ -82,6 +82,12 @@ Voor hulp bij een tekst kun je na het [koppelen van een lokaal programma](PROVID
 
 Opdrachten blijven binnen de gekozen recepten voor een takenlijst, teller, informatiepagina, zelf ingedeeld formulier of bestaande webbron. Opdrachttekst geeft geen toegang tot een shell. Bij geïmporteerde bron is het scriptgedrag van de preview beperkt. Voor de afzonderlijk in te schakelen lokale tekstbewerking gelden de voorwaarden in [PROVIDERS.md](PROVIDERS.md).
 
+## Een Linux-image van je webapp controleren
+
+Vink vóór de opdracht **Ook als Linux-image bouwen** aan. Open na de vrijgave **Uitgaven → Linux-image · amd64**. Bewaar het **OCI-archief**, de **Softwarelijst image**, de **Installatiekaart** en het **Wizardprofiel** samen met het uitgiftebewijs.
+
+Kies je TAR-bestand bij **Archief controleren**. De browser rekent de SHA-256 lokaal na. Stop bij een verschil. Open **Velden voor de Custom App-wizard** voor de instellingen die bij deze versie horen. Het getoonde register is een voorbeeld. Studio publiceert of installeert hier niets. Lees ook [de grenzen van de webapp en de proef met twee versies](INSTALL_TRUENAS.md#5-een-webapp-uit-een-project).
+
 ## Zelf controleren
 
 ```bash

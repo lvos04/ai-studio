@@ -30,12 +30,16 @@ func (a *API) releaseImage(w http.ResponseWriter, r *http.Request, u session, v 
 		return e
 	}
 	var checked struct {
-		Commit string         `json:"commit"`
-		Digest string         `json:"digest"`
-		Image  contract.Image `json:"image"`
+		Commit  string         `json:"commit"`
+		Digest  string         `json:"digest"`
+		Install string         `json:"install_profile_sha256"`
+		Image   contract.Image `json:"image"`
 	}
 	if json.Unmarshal(proof, &checked) != nil || checked.Commit != v.SHA || checked.Digest != v.Digest || checked.Image != *v.Image {
 		return conflict("Uitgiftebewijs en image verschillen")
+	}
+	if (v.Install != nil) != (checked.Install != "") || v.Install != nil && (*v.Install != webimage.Profile(checked.Image, v.SHA) || checked.Install != artifact.Hash(artifact.JSON(v.Install))) {
+		return conflict("Het wizardprofiel hoort niet bij deze uitgave")
 	}
 	b, e := get(v.Artifact, "web.zip", v.Digest)
 	if e != nil {
@@ -55,6 +59,11 @@ func (a *API) releaseImage(w http.ResponseWriter, r *http.Request, u session, v 
 		download(w, base+".tar", "application/x-tar", pack.Archive)
 	case "image-sbom":
 		download(w, base+".cdx.json", "application/json", pack.SBOM)
+	case "image-profile":
+		if v.Install == nil {
+			return missing
+		}
+		download(w, base+"-wizard.json", "application/json", artifact.JSON(v.Install))
 	case "image-manual":
 		download(w, base+"-installatie.md", "text/markdown; charset=utf-8", webimage.Instructions(pack.Identity, v.SHA))
 	default:

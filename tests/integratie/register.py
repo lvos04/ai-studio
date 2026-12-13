@@ -36,7 +36,7 @@ def som(pad):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def haal(k, ophalen):
+def haal(k, ophalen, voor_webapp):
     pad = k / "downloads" / PAKKET
     eis(not pad.is_symlink(), "Ongeldige cache")
     with tempfile.TemporaryDirectory(dir=k / "tmp") as basis:
@@ -76,7 +76,10 @@ def haal(k, ophalen):
         if ophalen:
             print("Registerpakket gecontroleerd", versie)
             return
-        studio(k, tmp, register, versie)
+        if voor_webapp:
+            webapp(k, tmp, register, versie)
+        else:
+            studio(k, tmp, register, versie)
 
 
 def uitpakken(pad, bron, digest):
@@ -164,6 +167,32 @@ def studio(k, tmp, register, versie):
     sp.run(["docker", "image", "save", "-o", bestand, naam], check=True)
     uitpakken(bestand, tmp / "bron", digest)
     bestand.unlink()
+    werk = afzonderen(tmp, register, digest)
+    info = json.loads((werk / "meting.json").read_bytes())
+    aantal = controleer(werk / "terug", digest)
+    eis(aantal == info["objecten"] and digest == info["digest"], "Ongelijke inhoud")
+    info.update(
+        {
+            "studio": broncommit,
+            "versie": versie,
+            "pakket_sha256": SOM,
+            "aanvraag": aanvraag,
+            "niet_gecontroleerd": [
+                "Extern register",
+                "Ophalen door TrueNAS-middleware",
+            ],
+        }
+    )
+    doel = k / "logs/register.json"
+    doel.write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n")
+    print(
+        "Gelijke index en",
+        aantal,
+        "gecontroleerde OCI-objecten uit de afgescheiden registerproef",
+    )
+
+
+def afzonderen(tmp, register, digest):
     werk = tmp / "werk"
     werk.mkdir(mode=0o700)
     host = socket.gethostbyname("localhost")
@@ -241,27 +270,172 @@ def studio(k, tmp, register, versie):
         digest,
     ]
     sp.run(args, check=True, timeout=240)
+    return werk
+
+
+def webapp(k, tmp, register, versie):
+    from appformulier import profiel
+
+    eis(__debug__, "Ingeschakelde controles vereist")
+    bron = tmp / "bron"
+    bron.mkdir(mode=0o700)
+    doel = k / "logs/appformulier"
+    keuzes = []
+    for prefix, naam in [("", "eerste"), ("nieuw-", "tweede")]:
+        plan = profiel(prefix)
+        opdracht = doel / (prefix + "aanvraag.json")
+        aanvraag = json.loads(opdracht.read_bytes())["values"]["image"]
+        eis(
+            aanvraag
+            == {
+                "repository": plan["repository"],
+                "tag": plan["tag"],
+                "pull_policy": "missing",
+            },
+            "Afwijkende aanvraag",
+        )
+        archief = k / "logs/webimage" / (prefix + "webapp.tar")
+        uitpakken(archief, bron / naam, plan["digest"])
+        keuzes.append(
+            {
+                "naam": naam,
+                "aanvraag": som(opdracht),
+                "repository": aanvraag["repository"],
+                "tag": aanvraag["tag"].split("@")[0],
+                "digest": plan["digest"],
+            }
+        )
+    (bron / "keuzes.json").write_text(json.dumps(keuzes))
+    werk = afzonderen(tmp, register, "webapp")
     info = json.loads((werk / "meting.json").read_bytes())
-    aantal = controleer(werk / "terug", digest)
-    eis(aantal == info["objecten"] and digest == info["digest"], "Ongelijke inhoud")
+    for i, naam in enumerate(["eerste", "tweede", "eerste"]):
+        keuze = keuzes[i % 2]
+        aantal = controleer(werk / ("terug-" + str(i)), keuze["digest"])
+        eis(
+            naam == keuze["naam"]
+            and info["opgehaald"][i] == {**keuze, "objecten": aantal},
+            "Afwijkend resultaat",
+        )
     info.update(
         {
-            "studio": broncommit,
             "versie": versie,
             "pakket_sha256": SOM,
-            "aanvraag": aanvraag,
             "niet_gecontroleerd": [
                 "Extern register",
                 "Ophalen door TrueNAS-middleware",
             ],
         }
     )
-    doel = k / "logs/register.json"
-    doel.write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n")
+    (doel / "register.json").write_text(
+        json.dumps(info, indent=2, ensure_ascii=False) + "\n"
+    )
+    print("Beide versies en de terugkeer via een apart TLS-register gecontroleerd")
+
+
+def webproef(shell, tlsversie):
+    eerste, tweede = json.loads(Path("/bron/keuzes.json").read_bytes())
+    eis(
+        eerste["repository"] == tweede["repository"]
+        and re.fullmatch(
+            re.escape(HOST) + ":" + str(POORT) + "/ontwikkeling/lds-web-[0-9a-f]{24}",
+            eerste["repository"],
+        )
+        and eerste["digest"] != tweede["digest"]
+        and eerste["tag"] != tweede["tag"],
+        "Geen twee versies uit één proefproject",
+    )
+    pad = "docker://" + eerste["repository"]
+
+    def bewaar(keuze, verwijzing):
+        sp.run(
+            [
+                *shell,
+                "--dest-cert-dir",
+                "tls",
+                "--digestfile",
+                "versie",
+                "oci:/bron/" + keuze["naam"],
+                pad + ":" + verwijzing["tag"],
+            ],
+            check=True,
+            timeout=30,
+        )
+        eis(
+            Path("versie").read_text().strip() == keuze["digest"],
+            "Manifest gewijzigd tijdens upload",
+        )
+
+    def getagd(keuze):
+        data = sp.check_output(
+            [
+                "skopeo",
+                "inspect",
+                "--raw",
+                "--cert-dir",
+                "tls",
+                pad + ":" + keuze["tag"],
+            ],
+            timeout=20,
+        )
+        return "sha256:" + hashlib.sha256(data).hexdigest()
+
+    def haal_terug(keuze, nr):
+        naam = "terug-" + str(nr)
+        sp.run(
+            [
+                *shell,
+                "--src-cert-dir",
+                "tls",
+                pad + "@" + keuze["digest"],
+                "oci:" + naam + ":proef",
+            ],
+            check=True,
+            timeout=30,
+        )
+        aantal = controleer(Path(naam), keuze["digest"])
+        eis(aantal == 4, "Configuratie, manifest en twee lagen verwacht")
+        return {**keuze, "objecten": aantal}
+
+    for naam, keuze in [("eerste", eerste), ("tweede", tweede)]:
+        eis(
+            keuze["naam"] == naam
+            and re.fullmatch("rev-[0-9a-f]{12}", keuze["tag"])
+            and re.fullmatch("sha256:[0-9a-f]{64}", keuze["digest"]),
+            "Onverwachte webappversie",
+        )
+        controleer(Path("/bron") / naam, keuze["digest"])
+        bewaar(keuze, keuze)
+    opgehaald = []
+    for i, keuze in enumerate([eerste, tweede]):
+        eis(getagd(keuze) == keuze["digest"], "Afwijkende tag")
+        opgehaald.append(haal_terug(keuze, i))
     print(
-        "Gelijke index en",
-        aantal,
-        "gecontroleerde OCI-objecten uit de afgescheiden registerproef",
+        "F211 PASS Beide webappversies onder de opgegeven tags via een eigen TLS-register bewaren en op digest teruglezen",
+        flush=True,
+    )
+    bewaar(tweede, eerste)
+    eis(getagd(eerste) == tweede["digest"], "Tagwissel niet zichtbaar")
+    opgehaald.append(haal_terug(eerste, 2))
+    bewaar(eerste, eerste)
+    eis(
+        getagd(eerste) == eerste["digest"] and getagd(tweede) == tweede["digest"],
+        "Versies niet hersteld",
+    )
+    Path("meting.json").write_text(
+        json.dumps(
+            {
+                "schema": "lds.webregister/v1",
+                "tls": tlsversie,
+                "netwerk": "alleen lokale lus",
+                "opgehaald": opgehaald,
+                "tijdelijke_tagwissel": tweede["digest"],
+                "tags_hersteld": True,
+            }
+        )
+    )
+    print(
+        "F212 PASS Na verplaatsing van de eerste tag nog steeds de oorspronkelijke inhoud op digest ophalen en beide tags herstellen",
+        flush=True,
     )
 
 
@@ -277,7 +451,10 @@ def binnen(digest):
         and not Path("/var/run/docker.sock").exists(),
         "Geen lokale proefomgeving",
     )
-    eis(re.fullmatch("sha256:[a-f0-9]{64}", digest), "Onverwachte digest")
+    eis(
+        digest == "webapp" or re.fullmatch("sha256:[a-f0-9]{64}", digest),
+        "Onverwachte digest",
+    )
     tls = Path("tls")
     tls.mkdir(mode=0o700)
     crt = tls / "ca.crt"
@@ -342,6 +519,9 @@ def binnen(digest):
             raise RuntimeError("Geen verbinding met het register")
         pad = "docker://" + HOST + ":" + str(POORT) + "/" + REPO
         shell = ["skopeo", "copy", "--all", "--preserve-digests", "--quiet"]
+        if digest == "webapp":
+            webproef(shell, tlsversie)
+            return
         sp.run(
             [
                 *shell,
@@ -415,9 +595,10 @@ def binnen(digest):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--ophalen", action="store_true")
+    parser.add_argument("--webapp", action="store_true")
     parser.add_argument("--binnen", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.binnen:
         binnen(args.binnen)
     else:
-        haal(Path(os.environ["KETEN"]).resolve(), args.ophalen)
+        haal(Path(os.environ["KETEN"]).resolve(), args.ophalen, args.webapp)

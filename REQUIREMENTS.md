@@ -38,11 +38,11 @@ De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per ui
 
 | ID | Oordeel | Meetstap | Aangetoond en resterende grens |
 |---|---|---|---|
-| B-01 | LOKAAL | image, webimage, webdienst, software | Linux-image, eigen web-OCI, onafhankelijke herbouw, laagcontrole, SBOM en starten van de feitelijke download. F59–F62. |
+| B-01 | LOKAAL | image, webimage, appwizard, webdienst, software | F59–F62 en F202–F212. Linux-image, twee eigen webapps van één project, onafhankelijke herbouw, SBOM, ongewijzigde lagen, formulier, tijdelijk TLS-register en gebruik van de downloads op twee schermmaten. |
 | B-02 | LOKAAL | browser, functies, chromium, firefox, webkit, toegang, browserworker, browserjob, sjablonen | F138–F140, F143–F144, F149–F160 en F187–F197. De projectwizard, vijf veldtypen, wijzigingen na plancontrole, twee schermbreedtes, geweigerde deelimport en het los geopende webpakket zijn beproefd. Verplichte proef per opdracht bij ingebouwde webrecepten, schermafbeeldingen, foutdetectie en vervanging van de controleworker. Versiekeuze zonder plaatsing, herstel na uitval, visuele afwijking, aanmeldreferentie, toetsenbord en 41 toegankelijkheidscontroles op schermen en toestanden. F14, F17, F86–F88 en F132–F133. |
 | B-03 | DEELS | windows, media, vensters, functies | F66–F70 en F134–F137. EXE, installatie en verwijdering in Wine, gebruik, hervatten en downloadcontrole. Installatie en bediening onder native Windows ontbreken. |
 | B-04 | LOKAAL | opstartbeeld | Synthetisch UEFI-voorbeeld met grafische uitvoer, browserbediening en terugval van B naar A. Dit is alleen de virtuele doelproef. |
-| B-05 | DEELS | wizard, register, herstel, upgrade | Applicatieformulier, lokale containerstart, migratie en terugkeer. De echte TrueNAS-installatie, systeemupgrade en verwijdering in de interface ontbreken. |
+| B-05 | DEELS | wizard, register, herstel, upgrade, webimage, appwizard, webdienst | F89–F92 en F202–F212. Studio en twee webappversies in het officiële formulier. Installatie, wissel, terugkeer en verwijdering lokaal met Docker. Migratie van de beheerlaag. De echte TrueNAS-installatie, upgrade en verwijdering in de interface ontbreken. |
 | B-06 | LOKAAL | android, emulator, functies | F63–F65 en F71. Getekende test-APK’s, bediening, update met gegevensbehoud en verwijderen in API 35. |
 | B-07 | BLOCKED | — | Geen fysieke box. CEC, HDR, AV1, stand-by en de werkelijke beeld- en geluidsketen zijn niet gemeten. |
 | S-01 | LOKAAL | wizard, herstel, afscherming | Geen privileged modus, beheersocket of gekozen hostpaden. Procesrechten gemeten. Productie-ixVolume niet onderzocht. |

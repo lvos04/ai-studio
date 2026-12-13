@@ -4,11 +4,14 @@ import { join, resolve, sep } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 import { createHash, randomBytes } from 'node:crypto'
 import assert from 'node:assert/strict'
+const webapp = process.argv.includes('--webapp')
+const nieuw = process.argv.includes('--tweede')
+const prefix = nieuw ? 'nieuw-' : ''
 const lezer = process.argv.includes('--lezer')
 const fouten = []
 const root = join(process.env.KETEN, 'tools', 'formulier', 'controle')
 const frontend = join(root, 'usr', 'share', 'truenas', 'webui')
-const output = join(process.env.KETEN, 'logs', 'formulier')
+const output = join(process.env.KETEN, 'logs', webapp ? 'appformulier' : 'formulier')
 mkdirSync(output, { recursive: true })
 const origin = 'https://formulier.invalid'
 const catalog = readFileSync(join(root, 'apps.json'))
@@ -161,15 +164,16 @@ function antwoord(method, params) {
   }
 }
 const browser = await chromium.launch({
-  slowMo: lezer ? 0 : 105,
+  slowMo: lezer || webapp ? 0 : 105,
   executablePath: process.env.LDS_CHROMIUM,
   args: ['--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND'],
 })
 const page = await browser.newPage({
   serviceWorkers: 'block',
-  recordVideo: lezer
-    ? undefined
-    : { dir: join(process.env.KETEN, 'tmp'), size: { width: 1360, height: 940 } },
+  recordVideo:
+    lezer || webapp
+      ? undefined
+      : { dir: join(process.env.KETEN, 'tmp'), size: { width: 1360, height: 940 } },
   viewport: { width: 1360, height: 940 },
   timezoneId: 'Europe/Amsterdam',
   locale: 'en-GB',
@@ -228,6 +232,35 @@ try {
     await shot('00-alleen-lezen')
     assert.equal(aanvraag, undefined)
     console.log('F89 PASS Het officiële formulier bewaakt het schrijfrecht van de gesimuleerde lezer')
+  } else if (webapp) {
+    const plan = JSON.parse(
+      readFileSync(join(process.env.KETEN, 'logs', 'webimage', prefix + 'wizard.json')),
+    )
+    assert.equal(plan.schema, 'lds.custom-app/v1')
+    assert.equal(plan.published, false)
+    const getal = (naam) => page.getByRole('spinbutton', { name: naam, exact: true })
+    await veld('Application Name').fill(plan.app_name)
+    await veld('Repository').fill(plan.repository)
+    await veld('Tag').fill(plan.tag)
+    await shot(nieuw ? '205-tweede-tag' : '205-eerste-tag')
+    await expect(keuze('Timezone')).toHaveValue("'" + plan.timezone + "' timezone")
+    await keuze('Restart Policy').click()
+    await page.getByRole('option', { name: /^Unless Stopped/ }).click()
+    await page.getByRole('checkbox', { name: 'Custom User' }).check()
+    await getal('User ID').fill(String(plan.user))
+    await getal('Group ID').fill(String(plan.group))
+    await knop('Add Ports').click()
+    await getal('Host Port').fill(String(plan.host_port))
+    await getal('Container Port').fill(String(plan.container_port))
+    await shot(nieuw ? '205-tweede-poort' : '205-eerste-poort')
+    await page.getByRole('checkbox', { name: /Enable Resource Limits/i }).check()
+    await getal('CPUs').fill(String(plan.cpus))
+    await getal('Memory (in MB)').fill(String(plan.memory_mb))
+    await getal('Memory (in MB)').blur()
+    await shot(nieuw ? '206-tweede-grenzen' : '206-eerste-grenzen')
+    await knop('Install').click()
+    await expect.poll(() => !!aanvraag).toBeTruthy()
+    writeFileSync(join(output, prefix + 'aanvraag.json'), JSON.stringify(aanvraag, null, 2))
   } else {
     await veld('Application Name').fill('leon-studio')
     await veld('Repository').fill('register.invalid:5443/ontwikkeling/leon-studio')

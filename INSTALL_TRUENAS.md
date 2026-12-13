@@ -74,3 +74,15 @@ Alle paden zijn absoluut in de container. Geef alleen bestandsnamen mee via de o
 | `LDS_HEALTH_FILE` | Optioneel lokaal signaal van de testomgeving. Bij een geconfigureerd maar ontbrekend of verlopen signaal stopt nieuwe toewijzing. |
 
 De webapp heeft geen sleutel voor TrueNAS, geen toegang tot de Docker-socket en geen functie om de actieve Studio te vervangen. Zie [problemen oplossen](TROUBLESHOOTING.md) als de container een onveilig of onvolledig profiel weigert.
+
+## 5. Een webapp uit een project
+
+Gebruik de kaart bij de specifieke uitgave. De velden hierboven gelden voor Studio zelf. Een statische webapp van een gebruiker heeft een ander profiel, zonder gegevensvolume of beheerpoort. Doe de proef alleen in een eigen afgeschermd lab met testgegevens. Het formulier en de profilering zijn apart getoetst. De echte installatiestap via TrueNAS-middleware blijft open.
+
+1. Controleer het archief in **Uitgaven → Linux-image · amd64** met **Archief controleren**. Vergelijk ook de manifestdigest, het versienummer en de hash van het wizardprofiel met het vertrouwde uitgiftebewijs.
+2. De voorbeeldrepository in het profiel hoort bij een tijdelijk, afgezonderd register. Controleer bij gebruik van een eigen labregister eerst of de tag en de digest daar naar exact dezelfde getoetste inhoud verwijzen. Een tag kan later wijzigen. Bewaar ook het originele archief.
+3. De [installatiekaart](internal/webimage/profiel.go) vermeldt voor dit profiel één CPU, 128 MB in de wizard, gebruiker en groep 16324 en TCP van hostpoort 18080 naar containerpoort 8080. Controleer de beschikbaarheid van de poort, toegang tot het lab en de isolatie. Het formulier laat een halve CPU toe, maar het sjabloon weigert dit. De aparte, strengere Docker-proef kan wel met een halve CPU starten.
+4. Houd uitgebreide rechten, hostnetwerk, hostpaden en apparaten uit. De dienst gebruikt geen blijvende opslag en heeft zelf geen TLS of aanmelding. Beperk de bereikbaarheid tot de eigen testomgeving. Controleer de status op `/healthz` en bedien de hoofdfunctie.
+5. Bewaar voor iedere wissel de vorige gecontroleerde kaart en digest. Bewaar eventueel ingevoerde lijstgegevens met de kopieerfunctie van de webapp. Test na de wissel de status en hoofdfunctie opnieuw. Keer bij een afwijking terug naar de oude digest. Verwijder bij afronding alleen de eigen testinstantie en controleer de poort.
+
+Het [testverslag](TESTEN.md#van-webapp-naar-installatieprofiel) beschrijft de geautomatiseerde proef met twee uitgaven, de registercontrole en de terugkeer in Docker.

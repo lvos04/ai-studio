@@ -795,6 +795,78 @@
         },
         "type": "object"
       },
+      "InstallProfile": {
+        "additionalProperties": false,
+        "properties": {
+          "app_name": {
+            "type": "string"
+          },
+          "archive_sha256": {
+            "type": "string"
+          },
+          "catalog": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "container_port": {
+            "type": "integer"
+          },
+          "cpus": {
+            "type": "integer"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "group": {
+            "type": "integer"
+          },
+          "health": {
+            "type": "string"
+          },
+          "host_port": {
+            "type": "integer"
+          },
+          "memory_mb": {
+            "type": "integer"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "restart": {
+            "type": "string"
+          },
+          "schema": {
+            "type": "string"
+          },
+          "storage": {
+            "type": "string"
+          },
+          "system": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "user": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "Intent": {
         "additionalProperties": false,
         "properties": {
@@ -1515,6 +1587,9 @@
           },
           "image": {
             "$ref": "#/components/schemas/Image"
+          },
+          "install_profile": {
+            "$ref": "#/components/schemas/InstallProfile"
           },
           "project": {
             "type": "string"
@@ -5846,6 +5921,65 @@
           }
         ],
         "summary": "Download de instructie van deze versie",
+        "x-lds-access": "project"
+      }
+    },
+    "/v1/releases/{id}/image-profile": {
+      "get": {
+        "operationId": "get_releases_id_image_profile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallProfile"
+                }
+              }
+            },
+            "description": "Verwerkt",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-SHA256": {
+                "schema": {
+                  "pattern": "^[a-f0-9]{64}$",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "sessie": []
+          }
+        ],
+        "summary": "Download het gecontroleerde profiel voor de Custom App-wizard",
         "x-lds-access": "project"
       }
     },

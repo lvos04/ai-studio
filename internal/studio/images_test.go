@@ -67,12 +67,30 @@ func TestBegrensdeWebuitgave(t *testing.T) {
 		t.Fatal("geen projectafscherming")
 	}
 	good := session{Actor: Actor{ID: artifact.ID(), Role: "reader", Project: l.project}}
-	for _, kind := range []string{"image", "image-sbom", "image-manual"} {
+	for _, kind := range []string{"image", "image-sbom", "image-manual", "image-profile"} {
 		w := httptest.NewRecorder()
 		if e := api.releaseImage(w, req, good, r, kind); e != nil || w.Code != 200 || artifact.Hash(w.Body.Bytes()) != w.Header().Get("X-Content-SHA256") {
 			t.Fatal("download", kind, e)
 		}
 	}
+	if r.Install == nil || r.Install.Commit != r.SHA || r.Install.Digest != r.Image.Digest || r.Install.CPUs != 1 || r.Install.Published {
+		t.Fatal("Verkeerd wizardprofiel")
+	}
+	if api.releaseImage(httptest.NewRecorder(), req, bad, r, "image-profile") != missing {
+		t.Fatal("Andere projectbevoegdheid geaccepteerd")
+	}
+	origineel := r.Install
+	r.Install = nil
+	if api.releaseImage(httptest.NewRecorder(), req, good, r, "image-profile") == nil {
+		t.Fatal("Ontbrekend wizardprofiel niet opgemerkt")
+	}
+	ander := *origineel
+	ander.User++
+	r.Install = &ander
+	if api.releaseImage(httptest.NewRecorder(), req, good, r, "image-profile") == nil {
+		t.Fatal("Gewijzigde gebruiker geaccepteerd")
+	}
+	r.Install = origineel
 	r.Image.Archive = artifact.Hash(nil)
 	if api.releaseImage(httptest.NewRecorder(), req, good, r, "image") == nil {
 		t.Fatal("onjuiste koppeling met bewijs")

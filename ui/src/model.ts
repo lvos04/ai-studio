@@ -209,7 +209,26 @@ export type Approval = {
   reason?: string
   expires: string
 }
+export type InstallProfile = {
+  system: string
+  catalog: string
+  app_name: string
+  repository: string
+  tag: string
+  digest: string
+  archive_sha256: string
+  user: number
+  group: number
+  protocol: string
+  host_port: number
+  container_port: number
+  cpus: number
+  memory_mb: number
+  timezone: string
+  health: string
+}
 export type Release = Entry & {
+  install_profile?: InstallProfile
   image?: WebImage
   signature?: string
   evidence_digest: string

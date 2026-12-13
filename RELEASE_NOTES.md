@@ -63,6 +63,10 @@ sha256sum "$KETEN/eigen-images.tar.gz"
 
 Een lokaal geladen image op een andere machine maakt het nog niet bereikbaar voor een wizard. Die route vereist een eigen bereikbaar testregister met de juiste digest. Alleen het beheerimage hoort in de wizard. Geef geen enkele container toegang tot de beheersocket of bestaande hostbestanden.
 
+## Twee webappversies terugvinden
+
+In de uitgepakte ZIP bevat `bewijs/stukken/webimage` de bestanden `webapp.tar` en `nieuw-webapp.tar` van hetzelfde proefproject, beide met de bijbehorende installatiekaart, softwarelijst, het wizardprofiel en het uitgiftebewijs. De eerste versie is een teller, de tweede een informatiepagina. Zie `bewijs/stukken/appwizard` voor de aanvragen, sjablooncontrole en registerproef. In `bewijs/stukken/webdienst` staat het gemeten verloop van de wissel en de terugkeer. De afzonderlijke voorbeelden maken geen deel uit van de drie beheerimages.
+
 ## Migreren
 
 De vrijgave opent de gekozen uitgave bovenaan de lijst. Een link naar een ontbrekende uitgave toont een aparte melding. Hiermee is een probleem verholpen waarbij een eerder pakket van een ander project kort bovenaan kon staan.

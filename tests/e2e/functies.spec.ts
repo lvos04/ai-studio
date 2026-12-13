@@ -1786,7 +1786,7 @@ if (process.env.LDS_TEST_APP === '1')
         await head(p, 'Uitgaven')
         await expect(p.locator('.release')).toContainText('Tag en alle drie bestanden teruggelezen')
         await herlaad(p)
-        await p.locator('.imageKit summary').click()
+        await p.locator('.imageKit > summary').click()
         await expect(p.locator('.imageKit')).toContainText(imageDigest)
         await context.grantPermissions(['clipboard-write', 'clipboard-read'], { origin })
         await btn(p, 'Kopieer manifestdigest').click()
@@ -1831,6 +1831,130 @@ if (process.env.LDS_TEST_APP === '1')
         }))
           writeFileSync(join(output, file), b)
         await shot(p, '61-downloads')
+      },
+    )
+    const imageFile = (name: string, buffer: Buffer) => ({ name, mimeType: 'application/x-tar', buffer })
+    const profiel = async (voegtoe: string, kit: Locator) => {
+      await kit.getByText('Velden voor de Custom App-wizard').click()
+      await expect(kit).toContainText('16324')
+      const data = await download(p, 'Wizardprofiel')
+      const plan = JSON.parse(data.toString())
+      const manifest = JSON.parse(readFileSync(join(output, voegtoe + 'bewijs.json'), 'utf8'))
+      expect(createHash('sha256').update(data).digest('hex')).toBe(manifest.install_profile_sha256)
+      expect(plan.schema).toBe('lds.custom-app/v1')
+      expect(plan.digest).toBe(manifest.image.digest)
+      expect(plan.archive_sha256).toBe(manifest.image.archive_sha256)
+      expect(plan.commit).toBe(manifest.commit)
+      expect(plan.tag).toBe('rev-' + manifest.commit.slice(0, 12) + '@' + plan.digest)
+      expect(plan.repository).toBe('register.invalid:5443/ontwikkeling/lds-web-' + manifest.project)
+      expect(plan.published).toBe(false)
+      for (const waarde of [plan.tag, plan.repository, plan.app_name, plan.system, plan.catalog]) {
+        await expect(kit).toContainText(waarde)
+        expect(readFileSync(join(output, voegtoe + 'installatie.md'), 'utf8')).toContain(waarde)
+      }
+      await btn(kit, 'Kopieer tag met digest').click()
+      expect(await p.evaluate(() => navigator.clipboard.readText())).toBe(plan.tag)
+      writeFileSync(join(output, voegtoe + 'wizard.json'), data)
+    }
+    const origineel = readFileSync(join(output, 'webapp.tar'))
+    await check(
+      'F202',
+      'Op telefoonformaat met toetsenbord een archief kiezen, leeg, te groot en gewijzigd weigeren en het originele bestand lokaal controleren',
+      async () => {
+        const kit = p.locator('.imageKit')
+        const veld = kit.getByLabel('Archief controleren')
+        const namen = ['leeg.tar', 'gewijzigd.tar', 'webapp.tar']
+        const gewijzigd = Buffer.from(origineel)
+        gewijzigd[gewijzigd.length - 1] ^= 1
+        const uploads: string[] = []
+        const controle = (r: any) => {
+          if (r.method() !== 'GET') uploads.push(r.method())
+        }
+        p.on('request', controle)
+        const kiezen = p.waitForEvent('filechooser')
+        await veld.focus()
+        await veld.press('Enter')
+        const picker = await kiezen
+        expect(picker.isMultiple()).toBe(false)
+        await picker.setFiles(imageFile(namen[0], Buffer.alloc(0)))
+        await expect(kit.getByRole('alert')).toContainText('maximaal 9 MiB')
+        await expect(kit.locator('.archiveName')).toHaveText('leeg.tar')
+        await veld.setInputFiles(imageFile('te-groot.tar', Buffer.alloc(9 * 1024 * 1024 + 1)))
+        await expect(kit.locator('.archiveName')).toHaveText('te-groot.tar')
+        await expect(kit.getByRole('alert')).toContainText('maximaal 9 MiB')
+        await veld.setInputFiles(imageFile(namen[1], gewijzigd))
+        await expect(kit.getByRole('alert')).toContainText('hoort niet bij deze uitgave')
+        await expect(kit.locator('.archiveName')).toHaveText('gewijzigd.tar')
+        await veld.setInputFiles(imageFile(namen[2], origineel))
+        await expect(kit.locator('.archiveName')).toHaveText('webapp.tar')
+        await expect(kit.getByRole('status')).toContainText('komt overeen')
+        await expect(kit.getByRole('alert')).toHaveCount(0)
+        p.off('request', controle)
+        expect(uploads).toEqual([])
+        await noOverflow(p)
+      },
+    )
+    await check(
+      'F203',
+      'Wizardvelden uit het scherm en de installatiekaart vergelijken met het gecontroleerde profielbestand',
+      async () => {
+        await profiel('', p.locator('.imageKit'))
+        await noOverflow(p)
+        await shot(p, '203-wizardprofiel')
+        await p.setViewportSize({ width: 1360, height: 940 })
+      },
+    )
+    await check(
+      'F204',
+      'Een tweede versie met dezelfde appnaam uitgeven en het voorgaande archief bij de nieuwe versie weigeren',
+      async () => {
+        await openProject(p, name)
+        await p.getByText('Grenzen en eisen').click()
+        await p.getByLabel('Ook als Linux-image bouwen').check()
+        await start(p, 'pagina', 'Bekijk het programma voor de volgende wedstrijd.')
+        const pipe = p.locator('.pipeline').first()
+        await expect(pipe).toContainText('5 van 5 stappen', { timeout: 45000 })
+        await btn(pipe, 'Beoordelen').click()
+        const box = dialog(p)
+        await expect(box).toContainText('Linux-image')
+        await expect(box).not.toContainText(imageDigest)
+        await box
+          .locator('[name=reason]')
+          .fill('De nieuwe informatiepagina hoort bij de tweede versie van het scorebord.')
+        for (const c of await box.getByRole('checkbox').all()) await c.check()
+        await btn(box, 'Proefversie vrijgeven').click()
+        await head(p, 'Uitgaven')
+        await expect(p.locator('.release')).toHaveCount(2)
+        const actueel = p.locator('.release').first()
+        await expect(actueel).toContainText('Tag en alle drie bestanden teruggelezen')
+        const kit = actueel.locator('.imageKit')
+        await kit.locator('summary').first().click()
+        const bewijs = await download(p, 'Uitgiftebewijs')
+        const info = JSON.parse(bewijs.toString()).image
+        expect(info.digest).not.toEqual(imageDigest)
+        const tar = await download(p, 'OCI-archief')
+        const software = await download(p, 'Softwarelijst image')
+        const handleiding = await download(p, 'Installatiekaart')
+        expect(createHash('sha256').update(tar).digest('hex')).toEqual(info.archive_sha256)
+        expect(createHash('sha256').update(software).digest('hex')).toEqual(info.sbom_sha256)
+        for (const [file, b] of Object.entries({
+          'webapp.tar': tar,
+          'software.cdx.json': software,
+          'bewijs.json': bewijs,
+          'installatie.md': handleiding,
+        }))
+          writeFileSync(join(output, 'nieuw-' + file), b)
+        const veld = kit.getByLabel('Archief controleren')
+        await veld.setInputFiles(imageFile('webapp.tar', origineel))
+        await expect(kit.getByRole('alert')).toContainText('hoort niet bij deze uitgave')
+        await veld.setInputFiles(imageFile('webapp.tar', tar))
+        await expect(kit.getByRole('status')).toContainText('komt overeen')
+        await profiel('nieuw-', kit)
+        const vorige = JSON.parse(readFileSync(join(output, 'wizard.json'), 'utf8'))
+        const volgende = JSON.parse(readFileSync(join(output, 'nieuw-wizard.json'), 'utf8'))
+        expect(volgende.app_name).toBe(vorige.app_name)
+        expect(volgende.tag).not.toBe(vorige.tag)
+        await shot(p, '204-wizardwissel')
       },
     )
     safe()

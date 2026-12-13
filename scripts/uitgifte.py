@@ -60,6 +60,74 @@ def openbaar(tekst):
     return tekst
 
 
+def controleer_webapps(stukken):
+    beelden = stukken / "webimage"
+    wizard = stukken / "appwizard"
+    weergave = json.loads((wizard / "weergave.json").read_bytes())
+    register = json.loads((wizard / "register.json").read_bytes())
+    wissel = json.loads((stukken / "webdienst/wissel.json").read_bytes())
+    fasen = wissel["fasen"]
+    eis(
+        wissel["schema"] == "lds.webwissel/v1"
+        and [f["fase"] for f in fasen] == ["eerste", "tweede", "terug"]
+        and [f["cpu"] for f in fasen] == ["0.5", "1", "1"]
+        and fasen[0]["digest"] == fasen[2]["digest"] != fasen[1]["digest"]
+        and fasen[0]["index"] == fasen[2]["index"] != fasen[1]["index"]
+        and weergave["schema"] == "lds.formulier/v1"
+        and weergave["installatie"] is False
+        and len(weergave["versies"]) == 2
+        and register["schema"] == "lds.webregister/v1"
+        and register["tls"] == "TLSv1.3"
+        and len(register["opgehaald"]) == 3
+        and register["tijdelijke_tagwissel"] == fasen[1]["digest"]
+        and register["tags_hersteld"] is True,
+        "De proeven met de webapp komen niet overeen",
+    )
+    for i, prefix in enumerate(["", "nieuw-", ""]):
+        fase, terug = fasen[i], register["opgehaald"][i]
+        bewijs = json.loads((beelden / (prefix + "bewijs.json")).read_bytes())
+        archief = beelden / (prefix + "webapp.tar")
+        sbom = beelden / (prefix + "software.cdx.json")
+        profiel = beelden / (prefix + "wizard.json")
+        plan = json.loads(profiel.read_bytes())
+        kaart = (beelden / (prefix + "installatie.md")).read_text()
+        aanvraag = wizard / (prefix + "aanvraag.json")
+        opgave = json.loads(aanvraag.read_bytes())["values"]["image"]
+        render = weergave["versies"][i % 2]
+        eis(
+            bewijs["commit"] == fase["versie"] == plan["commit"]
+            and bewijs["digest"] == fase["web"]
+            and bewijs["checksums"].strip() == fase["index"] + "  index.html"
+            and bewijs["image"]["archive_sha256"]
+            == sha(archief)
+            == plan["archive_sha256"]
+            and bewijs["image"]["sbom_sha256"] == sha(sbom)
+            and bewijs["install_profile_sha256"] == sha(profiel) == render["profiel"]
+            and bewijs["image"]["digest"]
+            == plan["digest"]
+            == fase["digest"]
+            == terug["digest"]
+            and plan["published"] is False
+            and all(
+                plan[k] in kaart
+                for k in ("commit", "archive_sha256", "tag", "repository")
+            )
+            and plan["repository"] == opgave["repository"] == terug["repository"]
+            and plan["tag"] == opgave["tag"] == terug["tag"] + "@" + terug["digest"]
+            and render["aanvraag"] == sha(aanvraag) == terug["aanvraag"]
+            and render["dienst"]["image"] == opgave["repository"] + ":" + opgave["tag"]
+            and render["dienst"]["privileged"] is False
+            and render["dienst"]["user"] == "16324:16324"
+            and render["dienst"]["deploy"]["resources"]["limits"]
+            == {"cpus": "1", "memory": "128M"}
+            and terug["objecten"] == 4
+            and fase["exitcode"] == 0
+            and fase["verwijderd"] is True
+            and fase["memory_mb"] == plan["memory_mb"] == 128,
+            "De uitgegeven webapp, wizard, register en gebruiksproef horen niet bij elkaar",
+        )
+
+
 def controleer_programmas(pakket, stappen, commit):
     test = {s["naam"]: s for s in stappen}
     linux = test["bouwen"]["linux"]
@@ -158,6 +226,7 @@ def controleer_programmas(pakket, stappen, commit):
         and register["onbekende_digest"] == "geweigerd",
         "De uitgave, aanvraag en het registerbewijs horen niet bij elkaar",
     )
+    controleer_webapps(pakket / "bewijs/stukken")
     sjablonen = pakket / "bewijs/stukken/sjablonen"
     atelier = json.loads((sjablonen / "atelier.json").read_bytes())
     eis(

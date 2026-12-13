@@ -3621,3 +3621,22 @@ dialog:has(.proposal) {
   .formLine input{grid-column:1/-1}
   .formFields .pair{flex-wrap:wrap}
 }
+
+.installation{border-top:1px solid var(--line);margin-top:16px;padding-top:12px;color:#182f3d;overflow-wrap:anywhere;min-width:0}
+.installation p{font-weight:400;font-size:13px;line-height:1.55}
+.installation .fileButton{display:inline-flex;flex-direction:row;cursor:pointer;position:relative}
+.installation .archiveName{display:block;font:400 12px/1.5 Mono,monospace;margin-top:8px}
+.installation .fileMatch,.installation .fileMismatch{font-weight:600}
+.installation details{margin-top:15px}
+.installation details summary{color:#0d604b}
+.installation details dl{display:grid;gap:8px 18px;grid-template-columns:145px minmax(0,1fr);padding:14px;border:1px solid var(--line);border-radius:8px;background:white}
+.installation details dt{font-weight:600}
+.installation details dd{margin:0;font:400 12px/1.65 Mono,monospace}
+.installation .fileMatch,.installation .fileMismatch{display:flex;align-items:flex-start;gap:7px;line-height:1.4;margin:12px 0}
+.installation .fileMatch{color:#0c5d44}
+.installation .fileMismatch{color:#9e2526}
+.installation svg{flex-shrink:0}
+@media(max-width:680px){
+  .installation details dl{grid-template-columns:minmax(0,1fr);gap:3px;padding:10px}
+  .installation details dt:not(:first-child){margin-top:7px}
+}
