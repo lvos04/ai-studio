@@ -1838,6 +1838,26 @@ if (process.env.LDS_TEST_APP === '1')
       await kit.getByText('Velden voor de Custom App-wizard').click()
       await expect(kit).toContainText('16324')
       const data = await download(p, 'Wizardprofiel')
+      // De browser kan een download afhandelen zonder een response-event.
+      // Lees de aangeklikte URL nogmaals en toets ook de API-koppen en de bytes.
+      const link = kit.getByRole('link', { name: 'Wizardprofiel', exact: true })
+      const gelezen = await link.evaluate(async (a: HTMLAnchorElement) => {
+        if (a.origin !== location.origin || !/^\/v1\/releases\/[^/]+\/image-profile$/.test(a.pathname))
+          throw Error('Onverwacht doel van het wizardprofiel')
+        const r = await fetch(a.href, { cache: 'no-store', mode: 'same-origin', redirect: 'error' })
+        return {
+          status: r.status,
+          type: r.headers.get('content-type'),
+          naam: r.headers.get('content-disposition'),
+          hash: r.headers.get('x-content-sha256'),
+          bytes: [...new Uint8Array(await r.arrayBuffer())],
+        }
+      })
+      expect(gelezen.status).toBe(200)
+      expect(gelezen.type).toBe('application/json')
+      expect(gelezen.naam).toMatch(/^attachment; filename="[^"]+-wizard\.json"$/)
+      expect(gelezen.hash).toBe(createHash('sha256').update(data).digest('hex'))
+      expect(Buffer.from(gelezen.bytes).equals(data)).toBe(true)
       const plan = JSON.parse(data.toString())
       const manifest = JSON.parse(readFileSync(join(output, voegtoe + 'bewijs.json'), 'utf8'))
       expect(createHash('sha256').update(data).digest('hex')).toBe(manifest.install_profile_sha256)

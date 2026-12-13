@@ -44,7 +44,10 @@ export function bewaking(origin, name, testId) {
         return
       }
     }
-    if (type === 'application/json' && !headers['content-disposition']) {
+    if (
+      type === 'application/json' &&
+      (!headers['content-disposition'] || req.resourceType() === 'fetch')
+    ) {
       try {
         entry.reply = await response.json()
       } catch {
