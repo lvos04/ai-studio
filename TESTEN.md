@@ -27,6 +27,7 @@ Voor uitsluitend de start-tot-uitgaveroute op de actuele lokale bouw gebruik je 
 | Aanmelding, eerste opdracht en API | `bash studio.sh testen browser aanroepen gebruik` | Chromium en Python-validatie |
 | Project, Git en gebruikersrechten | `bash studio.sh testen functies ondertekening import` | Tijdelijke gebruikers en sleutels worden binnen het lab gemaakt |
 | Fouten en herstel | `bash studio.sh testen incident gitstoring` | Alleen de eigen tijdelijke werkers en Git-dienst worden onderbroken |
+| Toetsenbord en toegankelijkheid | `bash studio.sh testen toegang` | Chromium en de vastgelegde versie van axe-core |
 | Browserengines | `bash studio.sh testen chromium firefox webkit` | De drie geïnstalleerde browsers |
 | Uitgepakte proefuitgave | `bash studio.sh testen pakket` | Actuele programmabouw, een schone broncommit, Gitleaks en toegang tot de openbare Forgejo-download |
 | Overstappen naar de nieuwe worker | `bash studio.sh testen workerwissel` | Volledige Git-geschiedenis met de eerdere werkerversie |
@@ -36,6 +37,12 @@ Voor uitsluitend de start-tot-uitgaveroute op de actuele lokale bouw gebruik je 
 | Migratie | `bash studio.sh testen upgrade` | Zowel het getoetste image als de voorganger |
 | Aansluitingen | `bash studio.sh testen koppelingen cli-browser ontwerp` | Afgeschermd testimage, programma’s en lokale rekenkern |
 | Bron en geheimen | `bash studio.sh testen onderdelen geheimen` | Git-geschiedenis, Gitleaks en de vastgelegde bronpakketten |
+
+## Toetsenbord en toegankelijkheid
+
+De aparte route `toegang` bedient de aanmelding, de inhoudslink, navigatie, de zoeker en modale schermen. Tab en Shift+Tab doorlopen het actieve venster en Escape geeft de focus terug. Ook de smalle weergave krijgt een toetsenbordproef. In Chromium controleert [axe-core](https://github.com/dequelabs/axe-core/blob/develop/doc/API.md) de gekozen regels voor WCAG A en AA en aanvullende adviezen. De afhankelijkheid is uitsluitend bestemd voor het testproces.
+
+Per scherm rapporteert `toegang.json` de aantallen uitgevoerde regels en de onbesliste gevallen. Het kleurverloop van de welkomstkaart krijgt een afzonderlijke contrastberekening met de laagste achtergrondwaarde. De uitkomst staat in `contrast.json`. De inhoud van de afgeschermde voorvertoning krijgt een eigen controle binnen het frame. De browser behoudt de gewone sandbox en netwerkbeperkingen. Een automatische scan vervangt geen volledige beoordeling door mensen met uiteenlopende hulpmiddelen.
 
 ## Uitgebreid lab voorbereiden
 

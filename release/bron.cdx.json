@@ -1398,6 +1398,28 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:npm/axe-core@4.14.1",
+      "purl": "pkg:npm/axe-core@4.14.1",
+      "name": "axe-core",
+      "version": "4.14.1",
+      "licenses": [
+        {
+          "expression": "MPL-2.0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "lds:integriteit",
+          "value": "sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ=="
+        },
+        {
+          "name": "lds:bereik",
+          "value": "ontwikkeling"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:npm/csstype@3.2.4",
       "purl": "pkg:npm/csstype@3.2.4",
       "name": "csstype",

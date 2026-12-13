@@ -39,7 +39,7 @@ De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per ui
 | ID | Oordeel | Meetstap | Aangetoond en resterende grens |
 |---|---|---|---|
 | B-01 | LOKAAL | image, webimage, webdienst, software | Linux-image, eigen web-OCI, onafhankelijke herbouw, laagcontrole, SBOM en starten van de feitelijke download. F59–F62. |
-| B-02 | LOKAAL | browser, functies, chromium, firefox, webkit | Werkende preview, bewuste visuele afwijking en opgeslagen aanmeldreferentie. F14, F17 en F86–F88. |
+| B-02 | LOKAAL | browser, functies, chromium, firefox, webkit, toegang | Preview, visuele afwijking, aanmeldreferentie, toetsenbord en 33 toegankelijkheidscontroles op schermen en toestanden. F14, F17, F86–F88 en F132–F133. |
 | B-03 | DEELS | windows, media, functies | F66–F70. EXE, doelarchitectuur, UI van dezelfde toepassing op Linux en hervatten. Native Windows-installatie, MSI en UI ontbreken. |
 | B-04 | LOKAAL | opstartbeeld | Synthetisch UEFI-voorbeeld met grafische uitvoer, browserbediening en terugval van B naar A. Dit is alleen de virtuele doelproef. |
 | B-05 | DEELS | wizard, herstel, upgrade | Applicatieformulier, lokale containerstart, migratie en terugkeer. De echte TrueNAS-installatie, systeemupgrade en verwijdering in de interface ontbreken. |

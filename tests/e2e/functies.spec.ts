@@ -2471,7 +2471,8 @@ test('Taakbord, afhankelijke taken en ingrepen zonder verlies', async ({ page: p
       await makeRunner(p, 'Sprintcapaciteit')
       await openProject(p, naam)
       await btn(p, 'Taakbord').click()
-      await expect(pakket(p)).toContainText('Gepauzeerd')
+      await expect(kaarten.filter({ has: pakket(p) }).locator('.badge')).toHaveText('Gepauzeerd')
+      await expect(pakket(p)).toHaveAccessibleDescription(/Gepauzeerd/)
       await expect(bord).toContainText('2 / 16 pogingen')
       await pakket(p).click()
       await btn(box, 'Taak hervatten').click()
@@ -2954,6 +2955,203 @@ test('Uitvoeringsplan vooraf bekijken en aan de uitgave binden', async ({ page: 
   )
   safe()
 })
+
+if (process.env.LDS_TEST_TOEGANG === '1') {
+  test('Toetsenbord en toegankelijke bediening op de belangrijkste schermen', async ({ page: p }) => {
+    test.setTimeout(240000)
+    const safe = await boundary(p)
+    await p.addInitScript({ path: join(process.cwd(), 'node_modules', 'axe-core', 'axe.min.js') })
+    const results: {
+      naam: string
+      regels: number
+      onbeslist: string[]
+      uitval: { id: string; doelen: string[] }[]
+    }[] = []
+    const scan = async (naam: string, scope = p.mainFrame()) => {
+      await scope.evaluate(() => document.fonts.ready.then(() => true))
+      const result = await scope.evaluate(async () => {
+        const analyse = await (window as any).axe.run(document, {
+          runOnly: {
+            type: 'tag',
+            values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'],
+          },
+          resultTypes: ['violations', 'incomplete', 'passes'],
+        })
+        return {
+          versie: analyse.testEngine.version,
+          regels: analyse.passes.length,
+          onbeslist: analyse.incomplete.map((v: any) => v.id),
+          handmatig: analyse.incomplete.map((v: any) => ({
+            id: v.id,
+            doelen: v.nodes.map((n: any) => n.target.join(' ')),
+          })),
+          uitval: analyse.violations.map((v: any) => ({
+            id: v.id,
+            doelen: v.nodes.map((n: any) => n.target.join(' ')),
+          })),
+        }
+      })
+      expect(result.versie).toBe('4.14.1')
+      expect(result.regels).toBeGreaterThan(5)
+      results.push({ naam, ...result })
+      writeFileSync(join(output, 'toegang.json'), JSON.stringify(results, null, 2))
+      if (result.uitval.length) console.log('Afwijking', naam, JSON.stringify(result.uitval).slice(0, 800))
+      await noOverflow(p)
+    }
+    const name = 'Buurtactiviteiten'
+    const box = dialog(p)
+    await p.goto('/')
+    await head(p, 'Welkom terug')
+    await scan('Aanmelden')
+    const invoer = p.locator('[name=login]')
+    await invoer.focus()
+    await p.keyboard.type('beheer')
+    await p.keyboard.press('Tab')
+    await expect(p.locator('[name=password]')).toBeFocused()
+    await p.keyboard.insertText(pw())
+    await p.keyboard.press('Enter')
+    await head(p, 'Overzicht')
+    await scan('Overzicht')
+    // De standaardcontrole kan een kleurverloop niet beoordelen. Toets
+    // alle teksten tegen het donkerste uiteinde, ook onder de lichte teller.
+    const contrast = await p.locator('.welcomeHead').evaluate((element) => {
+      const kleuren = (s: string) =>
+        Array.from(s.matchAll(/rgba?\((\d+), (\d+), (\d+)(?:, [\d.]+)?\)/g), (m) =>
+          m.slice(1, 4).map(Number),
+        )
+      const licht = (rgb: number[]) =>
+        rgb.reduce((l, x, i) => {
+          const c = x / 255
+          return l + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+        }, 0)
+      const stops = kleuren(getComputedStyle(element).backgroundImage)
+      if (stops.length !== 2) throw Error('Kleurverloop gewijzigd')
+      const ondergrens = licht(stops[0].map((c, i) => Math.min(c, stops[1][i])))
+      return Array.from(element.querySelectorAll('.eyebrow,h2,p,.tally')).map((n) => {
+        const fg = licht(kleuren(getComputedStyle(n).color)[0])
+        return Math.floor(((ondergrens + 0.05) / (fg + 0.05)) * 100) / 100
+      })
+    })
+    expect(contrast).toHaveLength(4)
+    expect(Math.min(...contrast)).toBeGreaterThanOrEqual(4.5)
+    writeFileSync(
+      join(output, 'contrast.json'),
+      JSON.stringify(
+        { naam: 'Overzicht', minimum: Math.min(...contrast), verhoudingen: contrast },
+        null,
+        2,
+      ),
+    )
+    await p.keyboard.press('Tab')
+    await expect(p.getByRole('link', { name: 'Naar inhoud' })).toBeFocused()
+    await p.keyboard.press('Enter')
+    await expect(p.getByRole('main')).toBeFocused()
+    await p.keyboard.press('Control+k')
+    await expect(box).toBeVisible()
+    await scan('Zoeken')
+    await p.keyboard.press('Escape')
+    await expect(box).toHaveCount(0)
+    for (const name of [
+      'Projecten',
+      'Opdrachten',
+      'Bouw en test',
+      'Uitgaven',
+      'Runners',
+      'Integraties',
+      'Goedkeuringen',
+      'Logboek',
+      'Instellingen',
+    ]) {
+      await nav(p, name)
+      await scan(name)
+    }
+    await nav(p, 'Projecten')
+    await btn(p, 'Nieuw project').focus()
+    await p.keyboard.press('Enter')
+    await scan('Nieuw project')
+    for (let i = 0; i < 15; i++) {
+      await p.keyboard.press('Tab')
+      expect(await box.evaluate((e) => e.contains(document.activeElement))).toBe(true)
+    }
+    await p.keyboard.press('Escape')
+    await expect(btn(p, 'Nieuw project')).toBeFocused()
+    await makeProject(p, name)
+    await btn(p, 'Runner maken').click()
+    await scan('Runner toevoegen')
+    await p.keyboard.press('Escape')
+    await makeRunner(p, 'Ochtend')
+    await scan('Runnerbeheer')
+    await openProject(p, name)
+    await scan('Werkruimte')
+    await p.getByLabel('Opdracht', { exact: true }).fill('Houd de activiteiten bij')
+    await p.locator('.compose details > summary').click()
+    await scan('Grenzen')
+    await btn(p, 'Bekijk voorstel').click()
+    await scan('Uitvoeringsplan')
+    await btn(box, 'Start volgens plan').click()
+    await expect(p.locator('.pipeline')).toBeVisible()
+    await btn(p, 'Bekijk preview').click({ timeout: 38000 })
+    await expect(p.frameLocator('iframe').getByRole('heading', { name })).toBeVisible()
+    await scan('Voorvertoning')
+    const voorbeeld = p.frames().find((f) => f.url().endsWith('/preview'))
+    if (!voorbeeld) throw Error('Geen afgeschermde preview')
+    await scan('Inhoud van de afgeschermde preview', voorbeeld)
+    for (const tab of ['Taakbord', 'Gesprek', 'Broncode', 'Git', 'Activiteit', 'Werkruimte']) {
+      await btn(p, tab).click()
+      await p.waitForLoadState('domcontentloaded')
+      await scan('Project · ' + tab)
+    }
+    await p.locator('.reqs summary').first().click()
+    await btn(p, 'Uitvoeringsplan').click()
+    await scan('Opgeslagen plan')
+    await btn(box, 'Terug').click()
+    await btn(p, 'Beoordelen').click({ timeout: 27000 })
+    await scan('Vrijgavebesluit')
+    await box.locator('[name=reason]').fill('Lokale controle van de gebruikersinterface.')
+    for (const c of await box.getByRole('checkbox').all()) await c.check()
+    await btn(box, 'Proefversie vrijgeven').click()
+    await head(p, 'Uitgaven')
+    await expect(p.getByText('Tag en alle drie bestanden teruggelezen').first()).toBeVisible()
+    await scan('Uitgave met bewijs')
+    await p.setViewportSize({ width: 360, height: 800 })
+    await scan('Uitgave op telefoon')
+    await btn(p, 'Menu openen').click()
+    await scan('Mobiele navigatie')
+    await expect(btn(p, 'Sluiten')).toBeFocused()
+    await p.keyboard.press('Shift+Tab')
+    await expect(btn(p, 'Afmelden')).toBeFocused()
+    await p.keyboard.press('Tab')
+    await expect(btn(p, 'Sluiten')).toBeFocused()
+    await p.keyboard.press('Escape')
+    await expect(btn(p, 'Menu openen')).toBeFocused()
+    await btn(p, 'Menu openen').click()
+    await nav(p, 'Instellingen')
+    await scan('Instellingen op telefoon')
+    await btn(p, 'Menu openen').click()
+    await btn(p, 'Afmelden').click()
+    await head(p, 'Welkom terug')
+    await scan('Aanmelden op telefoon')
+    await check(
+      'F132',
+      'Toetsenbord gebruiken voor aanmelding, inhoudslink, zoeker, projectvenster en focusterugkeer',
+      async () => {
+        expect(results.length).toBeGreaterThanOrEqual(33)
+        safe()
+      },
+    )
+    await check(
+      'F133',
+      'Toegankelijkheidsregels automatisch controleren op de hoofdpagina’s, dialoogvensters en projectschermen',
+      async () => {
+        expect(results.filter((s) => s.uitval.length)).toEqual([])
+        console.log(
+          results.length +
+            ' schermen of toestanden gemeten. Onbesliste regels staan apart in het meetbestand.',
+        )
+      },
+    )
+  })
+}
 
 test('Afgewezen code, tweede factor en noodstop', async ({ page: p }) => {
   const safe = await boundary(p)

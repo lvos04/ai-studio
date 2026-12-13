@@ -63,6 +63,7 @@
 | npm | `@playwright/test` | `1.66.0` | Apache-2.0 | ontwikkeling |
 | npm | `@types/react` | `19.3.3` | MIT | web |
 | npm | `@types/react-dom` | `19.3.0` | MIT | ontwikkeling |
+| npm | `axe-core` | `4.14.1` | MPL-2.0 | ontwikkeling |
 | npm | `csstype` | `3.2.4` | MIT | web |
 | npm | `esbuild` | `0.28.2` | MIT | ontwikkeling |
 | npm | `lucide-react` | `1.91.0` | ISC AND MIT | web |

@@ -84,6 +84,7 @@ add(
 )
 add("browser", demo + "npm run test:e2e", "browser")
 add("functies", browser, "functies", 900)
+functies("toegang", "LDS_TEST_TOEGANG=1", "Toetsenbord en toegankelijke bediening")
 functies("ondertekening", "LDS_TEST_SIGN=1", "Losse ondertekening")
 functies("import", "LDS_TEST_IMPORT=1", "Bestaande repositories")
 functies("incident", "LDS_TEST_INCIDENT=1", "Incident met broninstructie")
@@ -159,6 +160,7 @@ uitgebreid = [
     "workerwissel",
     "pakket",
     "functies",
+    "toegang",
     "ondertekening",
     "import",
     "incident",

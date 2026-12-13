@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, type KeyboardEvent, useId, useRef, useState, type ReactNode } from 'react'
 import {
   Check,
   ChevronRight,
@@ -85,7 +85,7 @@ export function Empty({
       <div className="emptyIcon">
         <Icon size={24} />
       </div>
-      <h3>{title}</h3>
+      <h2>{title}</h2>
       {children && <p>{children}</p>}
       {action}
     </div>
@@ -152,6 +152,27 @@ export function CopyText({ text, label: desc = 'Kopieer' }: { text: string; labe
     </button>
   )
 }
+// Houd Tab en Shift+Tab in het actieve venster, ook als opties veranderen.
+export function focusLoop(e: KeyboardEvent<HTMLElement>) {
+  if (e.key !== 'Tab' || e.defaultPrevented) return
+  const items = Array.from(
+    e.currentTarget.querySelectorAll<HTMLElement>(
+      'a[href],button,input,textarea,select,summary,[tabindex]',
+    ),
+  ).filter(
+    (item) =>
+      item.tabIndex >= 0 &&
+      !item.matches(':disabled') &&
+      item.getClientRects().length &&
+      getComputedStyle(item).visibility === 'visible',
+  )
+  const first = items[0],
+    last = items.at(-1)
+  if (first && last && (e.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+    e.preventDefault()
+    ;(e.shiftKey ? last : first).focus()
+  }
+}
 export function Modal({
   title,
   subtitle,
@@ -165,14 +186,19 @@ export function Modal({
 }) {
   const heading = useId()
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current!
+    const trigger = document.activeElement
     el.showModal()
-    return () => el.close()
+    return () => {
+      el.close()
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true })
+    }
   }, [])
   return (
     <dialog
       ref={ref}
+      onKeyDown={focusLoop}
       aria-labelledby={heading}
       onCancel={(e) => {
         e.preventDefault()

@@ -27,6 +27,7 @@ Het opzetten van een beheerderssessie, projectrechten, tweede factor en noodstop
 * Een onafhankelijke tweede fysieke herstelmachine, fysieke stroomuitval in elke schrijfhandeling, netwerkscheiding van een echt LAN en externe monitoring van productie. De opslagproeven gebruiken eigen tijdelijke volumes.
 * Windows-installatie en native vensterbediening, MSI, Windows-codecertificaat, winkels, een Apple-bouwmachine, echte telefoon en tv-box. UEFI, Android en de worker-VM zijn uitsluitend lokaal gevirtualiseerd. De opstartproef voor tv is een klein testdoel. Fysieke HDMI-, geluid-, afstandsbediening- en stand-byproeven ontbreken.
 * Echte provideraccounts, abonnementsvoorwaarden van een gebruiker, kosten buiten de proef, onbemande algemene agents en een publicatie naar een externe Git-server. Er is geen externe CI-uitkomst.
+* Toegankelijkheid met fysieke hulpapparatuur, handmatige beoordeling door verschillende gebruikers en formele WCAG-conformiteit. De geautomatiseerde schermcontroles bestrijken een selectie van de interface.
 * Externe beveiligingsaudit, formele risicoacceptatie en rechten voor verdere distributie van zelfstandige software van derden. Gebruik de dependencylijst en de bronverwijzingen bij eigen beoordeling.
 
 De installatie is niet bestemd voor productiegegevens. Verwijder eigen wegwerpinstallaties na de proef. Bewaar alleen bewust geëxporteerde, gecontroleerde bestanden.

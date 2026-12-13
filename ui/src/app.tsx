@@ -42,7 +42,7 @@ import {
   type Work,
 } from './model'
 import { Auth } from './auth'
-import { Brand, Modal } from './common'
+import { Brand, Modal, focusLoop } from './common'
 import { Home, Projects, Workspace, Goals, Builds, Releases, Logbook } from './workspace'
 import { Dialogs, Approvals, Integrations, Preferences, Runners } from './management'
 import './style.css'
@@ -114,6 +114,22 @@ function Shell({ user, refreshSession }: { user: User; refreshSession: () => Pro
   const [menu, setMenu] = useState(false),
     [small, setSmall] = useState(false),
     [search, setSearch] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const menuClose = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!menu) return
+    const desktop = window.matchMedia('(min-width:1001px)')
+    const resize = () => {
+      if (desktop.matches) setMenu(false)
+    }
+    menuClose.current?.focus()
+    const previous = toggle.current
+    desktop.addEventListener('change', resize)
+    return () => {
+      desktop.removeEventListener('change', resize)
+      if (!desktop.matches) previous?.focus({ preventScroll: true })
+    }
+  }, [menu])
   const gate = useRef(false),
     owner = user.role === 'owner'
   const page = route.page
@@ -312,18 +328,37 @@ function Shell({ user, refreshSession }: { user: User; refreshSession: () => Pro
         Naar inhoud
       </a>
       {menu && <button className="scrim" aria-label="Menu sluiten" onClick={() => setMenu(false)} />}
-      <aside className="nav">
+      <div
+        className="nav"
+        id="zijmenu"
+        role={menu ? 'dialog' : 'complementary'}
+        aria-modal={menu || undefined}
+        aria-label="Navigatie"
+        onKeyDown={menu ? focusLoop : undefined}
+      >
         <div className="brandRow">
           <Brand />
-          <button className="icon mobile" aria-label="Sluiten" onClick={() => setMenu(false)}>
+          <button
+            ref={menuClose}
+            className="icon mobile"
+            aria-label="Sluiten"
+            onClick={() => setMenu(false)}
+          >
             <X size={20} />
           </button>
         </div>
-        <button className="find" aria-label="Zoeken" onClick={() => setSearch(true)}>
-          <Search size={16} />
-          <span>Zoeken</span>
-          <kbd>Ctrl K</kbd>
-        </button>
+        <div className="searchControl">
+          <button
+            className="find"
+            aria-label="Zoeken"
+            aria-keyshortcuts="Control+k Meta+k"
+            onClick={() => setSearch(true)}
+          >
+            <Search size={16} />
+            <span>Zoeken</span>
+          </button>
+          <kbd aria-hidden="true">Ctrl K</kbd>
+        </div>
         <nav aria-label="Hoofdnavigatie">
           <small>WERKPLAATS</small>
           {nav(['start', 'projecten', 'doelen', 'tests', 'uitgaven'])}
@@ -354,10 +389,17 @@ function Shell({ user, refreshSession }: { user: User; refreshSession: () => Pro
             </button>
           </div>
         </div>
-      </aside>
-      <div className="body">
+      </div>
+      <div className="body" inert={menu}>
         <header className="bar">
-          <button className="icon mobile" aria-label="Menu openen" onClick={() => setMenu(true)}>
+          <button
+            ref={toggle}
+            className="icon mobile"
+            aria-label="Menu openen"
+            aria-controls="zijmenu"
+            aria-expanded={menu}
+            onClick={() => setMenu(true)}
+          >
             <Menu size={21} />
           </button>
           <button className="icon desktop" aria-label="Zijbalk wisselen" onClick={() => setSmall(!small)}>

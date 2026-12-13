@@ -36,6 +36,11 @@ bestanden = {
     "werkvm": ["logs/werkvm/meting.json", "logs/proefbewijs.json"],
     "afscherming": ["logs/grenzen.json"],
     "herstel": ["logs/herstelvm.json"],
+    "toegang": [
+        "logs/toegang/toegang.json",
+        "logs/toegang/functies.json",
+        "logs/toegang/contrast.json",
+    ],
     "media": ["windows/functies.json"],
     "emulator": ["android/meting.json"],
     "incident": ["logs/incident/meting.json"],

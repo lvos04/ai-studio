@@ -334,23 +334,27 @@ export function Board({ w, goals, terug }: { w: Work; goals: Goal[]; terug: () =
         ? (nodig.length ? 'Wacht op ' : 'Na ') + takenNaam(nodig.length ? nodig : deps, taken)
         : 'Start van het plan'
     return (
-      <button
-        className={'taskCard' + (parent ? ' child' : '')}
-        key={j.id}
-        onClick={() => kies(j.id)}
-        aria-label={'Taak ' + nr + ' · ' + j.label}
-      >
-        <span className="cardTop">
+      <div className={'taskCard' + (parent ? ' child' : '')} key={j.id}>
+        <span className="cardTop" id={'rol-' + j.id}>
           <b>{String(nr).padStart(2, '0')}</b>
           {label(j.role)}
         </span>
-        <strong>{j.label}</strong>
-        <span className="taskArrow">
+        <button
+          className="cardTitle"
+          onClick={() => kies(j.id)}
+          aria-label={'Taak ' + nr + ' · ' + j.label}
+          aria-describedby={'rol-' + j.id + ' volgorde-' + j.id + ' toestand-' + j.id}
+        >
+          {j.label}
+        </button>
+        <span className="taskArrow" id={'volgorde-' + j.id}>
           {parent ? <GitBranch size={14} /> : <Workflow size={14} />}
           {wijzer}
         </span>
-        <Badge state={j.state} />
-      </button>
+        <span id={'toestand-' + j.id}>
+          <Badge state={j.state} />
+        </span>
+      </div>
     )
   }
   const volg = rijen ? (
@@ -382,6 +386,7 @@ export function Board({ w, goals, terug }: { w: Work; goals: Goal[]; terug: () =
   return (
     <div className="board stack">
       <Panel className="boardHead">
+        <h2 className="onlyReader">Taken en afhankelijkheden</h2>
         <div className="boardControls">
           <select
             value={g.id}

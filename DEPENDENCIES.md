@@ -1,6 +1,6 @@
 # Bronafhankelijkheden en herkomst
 
-De [versie- en licentielijst](release/onderdelen.md) omvat de 20 externe Go-modules uit de geselecteerde modulegraaf en 53 npm-pakketten uit de lockfile. De [machinaal leesbare lijst](release/onderdelen.lock.json) legt ook de integriteitswaarde per pakket vast. De [softwarelijst van de bron](release/bron.cdx.json) gebruikt CycloneDX 1.6. Een vermelding in de broninventaris betekent niet dat het pakket in elke uitvoerbare versie zit.
+De [versie- en licentielijst](release/onderdelen.md) omvat de 20 externe Go-modules uit de geselecteerde modulegraaf en 54 npm-pakketten uit de lockfile. De [machinaal leesbare lijst](release/onderdelen.lock.json) legt ook de integriteitswaarde per pakket vast. De [softwarelijst van de bron](release/bron.cdx.json) gebruikt CycloneDX 1.6. Een vermelding in de broninventaris betekent niet dat het pakket in elke uitvoerbare versie zit.
 
 * `go.mod` en `go.sum` leggen de directe en gebruikte transitieve afhankelijkheden vast. Het inventarisprogramma leest daarnaast de volledige modulegraaf met een tijdelijke kopie van het modulebestand. Het markeert de modules die `go list -deps ./cmd/...` terugvindt apart.
 * `package.json` en `package-lock.json` leggen de webversies vast. De installatie gebruikt `npm ci --ignore-scripts`. Optionele binaire pakketten voor andere platformen zijn opgenomen. Daarvoor is bij het samenstellen de pakketmetadata inclusief integriteit vergeleken met de lockfile.

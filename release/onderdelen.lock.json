@@ -531,6 +531,15 @@
   },
   {
     "bron": "npm",
+    "naam": "axe-core",
+    "versie": "4.14.1",
+    "licentie": "MPL-2.0",
+    "controle": "sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==",
+    "bereik": "ontwikkeling",
+    "licentiebestand": "af175b9d96ee93c21a036152e1b905b0b95304d4ae8c2c921c7609100ba8df7e"
+  },
+  {
+    "bron": "npm",
     "naam": "csstype",
     "versie": "3.2.4",
     "licentie": "MIT",

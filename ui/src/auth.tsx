@@ -76,7 +76,7 @@ export function Auth({ session, refresh }: { session: Session; refresh: () => Pr
   }
   return (
     <div className="auth">
-      <section className="art">
+      <section className="art" aria-label="Over Leon Development Studio">
         <Brand />
         <div className="intro">
           <Layers />

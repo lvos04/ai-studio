@@ -590,7 +590,19 @@ details[open] > summary {
   padding: 27px 9px 28px;
   justify-content: space-between;
 }
+.onlyReader {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.searchControl {
+  position: relative;
+}
 .find {
+  width: 100%;
   border: 1px solid #344550;
   background: #1d2e39;
   color: #bcc9d0;
@@ -606,7 +618,12 @@ details[open] > summary {
   background: #263b47;
   border-color: #58717c;
 }
-.find kbd {
+.searchControl kbd {
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
   font:
     11px Inter,
     sans-serif;
@@ -1185,6 +1202,9 @@ details[open] > summary {
   justify-items: center;
   gap: 10px;
   text-align: center;
+}
+.empty h2 {
+  font-size: 15px;
 }
 .empty p {
   max-width: 410px;
@@ -1845,7 +1865,7 @@ dialog::backdrop {
   .slim .infra div,
   .slim .identity div,
   .slim .find span,
-  .slim .find kbd,
+  .slim .searchControl kbd,
   .slim .nav nav b,
   .slim .avatar {
     display: none;
@@ -2958,6 +2978,10 @@ dialog:has(.sourceEdit) {
   padding: 18px 3px;
 }
 .taskCard {
+  position: relative;
+  background: white;
+  border: 1px solid #d5dee1;
+  box-shadow: var(--shadow);
   width: 100%;
   display: grid;
   justify-items: start;
@@ -2974,9 +2998,27 @@ dialog:has(.sourceEdit) {
 .taskCard + .taskCard {
   margin-top: 11px;
 }
-.taskCard strong {
+.taskCard .cardTitle {
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+  font-weight: 680;
+  transform: none;
   color: var(--ink);
   font-size: 14px;
+}
+.cardTitle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+}
+.taskCard:has(.cardTitle:focus-visible) {
+  outline: 3px solid #3d9dce;
+  outline-offset: 2px;
 }
 .taskCard .taskArrow,
 .cardTop {
@@ -3103,7 +3145,7 @@ dialog:has(.sourceEdit) {
   .taskSequence .taskCard {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-  .taskSequence .taskCard strong {
+  .taskSequence .taskCard .cardTitle {
     grid-row: 2;
   }
   .taskSequence .taskCard .taskArrow {
@@ -3132,7 +3174,7 @@ dialog:has(.sourceEdit) {
   .boardRelations .badge {
     margin-left: 0;
   }
-  .taskSequence .taskCard strong {
+  .taskSequence .taskCard .cardTitle {
     grid-column: span 2;
   }
   .boardSwitch button {

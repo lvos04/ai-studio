@@ -81,6 +81,7 @@ groepen = {
     "werkvm": "Worker in een VM",
     "workerwissel": "Worker bijwerken",
     "functies": "Studio bedienen",
+    "toegang": "Toetsenbord en toegankelijkheid",
     "ondertekening": "Handtekeningen",
     "import": "Import en intrekking",
     "incident": "Uitval van een worker",
@@ -200,7 +201,7 @@ def functies(data):
             )
             f["stappen"].append(naam)
     gesorteerd = sorted(gevonden.values(), key=lambda entry: int(entry["id"][1:]))
-    verwacht = {f"F{i:02}" for i in range(1, 132)}
+    verwacht = {f"F{i:02}" for i in range(1, 134)}
     eis(
         gevonden.keys() == verwacht,
         "Onverwachte functienummers " + ", ".join(sorted(gevonden.keys() ^ verwacht)),
@@ -349,6 +350,7 @@ def overzicht(data, samenvatting, rijen):
             "* Het identificatienummer van een beoordeling ontbrak in het eigen bewijsbestand. Het nummer wordt nu vóór het opslaan toegekend. De test vergelijkt de opgeslagen beoordeling met de versie die bij vrijgave is gebruikt.",
             "* Het scherm Uitgaven kon vóór het verversen nog de download van een ander project tonen. De nieuwe versie opent de vrijgegeven uitgave op haar eigen identificatienummer. Een ontbrekende versie toont geen oudere download.",
             "* Bij de eerste herstelproeven in een lege VM bleek de programmaboom te groot voor de geheugenmarge. Ook de toegang tot de submappen en de naam voor de lokale verbinding verschilden van de werkende installatie. De gast controleert nu de eigen lus, gebruikt afgeschermde submappen en krijgt 3.072 MiB.",
+            "* Aanvankelijk kon de toetsenbordfocus buiten een open dialoog komen. De terugkeer van de focus, de namen van de bedieningselementen en de kopniveaus worden nu met het toetsenbord en de automatische schermcontrole getoetst. Kleurverloop en frame-inhoud hebben een afzonderlijke controle.",
             "* De eerdere opstartproef met Ctrl+C gaf een fout terug terwijl de testgegevens al waren verwijderd. De gewone start en de uitgepakte uitgave controleren afsluiting, processtatus en verwijdering.",
             "* Een download verscheen niet altijd als browserrespons. De browser leest dezelfde workeruitnodiging ook rechtstreeks via HTTPS en vergelijkt de bytes. Downloads en afgebroken navigaties worden afzonderlijk geteld.",
             "* De Android-proef zonder versnelling overschreed de opstarttijd. De herhaling gebruikt een aparte virtuele omgeving met KVM. Bij de UEFI-proef zijn opstarten, grafische uitvoer en toetsbediening afzonderlijk nagelopen.",
