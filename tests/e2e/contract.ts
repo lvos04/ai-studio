@@ -1,3 +1,4 @@
+import { beginMeting, meet } from './dekking'
 import { session } from './scenario'
 // Ontvangen gegevens gaan uitsluitend via een anonieme pijp naar de validator.
 // Het rapport bevat alleen namen van routes, regels en aantallen.
@@ -13,6 +14,14 @@ export function observe(ctx: BrowserContext) {
 }
 
 export const test = base.extend<{ meetContract: void }>({
+  page: async ({ page }, use) => {
+    await beginMeting(page)
+    try {
+      await use(page)
+    } finally {
+      await meet(page)
+    }
+  },
   meetContract: [
     async ({ context }, use, info) => {
       if (process.env.LDS_TEST_SCHEMA !== '1') {

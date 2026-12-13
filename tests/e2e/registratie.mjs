@@ -1,5 +1,6 @@
 // In het interne Docker-lab heeft de app geen gepubliceerde netwerkpoort.
 // Geef uitsluitend de TLS-bytes voor deze zelf gemaakte instantie door.
+import { bewaarBereik } from './bereik.mjs'
 import { chromium, expect } from '@playwright/test'
 import { createServer } from 'node:net'
 import { lookup } from 'node:dns/promises'
@@ -67,6 +68,8 @@ try {
       viewport: { width: 1380, height: 940 },
       locale: 'nl-NL',
     })
+    if (process.env.LDS_CI_DIR)
+      await page.coverage.startJSCoverage({ resetOnNavigation: false, reportAnonymousScripts: false })
     await page.route('**/*', (r) =>
       new URL(r.request().url()).origin === origin ? r.continue() : r.abort(),
     )
@@ -125,6 +128,7 @@ try {
   await page.setViewportSize({ width: 1380, height: 940 })
   await page.getByRole('button', { name: 'Afmelden' }).click()
   await expect(page.getByRole('heading', { name: 'Welkom terug' })).toBeVisible()
+  if (process.env.LDS_CI_DIR) bewaarBereik(await page.coverage.stopJSCoverage(), origin, 'herstel')
   process.stdout.write(JSON.stringify({ id }))
 } finally {
   if (browser) await browser.close()

@@ -1,3 +1,4 @@
+import { extraPagina, sluit, herlaad, voorVernieuwing } from './dekking'
 import { session, engine } from './scenario'
 import { test, observe } from './contract'
 import { expect, type Page, type Locator } from '@playwright/test'
@@ -66,6 +67,7 @@ async function boundary(p: Page) {
   return () => expect(errors).toEqual([])
 }
 async function login(p: Page, user: string = 'beheer', pass: string = pw(), otp = '') {
+  await voorVernieuwing(p)
   await p.goto('/')
   await head(p, 'Welkom terug')
   await p.locator('[name=login]').fill(user)
@@ -572,7 +574,7 @@ test('Projectlezer, herroepen bevoegdheden en workerformulieren', async ({ page:
   })
   const context = await browser.newContext({ baseURL: origin, ignoreHTTPSErrors: true })
   try {
-    const viewer = await context.newPage()
+    const viewer = await extraPagina(context)
     const checkReader = await boundary(viewer)
     await check(
       'F22',
@@ -620,12 +622,12 @@ test('Projectlezer, herroepen bevoegdheden en workerformulieren', async ({ page:
       await confirm(p, btn(resource(p, 'kunstlezer'), 'Intrekken'), 'kunstlezer')
       await expect(resource(p, 'kunstlezer')).toHaveCount(0)
       expect((await viewer.request.get('/v1/state')).status()).toBe(401)
-      await viewer.reload()
+      await herlaad(viewer)
       await head(viewer, 'Welkom terug')
       checkReader()
     })
   } finally {
-    await context.close()
+    await sluit(context)
   }
   await check('F24', 'Een code met projectbereik maken, kopiëren en intrekken', async () => {
     await nav(p, 'Runners')
@@ -706,7 +708,7 @@ test('Broneditor, gelijktijdige wijzigingen en echte herbeoordeling', async ({ p
     'F29',
     'Wijziging in een tweede tabblad veilig tegenhouden zonder de tekst kwijt te raken',
     async () => {
-      const b = await context.newPage()
+      const b = await extraPagina(context)
       try {
         await b.goto(p.url())
         await head(b, project)
@@ -729,7 +731,7 @@ test('Broneditor, gelijktijdige wijzigingen en echte herbeoordeling', async ({ p
         await btn(b, 'Annuleren').click()
         await expect(dialog(b)).toHaveCount(0)
       } finally {
-        await b.close()
+        await sluit(b)
       }
     },
   )
@@ -796,7 +798,7 @@ test('Afzonderlijk oordeel per eis, bindend voor de getoetste commit', async ({ 
   const password = randomBytes(26).toString('hex')
   const ctx = await browser.newContext({ baseURL: origin, ignoreHTTPSErrors: true, locale: 'nl-NL' })
   try {
-    const reviewer = await ctx.newPage(),
+    const reviewer = await extraPagina(ctx),
       safe2 = await boundary(reviewer)
     await check('F32', 'Beoordelaar aanmaken en per project toegang controleren', async () => {
       await nav(p, 'Instellingen')
@@ -919,7 +921,7 @@ test('Afzonderlijk oordeel per eis, bindend voor de getoetste commit', async ({ 
     )
     safe2()
   } finally {
-    await ctx.close()
+    await sluit(ctx)
   }
   safe()
 })
@@ -996,7 +998,7 @@ test('Testomgeving via versiebeheer, terugzetten en weghalen', async ({ page: p 
     await expect(frame.locator('output')).toHaveText('1')
     await btn(rel(1), 'Testomgeving sluiten').click()
     await expect(p.locator('iframe')).toHaveCount(0)
-    await p.reload()
+    await herlaad(p)
     await head(p, 'Uitgaven')
     await expect(rel(1).locator('.staging')).toContainText('Actief')
     const res = await p.request.get(slot)
@@ -1287,7 +1289,7 @@ test('Git-scherm met actuele controle en Forgejo-melding', async ({ page: p }) =
     await expect(card).toContainText('#1 · Open')
     await confirm(p, btn(card, 'Melding sluiten'), title)
     await expect(card).toContainText('#1 · Gesloten')
-    await p.reload()
+    await herlaad(p)
     await btn(p, 'Git').click()
     await expect(card).toContainText('#1 · Gesloten')
     await confirm(p, btn(card, 'Heropenen'), title)
@@ -1475,7 +1477,7 @@ if (process.env.LDS_TEST_CLI === '1')
         await btn(panel, 'Diagnose opslaan').click()
         await expect(stored).toContainText('2 agentvermeldingen')
         await expect(stored).toContainText('1 melding')
-        await p.reload()
+        await herlaad(p)
         await expect(stored).toContainText('Versie 0.15.0')
         await expect(stored).toContainText('linux/amd64')
         await btn(stored, 'Kopieer programmacontrole').click()
@@ -1589,7 +1591,7 @@ if (process.env.LDS_TEST_APP === '1')
         await btn(box, 'Proefversie vrijgeven').click()
         await head(p, 'Uitgaven')
         await expect(p.locator('.release')).toContainText('Tag en alle drie bestanden teruggelezen')
-        await p.reload()
+        await herlaad(p)
         await p.locator('.imageKit summary').click()
         await expect(p.locator('.imageKit')).toContainText(imageDigest)
         await context.grantPermissions(['clipboard-write', 'clipboard-read'], { origin })
@@ -1890,7 +1892,7 @@ test('Projectgesprek met bron, afbeelding, overdracht en paginering', async ({ p
     'F78',
     'Sessieherstel, verversen na netwerkfout en door oudere berichten bladeren',
     async () => {
-      const peer = await context.newPage()
+      const peer = await extraPagina(context)
       try {
         await peer.goto(p.url())
         await head(peer, name)
@@ -1905,9 +1907,9 @@ test('Projectgesprek met bron, afbeelding, overdracht en paginering', async ({ p
         await btn(p, 'Nieuwere berichten').click()
         await expect(last).toContainText('Wijziging 15')
       } finally {
-        await peer.close()
+        await sluit(peer)
       }
-      await p.reload()
+      await herlaad(p)
       await head(p, name)
       await p.route('**/v1/projects/*/messages', (r) => r.abort(), { times: 1 })
       await btn(p, 'Gesprek').click()
@@ -1929,7 +1931,7 @@ if (process.env.LDS_TEST_OFFLINE === '1') {
     await makeRunner(p, 'Parkbouw')
     const workers: ChildProcess[] = []
     const ctx = await browser.newContext({ baseURL: origin, ignoreHTTPSErrors: true, locale: 'nl-NL' })
-    const reviewer = await ctx.newPage(),
+    const reviewer = await extraPagina(ctx),
       safe2 = await boundary(reviewer)
     const programma = async (id: string, role: string, label: string) => {
       await btn(p, 'Worker koppelen').click()
@@ -2177,7 +2179,7 @@ if (process.env.LDS_TEST_OFFLINE === '1') {
             }),
         ),
       )
-      await ctx.close()
+      await sluit(ctx)
     }
   })
 }
@@ -2194,7 +2196,7 @@ test('Versies combineren na gelijktijdige bewerking', async ({ page: p, context 
     zip({ 'index.html': '<title>Agenda</title><h1>Agenda</h1>', 'programma.txt': tekst }),
   )
   const pid = p.url().split('/').pop()!
-  const b = await context.newPage()
+  const b = await extraPagina(context)
   const file = async (q: Page) => {
     await btn(q, 'Broncode').click()
     await btn(q, 'programma.txt').click()
@@ -2278,7 +2280,7 @@ test('Versies combineren na gelijktijdige bewerking', async ({ page: p, context 
       },
     )
   } finally {
-    await b.close()
+    await sluit(b)
   }
   safe()
 })
@@ -2397,7 +2399,7 @@ test('Taakbord, afhankelijke taken en ingrepen zonder verlies', async ({ page: p
     'F95',
     'Een taak pauzeren en een oude bevestiging uit een tweede tabblad tegenhouden',
     async () => {
-      const extra = await context.newPage()
+      const extra = await extraPagina(context)
       try {
         await extra.goto(p.url())
         await head(extra, naam)
@@ -2413,9 +2415,9 @@ test('Taakbord, afhankelijke taken en ingrepen zonder verlies', async ({ page: p
         await expect(btn(dialog(extra), 'Bevestig pauze')).toHaveCount(0)
         await shot(p, '95-taakbord')
       } finally {
-        await extra.close()
+        await sluit(extra)
       }
-      await p.reload()
+      await herlaad(p)
       await btn(p, 'Taakbord').click()
       await expect(bord).toContainText('Eén taak staat op pauze')
     },
@@ -2434,7 +2436,7 @@ test('Taakbord, afhankelijke taken en ingrepen zonder verlies', async ({ page: p
         await box.locator('[name=password]').fill(pass)
         await btn(box, 'Lezer aanmaken').click()
         await expect(resource(p, 'sprintlezer')).toContainText(naam)
-        const lezer = await ander.newPage(),
+        const lezer = await extraPagina(ander),
           controleer = await boundary(lezer)
         await login(lezer, 'sprintlezer', pass)
         await openProject(lezer, naam)
@@ -2459,7 +2461,7 @@ test('Taakbord, afhankelijke taken en ingrepen zonder verlies', async ({ page: p
         expect(antwoord.status()).toBe(403)
         controleer()
       } finally {
-        await ander.close()
+        await sluit(ander)
       }
     },
   )
@@ -2626,7 +2628,7 @@ if (process.env.LDS_TEST_GITSTORING === '1') {
         await herstart()
         await btn(p, 'Kopie opnieuw controleren').click()
         await expect(p.getByText('Tag en alle drie bestanden teruggelezen').first()).toBeVisible()
-        await p.reload()
+        await herlaad(p)
         await expect(p.locator('.release')).toHaveCount(1)
         expect((await download(p, 'Uitgiftebewijs')).equals(bewijs)).toBeTruthy()
         expect((await download(p, 'Webpakket')).equals(pakket)).toBeTruthy()
@@ -2864,7 +2866,7 @@ test('Uitvoeringsplan vooraf bekijken en aan de uitgave binden', async ({ page: 
       await btn(box, 'Start volgens plan').click()
       expect((await started).postDataJSON().plan_sha256).toBe(sha)
       await expect(p.locator('.pipeline')).toHaveCount(1)
-      await p.reload()
+      await herlaad(p)
       await head(p, name)
       await p.locator('.reqs summary').first().click()
       await btn(p, 'Uitvoeringsplan').click()
@@ -2915,7 +2917,7 @@ test('Uitvoeringsplan vooraf bekijken en aan de uitgave binden', async ({ page: 
     async () => {
       const exact = p.url()
       expect(exact).toMatch(/#uitgaven\/[a-f0-9]{24}$/)
-      await p.reload()
+      await herlaad(p)
       await head(p, 'Uitgaven')
       await expect(p.locator('.release').first()).toContainText('Geselecteerde uitgave')
       await expect(p.locator('.release').first()).toContainText(name)

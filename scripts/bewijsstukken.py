@@ -35,6 +35,7 @@ bestanden = {
     "browser": ["logs/proefbewijs.json", "logs/proefpakket.zip"],
     "werkvm": ["logs/werkvm/meting.json", "logs/proefbewijs.json"],
     "afscherming": ["logs/grenzen.json"],
+    "schermdekking": ["logs/schermdekking.json", "logs/SCHERMDEKKING.md"],
     "herstel": ["logs/herstelvm.json"],
     "toegang": [
         "logs/toegang/toegang.json",

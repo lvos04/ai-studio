@@ -82,6 +82,7 @@ groepen = {
     "workerwissel": "Worker bijwerken",
     "functies": "Studio bedienen",
     "toegang": "Toetsenbord en toegankelijkheid",
+    "schermdekking": "Bereik in Chromium",
     "ondertekening": "Handtekeningen",
     "import": "Import en intrekking",
     "incident": "Uitval van een worker",
@@ -171,6 +172,18 @@ def controleer(meting, commit):
                 and sha(path) == obj["sha256"],
                 "Gewijzigd bewijs voor " + naam,
             )
+        if naam == "schermdekking":
+            info = json.loads(
+                (meting / "stukken" / naam / "schermdekking.json").read_bytes()
+            )
+            eis(
+                info["schema"] == "lds.schermdekking/v1"
+                and info["sha256"] == sha(Path("ui/web/assets/app.js"))
+                and {"browser", "functies", "toegang", "werkvm", "ontwerp"}
+                <= info["bezoeken"].keys(),
+                "De browsertelling hoort niet bij deze bouw of mist een hoofdroute",
+            )
+            data["schermdekking"] = info["samenvatting"]
         if "junit_sha256" in stap:
             xml = meting / (naam + ".xml")
             eis(sha(xml) == stap["junit_sha256"], "Gewijzigde XML " + naam)
@@ -309,6 +322,15 @@ def maak_tabellen(root, proeven, api):
     schrijf(root / "api.json", api)
 
 
+def bereik(data):
+    m = data["schermdekking"]
+    return (
+        f"Chromium voerde {m['functies_geraakt']} van {m['functies']} herkende JavaScript-functies "
+        f"en {m['regels_geraakt']} van {m['regels']} gekoppelde bronregels uit in de hoofdbundel van Studio. "
+        "Dit telt ook hulpfuncties en reacties op gebeurtenissen. De genummerde controles beschrijven wat er in de app is getoetst."
+    )
+
+
 def overzicht(data, samenvatting, rijen):
     n = samenvatting
     regels = [
@@ -321,13 +343,14 @@ def overzicht(data, samenvatting, rijen):
         "## Wat is uitgevoerd",
         "",
         f"* {n['functies']} genummerde functiecontroles in {n['stappen']} lokale opdrachten. In de JUnit-bestanden staan {n['browsertests']} Playwright-tests. Afzonderlijke browserprogramma’s en emulatorproeven zijn buiten dat JUnit-aantal gehouden.",
+        "* " + bereik(data),
         f"* Voor elk van de {n['api']} HTTP-bewerkingen in het openbare contract is een reactie met een 2xx-status gemeten. In totaal zijn {n['antwoorden']} antwoorden geregistreerd. De negen taakgereedschappen zijn apart getoetst.",
         f"* {n['beelden']} genummerde schermbeelden. De videoproef toont de officiële installatiewizard met gesimuleerde middleware. De registratie van de runner gebruikt een echte lokale Forgejo.",
         f"* Van de {n['criteria']} criteria zijn er {n['LOKAAL']} lokaal aangetoond, {n['DEELS']} gedeeltelijk getoetst en {n['BLOCKED']} geblokkeerd. Eén criterium kan meerdere proeven nodig hebben.",
         "",
         "De normale start, de uitgepakte gebruiksversie, het pakket met één worker per rol, de virtuele werkgast en de upgrade zijn apart benaderd. De browser heeft onder meer een eis gekozen uit een testdocument, de webapp bediend, de uitgave beoordeeld en de werkelijke download gecontroleerd. De aanvullende tests voeren ook de gedownloade webapp in een afzonderlijke container uit.",
         "",
-        "Zie [alle functiecontroles](bewijs/FUNCTIES.md), [de API-telling](bewijs/API.csv), [de bewijsindex](bewijs/manifest.json) en [de omgevingen](bron/COMPATIBILITY.md). De meetstappen in de tabellen verwijzen naar dezelfde namen in de bewijsindex en de logbestanden. Het HTML-rapport kan ook als los bestand worden bekeken.",
+        "Zie [alle functiecontroles](bewijs/FUNCTIES.md), [het bereik van de browser](bewijs/stukken/schermdekking/SCHERMDEKKING.md), [de API-telling](bewijs/API.csv), [de bewijsindex](bewijs/manifest.json) en [de omgevingen](bron/COMPATIBILITY.md). De meetstappen in de tabellen verwijzen naar dezelfde namen in de bewijsindex en de logbestanden. Het HTML-rapport kan ook als los bestand worden bekeken.",
         "",
         "## Acceptatie per criterium",
         "",
@@ -446,7 +469,8 @@ def maak_html(root, data, n, rijen, proeven, api):
     )
     sectie(
         "functies",
-        f"Elke regel verwijst naar een uitgevoerde controle. De Playwright-rapporten bevatten {n['browsertests']} tests. Eén test kan meerdere handelingen bevatten. Er zijn ook afzonderlijke browser-, proces- en emulatorproeven.",
+        f"Elke regel verwijst naar een uitgevoerde controle. De Playwright-rapporten bevatten {n['browsertests']} tests. Eén test kan meerdere handelingen bevatten. Er zijn ook afzonderlijke browser-, proces- en emulatorproeven. "
+        + bereik(data),
         [rij(r["id"], r["beschrijving"], "", meting(r)) for r in proeven],
     )
     sectie(

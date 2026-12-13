@@ -139,6 +139,7 @@ add(
     "python3 templates/os/scherm.py --test'",
     timeout=1200,
 )
+add("schermdekking", "node scripts/schermdekking.mjs")
 add("geheimen", "gitleaks git --redact --no-banner && python3 scripts/broncontrole.py")
 
 basis = [
@@ -186,7 +187,7 @@ alles = (
     + basis
     + uitgebreid
     + containers
-    + ["koppelingen", "cli-browser", "ontwerp", "geheimen"]
+    + ["koppelingen", "cli-browser", "ontwerp", "schermdekking", "geheimen"]
 )
 
 
@@ -346,6 +347,7 @@ def main():
         env["LDS_VOORBEELDEN"] = "1"
     dest = logs / "ci" / (rev[:12] + "-" + secrets.token_hex(4))
     dest.mkdir(parents=True)
+    env["LDS_CI_DIR"] = str(dest)
     print("Meetmap", dest.name, flush=True)
     state = {
         "schema": "lds.controle/v1",

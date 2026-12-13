@@ -44,6 +44,12 @@ De aparte route `toegang` bedient de aanmelding, de inhoudslink, navigatie, de z
 
 Per scherm rapporteert `toegang.json` de aantallen uitgevoerde regels en de onbesliste gevallen. Het kleurverloop van de welkomstkaart krijgt een afzonderlijke contrastberekening met de laagste achtergrondwaarde. De uitkomst staat in `contrast.json`. De inhoud van de afgeschermde voorvertoning krijgt een eigen controle binnen het frame. De browser behoudt de gewone sandbox en netwerkbeperkingen. Een automatische scan vervangt geen volledige beoordeling door mensen met uiteenlopende hulpmiddelen.
 
+## Welke delen van de webinterface draaiden
+
+Gebruik voor een beperkte meting `bash studio.sh testen bouwen browser functies schermdekking`. De volledige meting neemt ook de aanvullende Chromium-scenario's mee. Alleen de sessies uit dezelfde meetmap met exact dezelfde webbundel worden samengevoegd. De [Playwright-meting](https://playwright.dev/docs/api/class-coverage) verwerkt de browserposities en aantallen buiten de app. De bronkaart staat in de ketenmap. Ze wordt nooit aangeboden via de webdienst.
+
+`SCHERMDEKKING.md` geeft het bereik per eigen bronbestand. In `schermdekking.json` staan ook de niet geraakte regels en de door Chromium gemelde functies zonder uitvoering. Voor de koppeling met de TypeScript-code gebruikt het script de bronkaart van dezelfde bouw en [SourceMap.findEntry](https://nodejs.org/api/module.html#sourcemapfindentrylinenumber-columnnumber). De functiematrix beschrijft de afzonderlijk getoetste gebruikershandelingen en hun uitkomst. Een hoge regeldekking op zichzelf zegt niets over de juistheid van het gedrag.
+
 ## Uitgebreid lab voorbereiden
 
 1. Gebruik dezelfde shell met `source scripts/omgeving.sh`. De scripts beperken het aantal gelijktijdige bouwtaken en bewaren de caches, profielen en tijdelijke gegevens in de ketenmap. De opdrachten met een stack of browser houden de gedeelde vergrendeling `LDS_STACK_LOCK` vast. Start deze opdrachten één voor één. Gebruik de volledige reeks alleen met een schone Git-werkmap.
