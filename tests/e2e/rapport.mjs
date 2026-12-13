@@ -64,6 +64,13 @@ try {
   await tel(n.stappen, n.stappen)
   await p.locator('#stappen summary').first().click()
   await expect(p.locator('#stappen pre').first()).toHaveText(manifest.stappen[0].commando)
+  await p.locator('.risico summary').click()
+  const uitslagen = p.locator('.risico tbody tr')
+  await expect(uitslagen).toHaveCount(4)
+  for (const [i, x] of manifest.meldingen.invoer.entries()) {
+    await expect(uitslagen.nth(i).locator('td').first()).toHaveText(x.onderdeel)
+    await expect(uitslagen.nth(i).locator('td').nth(2)).toHaveText(String(x.aantal))
+  }
   await p.locator('.drukproef summary').click()
   await expect(p.locator('.drukproef tbody tr')).toHaveCount(4)
   await expect(p.locator('.drukproef tbody tr').last().locator('td').first()).toHaveText('8')

@@ -341,6 +341,7 @@ def opleveren(meting):
             shutil.copyfile(pakket / bestand, uit / bestand)
         for oud, nieuw in (
             ("bron/release/bron.cdx.json", "Bron.cdx.json"),
+            ("bewijs/stukken/meldingen/MELDINGEN.md", "MELDINGEN.md"),
             ("bewijs/stukken/wizard/wizard.webm", "Wizard.webm"),
             ("bewijs/stukken/rondleiding/Studio.webm", "Studio.webm"),
             ("bewijs/stukken/rondleiding/Studio.vtt", "Studio.vtt"),

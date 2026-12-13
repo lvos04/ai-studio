@@ -9,6 +9,7 @@ import re
 import xml.etree.ElementTree as ET
 
 from controle import alles, sha, schrijf, tests
+import meldingen
 
 
 titels = {
@@ -98,6 +99,7 @@ groepen = {
     "webkit": "WebKit",
     "image": "Beheer- en workerimages",
     "software": "Softwarelijsten",
+    "meldingen": "Bekende versiemeldingen",
     "wizard": "Installatiewizard",
     "register": "Lokaal OCI-register",
     "afscherming": "Netwerkproeven",
@@ -210,6 +212,35 @@ def controleer(meting, commit):
                     for v in b["rondes"]
                 ],
             }
+        if naam == "meldingen":
+            mapje = meting / "stukken" / naam
+            scan = json.loads((mapje / "meldingen.json").read_bytes())
+            images = next(s["images"] for s in data["stappen"] if s["naam"] == "image")
+            eis(
+                scan["schema"] == "lds.meldingen/v1"
+                and scan["commit"] == commit
+                and scan["productie"] == "Niet vrijgegeven"
+                and [x["onderdeel"] for x in scan["invoer"]]
+                == list(meldingen.omgevingen)
+                and [x["identiteit"] for x in scan["invoer"]]
+                == [sha(Path("release/bron.cdx.json"))] + [x["id"] for x in images]
+                and (mapje / "MELDINGEN.md").read_text() == meldingen.verslag(scan),
+                "De scanneruitvoer hoort niet bij deze software.",
+            )
+            for x in scan["invoer"]:
+                eis(
+                    x["pakketten"] > 0
+                    and x["aantal"] == len(x["meldingen"]) == sum(x["klassen"].values())
+                    and x["klassen"]
+                    == {
+                        k: sum(v["ernst"] == k for v in x["meldingen"])
+                        for k in meldingen.ernst
+                    }
+                    and x["uniek"] == len({v["melding"] for v in x["meldingen"]}),
+                    "De meldingentelling is onvolledig.",
+                )
+                del x["meldingen"]
+            data["meldingen"] = scan
         if naam == "schermdekking":
             info = json.loads(
                 (meting / "stukken" / naam / "schermdekking.json").read_bytes()
@@ -440,6 +471,12 @@ def overzicht(data, samenvatting, rijen):
         "",
         "Zie [alle functiecontroles](bewijs/FUNCTIES.md), [het bereik van de browser](bewijs/stukken/schermdekking/SCHERMDEKKING.md), [de API-telling](bewijs/API.csv), [de bewijsindex](bewijs/manifest.json) en [de omgevingen](bron/COMPATIBILITY.md). De meetstappen in de tabellen verwijzen naar dezelfde namen in de bewijsindex en de logbestanden. Het HTML-rapport kan ook als los bestand worden bekeken.",
         "",
+        "## Bekende versiemeldingen",
+        "",
+        meldingen.tekst(data["meldingen"]),
+        "",
+        "Zie de [meldingen per pakket en opvolging](bewijs/stukken/meldingen/MELDINGEN.md).",
+        "",
         "## Lokale belasting en wachttijd",
         "",
         uitlegdruk,
@@ -478,7 +515,7 @@ def overzicht(data, samenvatting, rijen):
             "* Een download verscheen niet altijd als browserrespons. De browser leest dezelfde workeruitnodiging ook rechtstreeks via HTTPS en vergelijkt de bytes. Downloads en afgebroken navigaties worden afzonderlijk geteld.",
             "* De Android-proef zonder versnelling overschreed de opstarttijd. De herhaling gebruikt een aparte virtuele omgeving met KVM. Bij de UEFI-proef zijn opstarten, grafische uitvoer en toetsbediening afzonderlijk nagelopen.",
             "* Onregelmatige uitvoer van de lokale tekstprogramma’s werd afgewezen. De tekstproef controleert nu de vorm van het ontwerp en drie afzonderlijke beoordelingen. De proef onderbouwt geen algemene inhoudelijke kwaliteit.",
-            "* De geheimencontrole bekeek de volledige Git-geschiedenis en een afzonderlijke bronexport. Er zijn geen uitzonderingsregels aan de scanconfiguratie toegevoegd. In de eindmeting is geen treffer op een synthetische testwaarde aangetroffen.",
+            "* De geheimencontrole bekeek de volledige Git-geschiedenis en een afzonderlijke bronexport. Er zijn geen uitzonderingsregels aan de scanconfiguratie toegevoegd. Een tussentijdse controle meldde twee openbare modulecontrolesommen als mogelijke sleutel. De bouw hergebruikt de 199 sommen uit de gecontroleerde oorspronkelijke bron en voegt uitsluitend de twaalf nieuwe regels toe. Er is geen scanregel aangepast en er is geen uitzondering per regel gebruikt.",
             "",
             "## Commando’s, exitcodes en laatste uitvoerregel",
             "",
@@ -665,7 +702,21 @@ def maak_html(root, data, n, rijen, proeven, api):
         )
         + "</tbody></table></div></div></details>"
     )
-    inhoud[-1] = inhoud[-1].replace("</section>", drukproef + "</section>")
+    scan = data["meldingen"]
+    rijen = meldingen.tabel(scan["invoer"])
+    risico = (
+        '<details class="risico"><summary>Bekende versiemeldingen per onderdeel</summary>'
+        f'<div><p>{escape(meldingen.tekst(scan))}</p><div class="tabel" tabindex="0" role="region" aria-label="Versiemeldingen per onderdeel">'
+        "<table><thead><tr>"
+        + "".join('<th scope="col">' + escape(x) + "</th>" for x in rijen[0])
+        + "</tr></thead><tbody>"
+        + "".join(
+            "<tr>" + "".join("<td>" + escape(x) + "</td>" for x in r) + "</tr>"
+            for r in rijen[1:]
+        )
+        + "</tbody></table></div><p>Bekijk de onderliggende meldingen en de opvolging in MELDINGEN.md bij de uitgave.</p></div></details>"
+    )
+    inhoud[-1] = inhoud[-1].replace("</section>", risico + drukproef + "</section>")
     eis(len(media) == n["beelden"] and video, "Ontbrekend beeldmateriaal")
     sectie(
         "beelden",

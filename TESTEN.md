@@ -69,7 +69,8 @@ Gebruik voor een beperkte meting `bash studio.sh testen bouwen browser functies 
 ```bash
 node node_modules/playwright/cli.js install firefox webkit chromium --only-shell
 python3 -m pip install --target "$KETEN/cache/openapi" 'openapi-spec-validator==0.7.2'
-python3 scripts/haal-gereedschap.py syft multica
+python3 scripts/haal-gereedschap.py syft multica trivy
+python3 scripts/meldingen.py --ophalen
 python3 scripts/software.py --ophalen
 python3 templates/os/pakketten.py
 python3 templates/windows/installatie/pakketten.py --ophalen
@@ -109,6 +110,10 @@ Gebruik na de voorbereiding `bash studio.sh testen image wizard register` voor d
 ## Afzonderlijke projectvragen
 
 `bash studio.sh testen bouwen projectvraag` start een nieuwe lokale Studio, twee afgeschermde programmaverbindingen, een eigenaar en een projectlezer. Gebruik de vastgelegde [programma-instellingen](PROVIDERS.md#een-vraag-aan-een-lokaal-programma). De proef opent echte antwoorden in twee browsersessies, controleert annulering en de gebruikstelling en verifieert de inhoud van de bewijsbestanden. Een vervolg moet korter zijn dan het eerste antwoord en de gekozen projectnaam bevatten. Er is geen beoordeling van willekeurige natuurlijke taal.
+
+## Controle van softwareversies
+
+Gebruik vooraf `python3 scripts/haal-gereedschap.py trivy` en `python3 scripts/meldingen.py --ophalen` voor de vastgelegde scanner en publieke databank. `bash studio.sh testen image software meldingen` inventariseert de drie eigen images en vergelijkt die en de bronlijst met de lokale databank. De scanner leest alleen de lokaal gecontroleerde image-ID’s. De vergelijking gebruikt geen externe profiel- of pakketdiensten en verzendt geen telemetrie. Het tijdstip en de hash van de databank staan in `meldingen.json`. Een geslaagde meetopdracht betekent dat alle vier inventarissen zijn gecontroleerd. De ernst, de pakketversie en een eventuele herstelversie staan per melding in `MELDINGEN.md`. Zie ook [opvolging en afbakening](THREAT_MODEL.md).
 
 ## Opdrachten onder belasting
 

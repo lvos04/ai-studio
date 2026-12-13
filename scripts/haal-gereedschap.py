@@ -6,6 +6,7 @@ import os
 import pathlib
 import shutil
 import sys
+import subprocess
 import tarfile
 import tempfile
 import urllib.request
@@ -15,9 +16,13 @@ pins = {
         "https://codeberg.org/forgejo/forgejo/releases/download/v15.0.13/forgejo-15.0.13-linux-amd64",
         "6c37fb0e4aa4525391b46c8682fa86c83efa09e1bd9fb90b0acfd6e6e01321ae",
     ),
-    "forgejo-runner": (
-        "https://code.forgejo.org/forgejo/runner/releases/download/v12.13.3/forgejo-runner-12.13.3-linux-amd64",
-        "7f3cce915b922e6567272bf706d35c3b9cec6b69ed4d27340ace5cf52abdeefe",
+    "postgres-bron": (
+        "https://ftp.postgresql.org/pub/source/v18.7/postgresql-18.7.tar.bz2",
+        "441dfae4280cae3e0425e5f876f80559fb0731c140f1aae22b3e5a54d0411bfd",
+    ),
+    "trivy": (
+        "https://github.com/aquasecurity/trivy/releases/download/v0.74.0/trivy_0.74.0_Linux-64bit.tar.gz",
+        "2ae6fe3ee734b7fdf11335663e18c75ea12dccc76062f09f164a3b0f8be4371a",
     ),
     "syft": (
         "https://github.com/anchore/syft/releases/download/v1.57.2/syft_1.57.2_linux_amd64.tar.gz",
@@ -40,6 +45,12 @@ def main():
     for path in ("bin", "tmp", "downloads", "cache", "tools"):
         (root / path).mkdir(mode=0o700, parents=True, exist_ok=True)
     for name in sys.argv[1:] or ("go", "forgejo", "forgejo-runner"):
+        if name == "forgejo-runner":
+            subprocess.run(
+                [sys.executable, pathlib.Path(__file__).with_name("runner-bouw.py")],
+                check=True,
+            )
+            continue
         if name not in pins:
             raise SystemExit("Onbekend hulpmiddel")
         url, digest = pins[name]
@@ -60,6 +71,9 @@ def main():
             if hashlib.file_digest(file, "sha256").hexdigest() != digest:
                 raise SystemExit(f"Afwijkende SHA-256 voor {name}")
         out = root / "bin" / name
+        if name == "postgres-bron":
+            print("PostgreSQL · SHA-256 van het bronarchief gecontroleerd")
+            continue
         if name == "go":
             with tarfile.open(dest, "r:gz") as archive:
                 archive.extractall(root / "tools", filter="data")
@@ -67,7 +81,7 @@ def main():
                 link = root / "bin" / cmd
                 if not link.exists():
                     link.symlink_to(root / "tools/go/bin" / cmd)
-        elif name in ("multica", "syft"):
+        elif name in ("multica", "syft", "trivy"):
             with tarfile.open(dest, "r:gz") as archive:
                 archive.extract(name, root / "bin", filter="data")
         else:

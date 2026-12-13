@@ -97,6 +97,7 @@ bestanden = {
         "logs/ontwerp/" + f
         for f in ("meting-0.json", "meting-1.json", "uitgiftebewijs.json")
     ],
+    "meldingen": ["logs/meldingen.json", "logs/MELDINGEN.md"],
     "software": [
         "logs/software/" + f + ".cdx.json"
         for f in ("studio", "studio-worker", "studio-proef")

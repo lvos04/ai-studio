@@ -12,6 +12,7 @@ Experimenteel en uitsluitend voor afzonderlijke testomgevingen met fictieve gege
 * In de standaardbouw wordt broncontrole uitgevoerd met vaste regels. Een tweede projectrol kan een eigen waarneming per eis vastleggen. De browserproef gebruikt daarvoor een afzonderlijke testsessie. Een onafhankelijk mens heeft deze uitgave niet afgetekend.
 * De Studio bewaart een eigen Git-repository en synchroniseert naar een afzonderlijke private Forgejo. Een uitgave wijst naar de getoetste taakversie. De beschermde hoofdtak blijft intact. Er is geen pullrequest aangemaakt. Bij import wordt alleen de vastgelegde versie uitgelezen. Zelfstandig terugschrijven naar een andere server is uitgeschakeld.
 * De doelplatformen naast web hebben eigen afgebakende experimenten. Een vooraf gemeten EXE of APK in het platformoverzicht is een voorbeeld. Een willekeurige gebruikersopdracht voor een ander doelplatform wordt met een concrete reden geblokkeerd.
+* Bekende versiemeldingen per pakket en de nog open herstelacties staan in `MELDINGEN.md` bij de uitgave. De scanner vergelijkt versiegegevens. Aanwezigheid van een melding bewijst geen misbruik. Een lege lijst garandeert evenmin dat een onderdeel veilig is.
 * De tijdelijke proef maakt bij elke start een nieuwe installatie. Gebruik de container met eigen volume als informatie na afsluiten nodig is. Projecten en bewijs zijn begrensd. Er is geen werkende clusteropstelling, automatische schaalvergroting of ononderbroken beschikbaarheid bij uitval.
 
 ## Aansluitingen en beheer

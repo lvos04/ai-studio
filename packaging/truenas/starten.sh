@@ -24,8 +24,8 @@ install -d -m 0700 -o smid -g smid /data/smid /data/smid/tmp
 install -d -m 0700 -o postgres -g postgres /data/db
 install -d -m 0750 -o postgres -g postgres /var/run/postgresql
 export PGDATA=/data/db
-db() { gosu postgres env -i PATH="$PATH" HOME=/data/db TMPDIR=/data/db "$@"; }
-gitdienst() { gosu smid env -i PATH="$PATH" HOME=/data/smid TMPDIR=/data/smid/tmp GOMAXPROCS=2 forgejo -w /data/smid -c /data/smid/app.ini "$@"; }
+db() { setpriv --reuid=postgres --regid=postgres --clear-groups -- env -i PATH="$PATH" HOME=/data/db PGHOST=/var/run/postgresql TMPDIR=/data/db "$@"; }
+gitdienst() { setpriv --reuid=smid --regid=smid --clear-groups -- env -i PATH="$PATH" HOME=/data/smid TMPDIR=/data/smid/tmp GOMAXPROCS=2 forgejo -w /data/smid -c /data/smid/app.ini "$@"; }
 stop_diensten() {
  trap - EXIT INT TERM
  set +e
@@ -39,7 +39,7 @@ if [[ ! -s $PGDATA/PG_VERSION ]]; then
  db initdb -D "$PGDATA" --locale=C --encoding=UTF8 --auth-host=scram-sha-256 --auth-local=peer >/dev/null
 fi
 [[ $(cat "$PGDATA/PG_VERSION") == 18 ]] || { echo "Onbekende databaseversie. Herstel een compatibele kopie." >&2;exit 78; }
-gosu postgres env -i PATH="$PATH" HOME=/data/db TMPDIR=/data/db postgres -D "$PGDATA" -h localhost -k /var/run/postgresql -c log_statement=none -c log_min_error_statement=panic -c max_connections=50 -c shared_buffers=64MB &
+setpriv --reuid=postgres --regid=postgres --clear-groups -- env -i PATH="$PATH" HOME=/data/db PGHOST=/var/run/postgresql TMPDIR=/data/db postgres -D "$PGDATA" -h localhost -k /var/run/postgresql -c log_statement=none -c log_min_error_statement=panic -c max_connections=50 -c shared_buffers=64MB &
 db_pid=$!
 for n in {1..60};do if db pg_isready -q -U postgres;then break;fi;sleep 1;done
 db pg_isready -q -U postgres
@@ -66,9 +66,9 @@ SELECT 'CREATE DATABASE $role OWNER $role' WHERE NOT EXISTS(SELECT 1 FROM pg_dat
 REVOKE ALL ON DATABASE $role FROM PUBLIC;
 SQL
  done
- printf 'postgres://studio:%s@localhost:5432/studio?sslmode=disable\n' "$pw_studio" | gosu studio tee /data/studio/db.url >/dev/null
+ printf 'postgres://studio:%s@localhost:5432/studio?sslmode=disable\n' "$pw_studio" | setpriv --reuid=studio --regid=studio --clear-groups -- tee /data/studio/db.url >/dev/null
  if [[ ! -s /data/smid/app.ini ]];then
-  gosu smid tee /data/smid/app.ini >/dev/null <<INI
+  setpriv --reuid=smid --regid=smid --clear-groups -- tee /data/smid/app.ini >/dev/null <<INI
 APP_NAME = Studio
 RUN_USER = smid
 RUN_MODE = prod
@@ -113,16 +113,16 @@ INI
   gitdienst admin user create --username werkplaats --email werkplaats@lds.invalid --random-password --must-change-password=false >/dev/null
  fi
  if [[ ! -s /data/studio/forge.token ]];then
-  gitdienst admin user generate-access-token --username werkplaats --token-name "studio-$(date +%s)" --scopes write:repository,write:user,write:issue --raw |tail -n1 |gosu studio tee /data/studio/forge.token >/dev/null
+  gitdienst admin user generate-access-token --username werkplaats --token-name "studio-$(date +%s)" --scopes write:repository,write:user,write:issue --raw |tail -n1 |setpriv --reuid=studio --regid=studio --clear-groups -- tee /data/studio/forge.token >/dev/null
  fi
  printf '%s\n' '1' > /data/.geconfigureerd
  rm -f /data/.instelling
 fi
-gosu smid env -i PATH="$PATH" HOME=/data/smid TMPDIR=/data/smid/tmp GOMAXPROCS=2 forgejo -w /data/smid -c /data/smid/app.ini web &
+setpriv --reuid=smid --regid=smid --clear-groups -- env -i PATH="$PATH" HOME=/data/smid TMPDIR=/data/smid/tmp GOMAXPROCS=2 forgejo -w /data/smid -c /data/smid/app.ini web &
 git_pid=$!
 for n in {1..60};do if curl -q --noproxy '*' -fs --max-time 2 http://localhost:3000/api/healthz >/dev/null;then break;fi;sleep 1;done
 curl -q --noproxy '*' -fs --max-time 2 http://localhost:3000/api/healthz >/dev/null || { echo "Forgejo niet beschikbaar" >&2; exit 1; }
-gosu studio env -i PATH="$PATH" HOME=/data/studio TMPDIR=/data/studio/tmp GOMAXPROCS=2 \
+setpriv --reuid=studio --regid=studio --clear-groups -- env -i PATH="$PATH" HOME=/data/studio TMPDIR=/data/studio/tmp GOMAXPROCS=2 \
  LDS_ORIGIN="$LDS_ORIGIN" LDS_LISTEN=:8443 LDS_DATA=/data/studio LDS_FORGE_URL=http://localhost:3000 \
  LDS_CONTAINER_GUARD=1 LDS_HEALTH_FILE="${LDS_HEALTH_FILE:-}" \
  LDS_HOOK_PORT=8291 LDS_LOCAL_RUNTIME_FILE="${LDS_LOCAL_RUNTIME_FILE:-}" LDS_IMPORTS_FILE="${LDS_IMPORTS_FILE:-}" LDS_TRUST_FILE="${LDS_TRUST_FILE:-}" \

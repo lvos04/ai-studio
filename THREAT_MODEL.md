@@ -24,6 +24,16 @@ Een project, bijlage, tekstvoorstel, workerantwoord en externe Git-melding zijn 
 | Een beschadigde of misplaatste kopie | Geauthenticeerde versleuteling in blokken, lege bestemming en controle van Git en uitgaven | `internal/vault` en `herstel` | Een verloren sleutel, ontbrekende externe configuratie of fout in het bronvolume kan herstel onmogelijk maken |
 | Een opdracht wijzigt Studio zelf | Geen algemene hostopdracht en geen route voor zelfupdate | `TestEigenOnderhoudGeweigerd` | De installatiebeheerder kan via een andere beheerweg nog altijd software vervangen |
 
+## Bekende versies en open risico’s
+
+De stap `meldingen` gebruikt een apart opgehaalde Trivy-databank en de vastgelegde scanner. De scan leest de productiecode-inventaris en de drie eigen proefimages. Voor de images vergelijkt de uitgave zowel de lokale image-ID als de controlesommen van de geëxporteerde objecten. De volledige pakketlijst en de afzonderlijke versiemeldingen blijven bij het bewijs. Het aantal vermeldingen per pakket kan groter zijn dan het aantal unieke adviezen.
+
+Bij de ontwikkeling bleek dat het eerdere basisimage een verouderd hulpprogramma voor identiteitswisselingen en een onnodige XML-afhankelijkheid bevatte. De beheercontainer gebruikt nu de reeds benodigde `setpriv` en een uit [gecontroleerde bron](https://www.postgresql.org/ftp/source/v18.7/) gebouwde PostgreSQL met de bestaande C-locale en UTF-8. De onderdelen zijn zichtbaar in de softwarelijst. Extra databasefunctionaliteit zoals XML, JIT en ICU is in deze bouw niet beschikbaar. De eenmalige [proefrunner](release/runner/README.md) heeft een eigen gecontroleerde bronbouw. De vorige beheercontainer is uitsluitend een invoer voor de migratieproef.
+
+De opvolging staat in `MELDINGEN.md` van de betreffende uitgave. Het ontbreken van een herstelversie in de databank is geen risicoacceptatie. De beheerder van het testlab volgt de onderhoudsversie van Debian en Forgejo, herhaalt de scan en bouwt opnieuw bij een relevante reparatie. De releasebeoordelaar beslist afzonderlijk over bredere inzet. Tot die beoordeling zijn uitsluitend afgeschermde lokale tests met fictieve gegevens voorzien.
+
+Een inventariscontrole bepaalt niet of code bereikbaar is, of een bepaalde configuratie gevaar loopt, of een niet-herkende afhankelijkheid veilig is. Voor dit project zijn geen aanvallen of testen tegen externe systemen uitgevoerd. De scanner leest lokale pakketgegevens. De updateopdracht haalt uitsluitend de openbare adviesdatabank op.
+
 ## Oordeel vóór uitrol
 
 De meetstap `afscherming` start drie lokale luisteraars op twee geïsoleerde segmenten. Alleen binnen het eigen segment moeten de antwoorden overeenkomen. Een aparte gast met dezelfde kernel, netwerkkeuze en gebruikersidentiteit als bij `werkvm` controleert eerst een verbinding met de lokale lus. Daarna moeten beide vooraf gekozen testbestemmingen de kernelmelding `ENETUNREACH` opleveren. De controledienst leest beide antwoorden opnieuw na de proef. In de grensproef is ook het virtuele kanaal naar de beheerdienst afwezig. Bij de bouwproef gaat alleen het afgebakende TLS-verkeer van de worker over dat kanaal. De resultaten staan in `grenzen.json` en `meting.json`.

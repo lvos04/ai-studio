@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Bouw alleen de voorganger van de lokale migratieproef uit de Git-bundel."""
+
 import os
 from pathlib import Path
 import subprocess as sp
@@ -15,7 +16,9 @@ def main():
     if not tag.startswith("lds-") or "/" in tag:
         raise SystemExit("Gebruik een eigen lokale LDS-testtag")
     if sp.run(["docker", "image", "inspect", tag], capture_output=True).returncode == 0:
-        raise SystemExit("Deze tag bestaat al. Gebruik de bestaande testversie of kies een eigen LDS_IMAGE.")
+        raise SystemExit(
+            "Deze tag bestaat al. Gebruik de bestaande testversie of kies een eigen LDS_IMAGE."
+        )
     with tempfile.TemporaryDirectory(dir=k / "tmp") as pad:
         root = Path(pad) / "bron"
         root.mkdir()
@@ -29,11 +32,37 @@ def main():
         marker = "sha=$(git rev-parse --verify HEAD)"
         if data.count(marker) != 1:
             raise RuntimeError("Verkeerd basisrecept")
-        recept.write_text(data.replace(marker, "sha=" + versie))
-        sp.run(["bash", recept], cwd=root, env=dict(os.environ, LDS_IMAGE=tag,
-               GIT_CEILING_DIRECTORIES=str(root.parent)), check=True)
-    label = sp.check_output(["docker", "image", "inspect", "-f",
-                             '{{index .Config.Labels "org.opencontainers.image.revision"}}', tag], text=True)
+        # Alleen het beheerimage wordt gemigreerd. De twee oude workerimages
+        # zouden een afgeschreven externe runner vereisen die hier nooit draait.
+        regels = data.splitlines()
+        beheer = 'docker build --build-arg REVISION="$sha" -t "$LDS_IMAGE" "$ctx"'
+        if regels.count(beheer) != 1:
+            raise RuntimeError("Beheerimage in de voorganger ontbreekt")
+        regels = [
+            regel
+            for regel in regels[: regels.index(beheer) + 1]
+            if "forgejo-runner" not in regel and "lds-proefworker" not in regel
+        ]
+        recept.write_text(("\n".join(regels) + "\n").replace(marker, "sha=" + versie))
+        sp.run(
+            ["bash", recept],
+            cwd=root,
+            env=dict(
+                os.environ, LDS_IMAGE=tag, GIT_CEILING_DIRECTORIES=str(root.parent)
+            ),
+            check=True,
+        )
+    label = sp.check_output(
+        [
+            "docker",
+            "image",
+            "inspect",
+            "-f",
+            '{{index .Config.Labels "org.opencontainers.image.revision"}}',
+            tag,
+        ],
+        text=True,
+    )
     if label.strip() != versie:
         raise RuntimeError("Verschillende bronversies")
     print("Oudere testversie beschikbaar voor de migratieproef")

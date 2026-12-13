@@ -51,8 +51,8 @@ type Check struct {
 	Detail string `json:"detail"`
 }
 
-const RunnerVersion = "12.13.3"
-const RunnerDigest = "7f3cce915b922e6567272bf706d35c3b9cec6b69ed4d27340ace5cf52abdeefe"
+const RunnerVersion = "13.3.0-lds.1"
+const RunnerDigest = "6c0811d438454fa1bad41a4e354fd564a28e7764dba37f4a67ea820f99d6d14f"
 
 type Probe struct {
 	ID    string    `json:"id"`

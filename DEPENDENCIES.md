@@ -13,11 +13,12 @@ De [versie- en licentielijst](release/onderdelen.md) omvat de 20 externe Go-modu
 |---|---|---|
 | Go | 1.26.12, [distributie](https://go.dev/dl/) | [Go-licentie](https://go.dev/LICENSE), lokale tekst bij de installatie |
 | Forgejo | 15.0.13, [vrijgaven](https://forgejo.org/releases/15.x/) | [GPL versie 3](https://codeberg.org/forgejo/forgejo/src/tag/v15.0.13/LICENSE), zie ook de herkomst van de daarin opgenomen componenten |
-| Forgejo Runner | 12.13.3, [bron bij het label](https://code.forgejo.org/forgejo/runner/src/tag/v12.13.3) | [GPL versie 3](https://code.forgejo.org/forgejo/runner/src/tag/v12.13.3/LICENSE), alleen proefworker |
-| PostgreSQL | 18.7 in de beheercontainer, 16.15 in het proceslab | [PostgreSQL License](https://www.postgresql.org/about/licence/) |
+| Forgejo Runner | 13.3.0-lds.1, [eigen bouw](release/runner/README.md) op [bron bij het label](https://code.forgejo.org/forgejo/runner/src/tag/v13.3.0) | [GPL versie 3](https://code.forgejo.org/forgejo/runner/src/tag/v13.3.0/LICENSE), alleen proefworker |
+| PostgreSQL | [18.7 uit bron](https://www.postgresql.org/ftp/source/v18.7/) in de beheercontainer, 16.15 in het proceslab | [PostgreSQL License](https://www.postgresql.org/about/licence/) |
 | Debian-basis met Git, curl, util-linux en tini | Vast basisimage in [Dockerfile](packaging/truenas/Dockerfile) | Per pakket `/usr/share/doc/<pakket>/copyright`. De werkelijke versies staan bij de softwarelijst van het gebouwde image. |
 | BusyBox | 1.37.0, [proefimage](packaging/truenas/Proef.Dockerfile) | [Licentie-informatie van het project](https://busybox.net/license.html) |
 | Multica | 0.15.0, afzonderlijk getest | [Aanvullende voorwaarden](https://github.com/multica-ai/multica/blob/v0.15.0/LICENSE), niet opgenomen |
+| Trivy | 0.74.0, [uitgave](https://github.com/aquasecurity/trivy/releases/tag/v0.74.0) | [Apache-2.0](https://github.com/aquasecurity/trivy/blob/v0.74.0/LICENSE), losse databank met tijdstip en controlewaarde in de meetgegevens |
 | Syft | 1.57.2, [bron en licentie](https://github.com/anchore/syft/tree/v1.57.2) | Apart testgereedschap voor de inventaris |
 | QEMU, firmware en Linux-kernel | [Ubuntu-pakketversies en SHA-256](templates/os/ubuntu.lock.json) | Afzonderlijke proefgereedschappen, zie de licentiebestanden van de betreffende pakketten |
 | TrueNAS-formulier | [Bronnen en vastgelegde hashes](tests/integratie/formulier.lock.json) | Uitsluitend plaatselijk gebruikt voor formuliercontrole. De distributie, interfacebestanden en catalogus zijn geen onderdeel van de broncode. |

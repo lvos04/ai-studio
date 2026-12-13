@@ -327,23 +327,23 @@ pre {
   border-radius: 9px;
   line-height: 1.55;
 }
-.drukproef .tabel {
+:is(.drukproef, .risico) .tabel {
   max-width: 100%;
   overflow: auto;
   padding: 0;
 }
-.drukproef table {
+:is(.drukproef, .risico) table {
   width: 100%;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
-.drukproef th, .drukproef td {
+:is(.drukproef, .risico) th, :is(.drukproef, .risico) td {
   text-align: right;
   font-size: 14px;
   padding: 11px 9px;
   border-bottom: 1px solid var(--rand);
 }
-.drukproef th:first-child, .drukproef td:first-child {
+:is(.drukproef, .risico) th:first-child, :is(.drukproef, .risico) td:first-child {
   text-align: left;
 }
 .galerij {

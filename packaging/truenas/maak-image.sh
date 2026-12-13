@@ -22,9 +22,12 @@ for item in studio kluis; do
   CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=readonly -p 2 -trimpath "${tags[@]}" -ldflags="-s -w" -o "$ctx/lds-$item" "./cmd/$item"
 done
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=readonly -p 2 -tags acties -trimpath -ldflags="-s -w" -o "$ctx/lds-proefworker" ./cmd/worker
-printf '%s  %s\n' '7f3cce915b922e6567272bf706d35c3b9cec6b69ed4d27340ace5cf52abdeefe' "$KETEN/bin/forgejo-runner" | sha256sum -c
+python3 scripts/haal-gereedschap.py forgejo-runner
+printf '%s  %s\n' '6c0811d438454fa1bad41a4e354fd564a28e7764dba37f4a67ea820f99d6d14f' "$KETEN/bin/forgejo-runner" | sha256sum -c
 cp "$KETEN/bin/forgejo-runner" "$ctx/forgejo-runner"
 cp "$KETEN/bin/forgejo" "$ctx/forgejo"
+python3 scripts/haal-gereedschap.py postgres-bron
+cp "$KETEN/downloads/postgresql-18.7.tar.bz2" "$ctx/"
 cp packaging/truenas/{Dockerfile,Worker.Dockerfile,Proef.Dockerfile,beperk.sh,controle.sh,starten.sh} "$ctx/"
 docker build --build-arg REVISION="$sha" -t "$LDS_IMAGE" "$ctx"
 docker build --build-arg REVISION="$sha" -t "$LDS_IMAGE-worker" -f "$ctx/Worker.Dockerfile" "$ctx"

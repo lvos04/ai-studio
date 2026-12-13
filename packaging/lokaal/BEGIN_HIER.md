@@ -22,6 +22,7 @@ Het script vervangt geen bestaande Studio-installatie. De hulpprogramma’s en d
 * [Schermopname](bewijs/stukken/rondleiding/Studio.webm) volgt een testproject van de eerste opdracht tot de download. In het rapport staan de Nederlandse ondertitels. Het [voorbeeldpakket](bewijs/stukken/rondleiding/webpakket.zip) is de werkelijk gedownloade versie.
 * [Tekstrapport](RAPPORT.md) bevat de meetopdrachten, uitkomsten en open controles.
 * [Alle getoetste functies](bewijs/FUNCTIES.md) en [API-telling](bewijs/API.csv) laten zien wat werkelijk is aangeroepen.
+* [Bekende versiemeldingen](bewijs/stukken/meldingen/MELDINGEN.md) laat zien welke onderdelen verdere controle vereisen vóór een bredere inzet.
 * [Eisen en beperkingen](bron/REQUIREMENTS.md) en [uitgavenotities](bron/RELEASE_NOTES.md) geven het bereik van deze proef aan.
 
 Gebruik voor het opnieuw bouwen en testen de meegeleverde Git-bundel. De map `bron` is een export zonder Git-geschiedenis. De map `linux` bevat de bij deze uitgave gebouwde programma’s. Alle resultaten hebben betrekking op de commit in `BRONCOMMIT`.

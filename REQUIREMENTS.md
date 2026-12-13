@@ -51,7 +51,7 @@ De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per ui
 | S-04 | LOKAAL | go, functies, incident | F08–F09 en F73. Importcontrole en ongewenste broninstructie geven geen extra rechten. Geen echte productiesleutels aanwezig. |
 | S-05 | LOKAAL | go, functies, ondertekening | Digest, vervaltijd, gewijzigde bron, herhaling, weigering en afzonderlijk besluit voor de testomgeving. |
 | S-06 | LOKAAL | browser, werkvm, aanroepen, herstel, functies, projectvraag | F25, F104, F110, F164–F165, F170–F171 en F175. Noodstop en herroeping, inclusief de oude leesrechten en de werkelijke gast. |
-| S-07 | LOKAAL | go, functies, geheimen | Negatieve toegangstests, begrensde foutmeldingen en gescheiden projectdownloads. Patrooncontrole biedt geen bewijs voor iedere denkbare gevoelige waarde. |
+| S-07 | LOKAAL | go, functies, geheimen, meldingen | Negatieve toegangstests, begrensde foutmeldingen en gescheiden projectdownloads. Patrooncontrole biedt geen bewijs voor iedere denkbare gevoelige waarde. |
 | O-01 | DEELS | belasting, signaal, go, race | F167–F168. Zestien projecten, wachttijd, statuslatentie, CPU, geheugen, eigen containerschijf en gesimuleerd extern alarm. De werkelijke productiebelasting blijft onbekend. |
 | O-02 | LOKAAL | herstel | F111–F113, F122–F124. Twee lege volumes en een nieuwe Linux-VM met een eigen kernel en lege opslag. Oude sessie en workers ongeldig. Git, ticket en drie downloads gecontroleerd. Zelfde fysieke computer. |
 | O-03 | LOKAAL | upgrade | Oud schema, migratie, opnieuw starten, weigering door oude software en terugkeer uit de oorspronkelijke kopie. |

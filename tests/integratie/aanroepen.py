@@ -88,7 +88,7 @@ def paar(rol, naam, project, native=False):
     code = vraag("workers/invite", {"role": rol, "name": naam, "project": project})["code"]
     verzoek = {"schema": "lds.worker/v1", "role": rol, "version": "0.1.0", "code": code}
     if native:
-        verzoek["native"] = "12.13.3"
+        verzoek["native"] = "13.3.0-lds.1"
     sleutel = vraag("workers/pair", verzoek, recht="")["token"]
     vraag("workers/pair", verzoek, 403, recht="")
     vraag("workers/pulse", {"schema": "lds.worker/v1", "ready": True}, recht=sleutel)

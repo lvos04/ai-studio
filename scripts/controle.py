@@ -38,6 +38,7 @@ def functies(name, env, pattern, timeout=600):
 add("bouwen", "bash studio.sh bouwen")
 add("onderdelen", "python3 scripts/afhankelijkheden.py")
 add("software", lock + "python3 scripts/software.py")
+add("meldingen", lock + "python3 scripts/meldingen.py")
 add(
     "hulpmiddelen",
     "go version && node --version && npm --version && python3 --version && "
@@ -200,6 +201,7 @@ uitgebreid = [
 containers = [
     "image",
     "software",
+    "meldingen",
     "wizard",
     "register",
     "afscherming",
