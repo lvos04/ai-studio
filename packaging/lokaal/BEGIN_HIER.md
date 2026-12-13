@@ -4,10 +4,10 @@
 
 ## Probeer Studio
 
-Gebruik een eigen Linux-testomgeving en een gewone gebruiker. Benodigd zijn Python 3.12 of hoger, PostgreSQL 16-servergereedschap, Git, Bash, GNU coreutils, util-linux en een pakket met CA-certificaten. De eerste keer wordt het openbare Forgejo-programma gedownload en op SHA-256 gecontroleerd.
+Gebruik een eigen Linux-testomgeving en een gewone gebruiker. Benodigd zijn Python 3.12 of hoger, PostgreSQL 16-servergereedschap, Git, Bash, GNU coreutils, util-linux en een pakket met CA-certificaten. Zonder imagearchief haalt de eerste start de vastgelegde openbare uitgave van Forgejo op en controleert de SHA-256.
 
-1. Pak de hele ZIP uit in een lege map. Controleer de externe controlesommen van de uitgave.
-2. Open een terminal in de uitgepakte map en voer `bash Probeer.sh` uit.
+1. Controleer de externe controlesommen van de uitgave. Pak de hele ZIP uit in een lege map.
+2. Open een terminal in de uitgepakte map en voer `bash Probeer.sh` uit. Voor de eerste start zonder internet kies je `bash Probeer.sh --archief ../Leon-Development-Studio-0.1.0-images.tar.gz` als het bijbehorende archief één map hoger staat. Pas het pad zo nodig aan. Hiervoor heb je geen Docker nodig.
 3. Open de getoonde HTTPS-link. Vergelijk de SHA-256 van het certificaat met de vingerafdruk in de terminal. Meld aan als `beheer` met het wachtwoord uit het afgeschermde bestand dat de terminal aanwijst.
 4. Maak een project en een runner. Volg de [korte oefening](bron/README.md#van-opdracht-tot-download). Gebruik alleen verzonnen testgegevens.
 5. Download je resultaat vóór je afsluit. **Ctrl+C verwijdert de tijdelijke projecten, databases en accounts.**
@@ -16,7 +16,7 @@ Voor een aanpasbare app kies je **Nieuw project → Sjabloon → Bijdragen**. Be
 
 ### Bewaren tussen twee sessies
 
-Wil je de volgende keer je proefproject terugzien? Kies dan **vanaf het begin** `bash Probeer.sh --bewaren`. Sluit af met Ctrl+C en wacht tot de werkplaats is bewaard. Herhaal voor elke sessie dezelfde opdracht in dezelfde map. De gewone start houdt zijn tijdelijke, lege lab.
+Wil je de volgende keer je proefproject terugzien? Kies dan **vanaf het begin** `bash Probeer.sh --bewaren`. Je kunt `--bewaren` ook toevoegen aan de opdracht met `--archief`. Sluit af met Ctrl+C en wacht tot de werkplaats is bewaard. Herhaal voor elke sessie dezelfde opdracht in dezelfde map. De gewone start houdt zijn tijdelijke, lege lab.
 
 De map `.proef/werkplaats` bevat het wachtwoord, de sleutels en de projectgegevens. Houd die privé. Een eerder ingetrokken koppeling blijft ingetrokken. Zie [gebruik en herstelgrenzen](bron/README.md#een-lokaal-testproject-bewaren) voor een bezette poort, ontbrekende sleutel of gewijzigde locatie.
 

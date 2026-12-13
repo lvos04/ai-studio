@@ -18,7 +18,7 @@ if not __debug__ or os.getuid() == 0:
     raise SystemExit("Gebruik een gewone gebruiker zonder Python-optimalisatie.")
 
 
-def controleer(pakket=None):
+def controleer(pakket=None, archief=None):
     werk = (pakket / ".proef") if pakket else keten
     start = ["bash", "Probeer.sh"] if pakket else ["bash", "studio.sh", "starten"]
     env = os.environ.copy()
@@ -38,12 +38,47 @@ def controleer(pakket=None):
         }
         env["PATH"] = "/usr/lib/postgresql/16/bin:/usr/bin:/bin"
 
+    if archief:
+        import socket
+
+        assert pakket and {naam for _, naam in socket.if_nameindex()} == {"lo"}, (
+            "De offlineproef vereist een eigen netwerkruimte met alleen de lokale lus."
+        )
+        for opties in (
+            ["--archief"],
+            ["--archief", "--bewaren"],
+            ["--bewaren", "--bewaren"],
+        ):
+            fout = sp.run(
+                start + opties, cwd=pakket, env=env, capture_output=True, timeout=12
+            )
+            assert fout.returncode == 2 and not werk.exists()
+        fout = sp.run(
+            start + ["--archief", "BRONCOMMIT"],
+            cwd=pakket,
+            env=env,
+            capture_output=True,
+            timeout=20,
+        )
+        assert fout.returncode == 1 and b"Imagearchief geweigerd" in fout.stderr
+        assert not (werk / "bin/forgejo").exists() and not any(
+            (werk / "downloads").iterdir()
+        )
+        assert not any((werk / "tmp").iterdir()) and not (werk / "werkplaats").exists()
+        werk.rename(pakket.parent / "afgewezen")
+        print(
+            "F198 PASS Ontbrekende opties, dubbel opgegeven opties en een afwijkend imagearchief geweigerd zonder download",
+            flush=True,
+        )
+        start += ["--archief", os.path.relpath(archief, pakket)]
     toegang = threading.Event()
     einde = threading.Event()
     vast = {}
 
     def regels():
         for regel in proc.stdout:
+            if "Forgejo uit het gecontroleerde imagearchief gelezen" in regel:
+                vast["archief"] = True
             if regel.strip() == "De lokale labproef start nu.":
                 toegang.set()
             if regel.startswith("Open https://localhost:"):
@@ -80,6 +115,8 @@ def controleer(pakket=None):
                 raise RuntimeError("De gedeelde proefomgeving bleef bezet.")
             if not einde.wait(140) or "pad" not in vast:
                 raise RuntimeError("De interactieve start is niet bereikbaar.")
+            if archief:
+                assert vast.get("archief"), "Onbevestigde lokale herkomst van Forgejo"
             url = vast["url"]
             assert re.fullmatch(r"https://localhost:[0-9]{1,5}", url)
             port = urllib.parse.urlparse(url).port
@@ -127,5 +164,6 @@ def controleer(pakket=None):
 if __name__ == "__main__":
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--uitgepakt", type=Path)
+    args.add_argument("--archief", type=Path)
     opties = args.parse_args()
-    controleer(opties.uitgepakt.resolve() if opties.uitgepakt else None)
+    controleer(opties.uitgepakt.resolve() if opties.uitgepakt else None, opties.archief)

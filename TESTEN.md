@@ -36,6 +36,7 @@ Playwright opent in iedere fase een schone browser. De eerste sessie maakt het p
 | Toetsenbord en toegankelijkheid | `bash studio.sh testen toegang` | Chromium en de vastgelegde versie van axe-core |
 | Browserengines | `bash studio.sh testen chromium firefox webkit` | De drie geïnstalleerde browsers |
 | Uitgepakte proefuitgave | `bash studio.sh testen pakket` | Actuele programmabouw, een schone broncommit, Gitleaks en toegang tot de openbare Forgejo-download |
+| Eerste start zonder internet | `bash studio.sh testen image archief` | Eigen lokale tags uit dezelfde broncommit, ZIP, Bubblewrap, Chromium, uitsluitend de lokale netwerkinterface |
 | Overstappen naar de nieuwe worker | `bash studio.sh testen workerwissel` | Volledige Git-geschiedenis met de eerdere werkerversie |
 | Virtuele worker | `bash studio.sh testen werkvm` | Kernel en QEMU uit de eigen ketenmap |
 | Webimage | `bash studio.sh testen webimage webdienst` | Docker en Skopeo. De tweede test gebruikt de download uit de eerste |

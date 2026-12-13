@@ -418,6 +418,18 @@ def opleveren(meting):
         maak_zip(pakket, bronzip)
         testen(bronzip)
         sp.run(
+            [
+                *lock,
+                "python3",
+                "tests/integratie/offline.py",
+                "--zip",
+                bronzip,
+                "--archief",
+                images,
+            ],
+            check=True,
+        )
+        sp.run(
             [*lock, "node", "tests/e2e/rapport.mjs", pakket, uit / "Rapport.png"],
             check=True,
         )

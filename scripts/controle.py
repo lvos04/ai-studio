@@ -141,6 +141,7 @@ functies(
 for engine in ("chromium", "firefox", "webkit"):
     functies(engine, "LDS_TEST_BROWSER=" + engine, "Browsercontrole op tablet")
 add("image", lock + "bash packaging/truenas/maak-image.sh", timeout=1200)
+add("archief", lock + "python3 tests/integratie/offline.py")
 add("wizard", lock + "python3 tests/integratie/formulier.py")
 add("register", lock + "python3 tests/integratie/register.py")
 add("afscherming", lock + "python3 tests/integratie/afscherming.py")
@@ -223,6 +224,7 @@ uitgebreid = [
 ]
 containers = [
     "image",
+    "archief",
     "software",
     "meldingen",
     "wizard",

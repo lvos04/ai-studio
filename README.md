@@ -12,6 +12,16 @@ De beheerlaag bestaat uit één webinterface met een Go-dienst, PostgreSQL en ee
 
 De uitgave bevat een schermopname en Nederlandse ondertitels. Open in de uitgepakte ZIP `RAPPORT.html` en kies **Schermbeelden → Studio van opdracht tot download**. In de opname maak je kennis met een webproject, de runner, een eis uit een document, de twee browsercontroles en de beoordeling van het resultaat.
 
+## Starten vanuit de ZIP
+
+Pak de ZIP uit en controleer de externe controlesommen. Open de uitgepakte map op Linux x86-64. Met Git, PostgreSQL 16-servergereedschap, Python 3.12 of hoger, Bash, GNU coreutils en util-linux kun je direct starten. Staat het bijbehorende imagearchief één map hoger, dan kan dat zonder internet en zonder Docker.
+
+```bash
+bash Probeer.sh --archief ../Leon-Development-Studio-0.1.0-images.tar.gz --bewaren
+```
+
+Pas het pad zo nodig aan. Het script controleert de ZIP-inhoud, het volledige archief en de versie van Forgejo. Bij een afwijking stopt het. Bij een volgende start volstaat `bash Probeer.sh --bewaren` in dezelfde map. Laat `--bewaren` weg voor een tijdelijke proef. Zie ook `BEGIN_HIER.md` in de ZIP.
+
 ## Zelf uitproberen
 
 Gebruik een gewone gebruiker op een afzonderlijk Linux-testsysteem. Vereisten zijn Bash, Git, Python 3.12 of hoger met de standaardbibliotheek, Node.js 22.22 of nieuwer binnen de geteste hoofdlijn, npm, util-linux met `flock`, GNU coreutils, een pakket met CA-certificaten en de PostgreSQL 16-serverprogramma’s `initdb`, `pg_ctl` en `psql`. Een al draaiende PostgreSQL-server is overbodig. De eerste bouw vereist toegang tot de openbare downloadlocaties voor Go, Forgejo, de runner, Go-modules en npm-pakketten.

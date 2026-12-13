@@ -16,7 +16,7 @@ De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per ui
 |---|---|---|---|
 | I-01 | DEELS | wizard, register | F89–F92 en F161–F163. Officiële wizard, rechten, aanvraag, gerenderd profiel en teruglezen uit een tijdelijk TLS-register. Installatie door echte middleware ontbreekt. |
 | I-02 | LOKAAL | upgrade, herstel, bewaren | F176–F179. Drie starts van de uitgepakte werkplaats met dezelfde uitgave. Bestaande taak, configuratie, Git en sessie bij herstart en migratie. Nieuwe schrijfactie en terugkeer vanuit de oude kopie gecontroleerd. |
-| I-03 | LOKAAL | browser, functies, gebruik, pakket, go, herstel | Activering, TLS, rollen, herroeping en afmelden. F01–F02, F21–F26, F107–F108, F120–F121 en F166. |
+| I-03 | LOKAAL | browser, functies, gebruik, pakket, archief, go, herstel | Activering, TLS, rollen, herroeping en afmelden. F01–F02, F21–F26, F107–F108, F120–F121, F166 en F198–F199. |
 | G-01 | DEELS | functies, gitstoring, herstel | Privérepository, branchbescherming, melding, tag en drie teruggelezen bestanden. Geen PR conform de opdracht. |
 | G-02 | DEELS | invoer, import | F44–F47. Twee private Forgejo-bronnen en intrekking, extern profiel via lokale simulator. Geen echt extern account. |
 | R-01 | LOKAAL | herstel, werkvm | UI-reservering, native eenmalige Forgejo-proef en onafhankelijke werkgast. De onderliggende worker wordt vooraf gekoppeld. |

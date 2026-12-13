@@ -44,7 +44,14 @@ def main():
     root = pathlib.Path(os.environ["KETEN"]).resolve()
     for path in ("bin", "tmp", "downloads", "cache", "tools"):
         (root / path).mkdir(mode=0o700, parents=True, exist_ok=True)
-    for name in sys.argv[1:] or ("go", "forgejo", "forgejo-runner"):
+    keuze = sys.argv[1:]
+    archief = None
+    if keuze and keuze[0] == "--archief":
+        if len(keuze) != 3:
+            raise SystemExit("Vermeld het imagearchief en het uitgavemanifest.")
+        archief = keuze[1:]
+        keuze = ["forgejo"]
+    for name in keuze or ("go", "forgejo", "forgejo-runner"):
         if name == "forgejo-runner":
             subprocess.run(
                 [sys.executable, pathlib.Path(__file__).with_name("runner-bouw.py")],
@@ -55,7 +62,13 @@ def main():
             raise SystemExit("Onbekend hulpmiddel")
         url, digest = pins[name]
         dest = root / "downloads" / url.rsplit("/", 1)[-1]
-        if not dest.exists():
+        if dest.is_symlink():
+            raise SystemExit("Een koppeling in de downloadmap is niet toegestaan.")
+        if archief:
+            from uit_archief import uit_archief
+
+            uit_archief(*archief, dest, digest, root / "tmp")
+        elif not dest.exists():
             with tempfile.TemporaryDirectory(dir=root / "tmp") as pad:
                 part = pathlib.Path(pad) / "download"
                 with (

@@ -28,6 +28,8 @@ De schermopname in het rapport toont de opdracht, de voortgang van de taken, de 
 
 Controleer eerst de externe controlesommen. Pak de ZIP alleen in een nieuwe map uit. Controleer binnen die map het tweede controlesombestand. Gebruik `bash Probeer.sh` voor een tijdelijke lokale installatie. Het script gebruikt de bijgeleverde Linux-programma’s en haalt zo nodig het gecontroleerde Forgejo-programma op. Git, PostgreSQL 16-servergereedschap, Python, GNU coreutils, Bash, util-linux en een geldig CA-pakket moeten al beschikbaar zijn. Om vanaf bron te bouwen volg je [README.md](README.md).
 
+De optie `--archief` gebruikt het bijgeleverde imagearchief na verificatie met `UITGAVE.json`. Alleen het vastgelegde Forgejo-programma wordt overgenomen. Het script pakt geen bestandspaden uit de imagelagen uit. Een fout breekt de start af, ook als er een internetverbinding is. De offlineproef F198–F199 zet een afgeschermde omgeving met uitsluitend de lokale netwerkinterface op en bedient de uitgepakte app in Chromium.
+
 Met Ctrl+C sluit de tijdelijke proef af en vervallen de labgegevens. Bewaar gewenste downloads vooraf. Met `bash Probeer.sh --bewaren` vanaf de eerste start blijft een aparte lokale werkplaats behouden. Gebruik op iedere volgende dag dezelfde opdracht op dezelfde plek. Containerproeven bewaren de data in een eigen volume. Zie de [installatiehandleiding](INSTALL_TRUENAS.md) en [herstelprocedure](BACKUP_RESTORE.md).
 
 ## Containerexport
