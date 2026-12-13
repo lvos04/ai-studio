@@ -4,10 +4,10 @@
 
 ## Probeer Studio
 
-Gebruik een eigen Linux-testomgeving en een gewone gebruiker. Benodigd zijn Python 3.12 of hoger, PostgreSQL 16-servergereedschap, Git, Bash, GNU coreutils, util-linux en een pakket met CA-certificaten. Zonder imagearchief haalt de eerste start de vastgelegde openbare uitgave van Forgejo op en controleert de SHA-256.
+Gebruik een eigen Linux-testomgeving en een gewone gebruiker. Benodigd zijn Python 3.12 of hoger, PostgreSQL 16-servergereedschap, Git, Bash, GNU coreutils, util-linux en een pakket met CA-certificaten. De ZIP bevat de [eigen bouw van Forgejo](bron/release/forgejo/README.md). De gewone start werkt zonder Docker, imagearchief of internet.
 
 1. Controleer de externe controlesommen van de uitgave. Pak de hele ZIP uit in een lege map.
-2. Open een terminal in de uitgepakte map en voer `bash Probeer.sh` uit. Voor de eerste start zonder internet kies je `bash Probeer.sh --archief ../Leon-Development-Studio-0.1.0-images.tar.gz` als het bijbehorende archief één map hoger staat. Pas het pad zo nodig aan. Hiervoor heb je geen Docker nodig.
+2. Open een terminal in de uitgepakte map en voer `bash Probeer.sh` uit. Om ook de Git-dienst uit het gecontroleerde imagearchief te gebruiken kies je `bash Probeer.sh --archief ../Leon-Development-Studio-0.1.0-images.tar.gz` als het bijbehorende archief één map hoger staat. Pas het pad zo nodig aan.
 3. Open de getoonde HTTPS-link. Vergelijk de SHA-256 van het certificaat met de vingerafdruk in de terminal. Meld aan als `beheer` met het wachtwoord uit het afgeschermde bestand dat de terminal aanwijst.
 4. Maak een project en een runner. Volg de [korte oefening](bron/README.md#van-opdracht-tot-download). Gebruik alleen verzonnen testgegevens.
 5. Download je resultaat vóór je afsluit. **Ctrl+C verwijdert de tijdelijke projecten, databases en accounts.**

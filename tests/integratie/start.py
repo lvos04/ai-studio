@@ -2,7 +2,7 @@
 """Start de gewone lokale gebruiksroute en stuur Ctrl+C naar uitsluitend deze proefgroep."""
 
 import argparse
-from hashlib import sha256
+from hashlib import file_digest, sha256
 import os
 from pathlib import Path
 import re
@@ -117,6 +117,16 @@ def controleer(pakket=None, archief=None):
                 raise RuntimeError("De interactieve start is niet bereikbaar.")
             if archief:
                 assert vast.get("archief"), "Onbevestigde lokale herkomst van Forgejo"
+            if pakket:
+                lokaal = werk / "bin/forgejo"
+                assert not lokaal.is_symlink() and lokaal.is_file()
+                for bestand in (lokaal, pakket / "linux/forgejo"):
+                    with bestand.open("rb") as f:
+                        assert (
+                            file_digest(f, "sha256").hexdigest()
+                            == "b9efc90f33687a005662d47e6fc025525ce06b218633b6a03d67e28487e8696c"
+                        )
+                assert not any((werk / "downloads").iterdir())
             url = vast["url"]
             assert re.fullmatch(r"https://localhost:[0-9]{1,5}", url)
             port = urllib.parse.urlparse(url).port

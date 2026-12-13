@@ -12,10 +12,6 @@ import tempfile
 import urllib.request
 
 pins = {
-    "forgejo": (
-        "https://codeberg.org/forgejo/forgejo/releases/download/v15.0.13/forgejo-15.0.13-linux-amd64",
-        "6c37fb0e4aa4525391b46c8682fa86c83efa09e1bd9fb90b0acfd6e6e01321ae",
-    ),
     "postgres-bron": (
         "https://ftp.postgresql.org/pub/source/v18.7/postgresql-18.7.tar.bz2",
         "441dfae4280cae3e0425e5f876f80559fb0731c140f1aae22b3e5a54d0411bfd",
@@ -52,6 +48,11 @@ def main():
         archief = keuze[1:]
         keuze = ["forgejo"]
     for name in keuze or ("go", "forgejo", "forgejo-runner"):
+        if name == "forgejo":
+            from forgejobouw import installeer
+
+            installeer(root, archief=archief)
+            continue
         if name == "forgejo-runner":
             subprocess.run(
                 [sys.executable, pathlib.Path(__file__).with_name("runner-bouw.py")],
@@ -64,11 +65,7 @@ def main():
         dest = root / "downloads" / url.rsplit("/", 1)[-1]
         if dest.is_symlink():
             raise SystemExit("Een koppeling in de downloadmap is niet toegestaan.")
-        if archief:
-            from uit_archief import uit_archief
-
-            uit_archief(*archief, dest, digest, root / "tmp")
-        elif not dest.exists():
+        if not dest.exists():
             with tempfile.TemporaryDirectory(dir=root / "tmp") as pad:
                 part = pathlib.Path(pad) / "download"
                 with (

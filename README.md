@@ -14,13 +14,13 @@ De uitgave bevat een schermopname en Nederlandse ondertitels. Open in de uitgepa
 
 ## Starten vanuit de ZIP
 
-Pak de ZIP uit en controleer de externe controlesommen. Open de uitgepakte map op Linux x86-64. Met Git, PostgreSQL 16-servergereedschap, Python 3.12 of hoger, Bash, GNU coreutils en util-linux kun je direct starten. Staat het bijbehorende imagearchief één map hoger, dan kan dat zonder internet en zonder Docker.
+Pak de ZIP uit en controleer de externe controlesommen. Open de uitgepakte map op Linux x86-64. Met Git, PostgreSQL 16-servergereedschap, Python 3.12 of hoger, Bash, GNU coreutils en util-linux kun je direct starten. De ZIP bevat de [gecontroleerde Git-dienst](release/forgejo/README.md). Voor de gewone eerste start heb je geen internetverbinding, imagearchief of Docker nodig.
 
 ```bash
-bash Probeer.sh --archief ../Leon-Development-Studio-0.1.0-images.tar.gz --bewaren
+bash Probeer.sh --bewaren
 ```
 
-Pas het pad zo nodig aan. Het script controleert de ZIP-inhoud, het volledige archief en de versie van Forgejo. Bij een afwijking stopt het. Bij een volgende start volstaat `bash Probeer.sh --bewaren` in dezelfde map. Laat `--bewaren` weg voor een tijdelijke proef. Zie ook `BEGIN_HIER.md` in de ZIP.
+Gebruik telkens dezelfde map. Laat `--bewaren` weg voor een tijdelijke proef. De SHA-256 van de Git-dienst en alle meegeleverde bestanden wordt gecontroleerd. De optie `--archief ../Leon-Development-Studio-0.1.0-images.tar.gz` haalt dezelfde Git-dienst uit het afzonderlijke imagearchief en controleert ook dat archief. Zie `BEGIN_HIER.md` in de ZIP.
 
 Wil je dat Studio de webapp zelf bedient zoals in de opname? Kies bij de **eerste** start van een aparte werkplaats `bash Probeer.sh --bewaren --browser`. Hiervoor zijn Node, Bubblewrap, de browserbibliotheken en bij de eerste start de vastgezette downloads nodig. De [instructie voor de controleworker](RUNNERS.md#een-controleworker-met-browserprofiel) beschrijft ook de route zonder internet. Herhaal de gekozen opties bij het heropenen.
 

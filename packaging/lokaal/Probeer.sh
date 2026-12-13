@@ -71,7 +71,6 @@ fi
 if [[ -n $archief ]]; then
     python3 scripts/haal-gereedschap.py --archief "$archief" "$project/UITGAVE.json"
 else
-    echo "De eerste proef heeft de vastgelegde openbare uitgave van Forgejo nodig."
-    python3 scripts/haal-gereedschap.py forgejo
+    python3 scripts/forgejobouw.py --pakket "$project/linux/forgejo"
 fi
 exec bash studio.sh "$modus"

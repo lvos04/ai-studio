@@ -14,15 +14,15 @@ Voer in deze map `sha256sum --check --strict SHA256SUMS` uit. Alle genoemde best
 
 ## Studio gebruiken
 
-Pak [de ZIP](Leon-Development-Studio-0.1.0.zip) uit in een nieuwe lege map en laat [het imagearchief](Leon-Development-Studio-0.1.0-images.tar.gz) hier staan. Open `BEGIN_HIER.md` in de uitgepakte map voor de vereisten. Je hebt onder meer de PostgreSQL 16-serverprogramma’s en Git nodig. Start vanuit de uitgepakte map als gewone gebruiker.
+Pak [de ZIP](Leon-Development-Studio-0.1.0.zip) uit in een nieuwe lege map. Het [imagearchief](Leon-Development-Studio-0.1.0-images.tar.gz) bevat de afzonderlijke containers. De gewone werkplaats kan ook zonder dat archief starten. Open `BEGIN_HIER.md` in de uitgepakte map voor de vereisten. Je hebt onder meer de PostgreSQL 16-serverprogramma’s en Git nodig. Start vanuit de uitgepakte map als gewone gebruiker.
 
 | Gewenste proef | Eerste start |
 |---|---|
-| Zonder internet, werkplaats bewaren | `bash Probeer.sh --bewaren --archief ../Leon-Development-Studio-0.1.0-images.tar.gz` |
+| Zonder internet, werkplaats bewaren | `bash Probeer.sh --bewaren` |
 | Met automatische browsercontroles zoals in de opname | `bash Probeer.sh --bewaren --browser` |
 | Tijdelijk, met een nieuwe lege werkplaats | `bash Probeer.sh` |
 
-De tweede en derde route halen bij de eerste start de vastgezette onderdelen op. De browseroptie vereist ook Node, Bubblewrap en browserbibliotheken. Gebruik de HTTPS-link uit de terminal en controleer de vingerafdruk. Meld aan als `beheer` met het wachtwoord uit het aangegeven privébestand. Kies **Nieuw project** en maak een runner. De oefening staat in `bron/README.md` in de ZIP.
+Alleen de browseroptie haalt bij de eerste start twee vastgezette onderdelen op. Voor een offline proef met browser kun je deze bestanden vooraf naast het imagearchief zetten. Zie `BEGIN_HIER.md`. De browseroptie vereist ook Node, Bubblewrap en browserbibliotheken. Gebruik de HTTPS-link uit de terminal en controleer de vingerafdruk. Meld aan als `beheer` met het wachtwoord uit het aangegeven privébestand. Kies **Nieuw project** en maak een runner. De oefening staat in `bron/README.md` in de ZIP.
 
 Sluit af met Ctrl+C. Bij `--bewaren` kun je dezelfde map opnieuw openen met `bash Probeer.sh --bewaren` en de eerder gekozen browseroptie. De verborgen map `.proef` bevat je privégegevens. Deel die map nooit. Bij een tijdelijke proef verdwijnen de projecten na afsluiting.
 

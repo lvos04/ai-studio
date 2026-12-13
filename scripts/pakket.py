@@ -11,17 +11,10 @@ import tempfile
 import zipfile
 
 from broncontrole import controleer
-from controle import git, k, sha
+from controle import git, k, linux_programmas, sha
+from forgejobouw import geldig
 
 
-programmas = (
-    "lds-studio",
-    "lds-worker",
-    "lds-kluis",
-    "lds-koppeling",
-    "lds-attest",
-    "lds-mcp",
-)
 versie = "0.1.0"
 naam = "Leon-Development-Studio-" + versie
 
@@ -103,7 +96,9 @@ def basis(root, commit, verwacht=None):
         with tarfile.open(archive) as inp:
             inp.extractall(bron, filter="data")
     controleer(bron)
-    for n in programmas:
+    if not geldig(k / "bin/forgejo"):
+        raise ValueError("Voor de ZIP is de gecontroleerde eigen Git-dienst vereist.")
+    for n in linux_programmas:
         p = k / "bin" / n
         if (
             p.is_symlink()

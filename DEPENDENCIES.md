@@ -12,7 +12,7 @@ De [versie- en licentielijst](release/onderdelen.md) omvat de 20 externe Go-modu
 | Onderdeel | Versie en vindplaats | Licentiebron of grens |
 |---|---|---|
 | Go | 1.26.12, [distributie](https://go.dev/dl/) | [Go-licentie](https://go.dev/LICENSE), lokale tekst bij de installatie |
-| Forgejo | 15.0.13, [vrijgaven](https://forgejo.org/releases/15.x/) | [GPL versie 3](https://codeberg.org/forgejo/forgejo/src/tag/v15.0.13/LICENSE), zie ook de herkomst van de daarin opgenomen componenten |
+| Forgejo | [eigen bouw 15.0.13+lds.1](release/forgejo/README.md), [vrijgaven](https://forgejo.org/releases/15.x/) | [GPL versie 3](https://codeberg.org/forgejo/forgejo/src/tag/v15.0.13/LICENSE), zie ook de herkomst van de daarin opgenomen componenten |
 | Forgejo Runner | 13.3.0-lds.1, [eigen bouw](release/runner/README.md) op [bron bij het label](https://code.forgejo.org/forgejo/runner/src/tag/v13.3.0) | [GPL versie 3](https://code.forgejo.org/forgejo/runner/src/tag/v13.3.0/LICENSE), alleen proefworker |
 | PostgreSQL | [18.7 uit bron](https://www.postgresql.org/ftp/source/v18.7/) in de beheercontainer, 16.15 in het proceslab | [PostgreSQL License](https://www.postgresql.org/about/licence/) |
 | Alpine 3.25.0 met Git, curl, setpriv en tini | Vast basisimage in [Dockerfile](packaging/truenas/Dockerfile) | Pakketten en licenties in de [distributie-index](https://pkgs.alpinelinux.org/packages?branch=v3.25). De softwarelijst hoort bij het gebouwde image. |
@@ -25,7 +25,7 @@ De [versie- en licentielijst](release/onderdelen.md) omvat de 20 externe Go-modu
 | TrueNAS-formulier | [Bronnen en vastgelegde hashes](tests/integratie/formulier.lock.json) | Uitsluitend plaatselijk gebruikt voor formuliercontrole. De distributie, interfacebestanden en catalogus zijn geen onderdeel van de broncode. |
 | Android SDK, emulator, Java en aanbiedersprogramma’s | [Geteste versies](COMPATIBILITY.md) | Vooraf apart te installeren op basis van eigen gebruiksrechten. Geen gebruikersprofielen, beeldbestanden of uitvoerbare programma’s van de aanbieders in de ZIP. |
 
-De SHA-256-pinnen en downloadlocaties van de gebruikte losse bouwprogramma’s staan in [haal-gereedschap.py](scripts/haal-gereedschap.py). De beheerlaag gebruikt een minimaal initprofiel. De normale worker heeft een lege basis en één statisch gekoppeld Go-programma. Het aparte proefimage bevat BusyBox en de native runner. De basisimages zijn aan hun digest gebonden. De tijdens de beheerbouw opgehaalde Alpine-pakketten gebruiken het actuele pakketarchief. Een latere bouw kan daardoor een andere digest opleveren.
+De SHA-256-pinnen en downloadlocaties van de gebruikte losse bouwprogramma’s staan in [haal-gereedschap.py](scripts/haal-gereedschap.py), [forgejobouw.py](scripts/forgejobouw.py) en [runner-bouw.py](scripts/runner-bouw.py). Alleen de migratieproef gebruikt de ongewijzigde Git-dienst uit [de voorganger](scripts/bouw-voorganger.py). De beheerlaag gebruikt een minimaal initprofiel. De normale worker heeft een lege basis en één statisch gekoppeld Go-programma. Het aparte proefimage bevat BusyBox en de native runner. De basisimages zijn aan hun digest gebonden. De tijdens de beheerbouw opgehaalde Alpine-pakketten gebruiken het actuele pakketarchief. Een latere bouw kan daardoor een andere digest opleveren.
 
 ## Verifiëren
 

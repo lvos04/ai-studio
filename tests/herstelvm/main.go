@@ -257,7 +257,7 @@ func controle(p proef, klaar <-chan struct{}) error {
 	var bron struct{ Commit string }
 	var repo struct{ Tip string }
 	var info struct{ Forgejo string }
-	if json.Unmarshal(vraag("/v1/health", nil), &info) != nil || !strings.HasPrefix(info.Forgejo, "15.0.13") {
+	if json.Unmarshal(vraag("/v1/health", nil), &info) != nil || info.Forgejo != "15.0.13+lds.1" {
 		return errors.New("GITDIENST")
 	}
 	if json.Unmarshal(vraag("/v1/projects/"+p.Project+"/source", nil), &bron) != nil || bron.Commit != p.Commit {

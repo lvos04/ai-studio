@@ -12,7 +12,7 @@ ctx=$(mktemp -d "$KETEN/tmp/image-XXXXXX")
 trap 'rm -rf -- "$ctx"' EXIT
 sha=$(git rev-parse --verify HEAD)
 test -s "$KETEN/bin/forgejo"
-printf '%s  %s\n' '6c37fb0e4aa4525391b46c8682fa86c83efa09e1bd9fb90b0acfd6e6e01321ae' "$KETEN/bin/forgejo" | sha256sum -c
+printf '%s  %s\n' 'b9efc90f33687a005662d47e6fc025525ce06b218633b6a03d67e28487e8696c' "$KETEN/bin/forgejo" | sha256sum -c
 npm ci --ignore-scripts --no-audit --no-fund
 npm run build
 cp internal/workerkit/runtime/lds-worker "$ctx/lds-worker"

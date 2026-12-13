@@ -18,6 +18,7 @@ lokale_proef() {
 }
 
 bouwen() {
+    python3 scripts/haal-gereedschap.py forgejo
     npm ci --ignore-scripts --no-audit --no-fund
     npm run build
     local item tags=()
@@ -33,7 +34,7 @@ bouwen() {
 
 case ${1:-hulp} in
     voorbereiden)
-        python3 scripts/haal-gereedschap.py go forgejo forgejo-runner
+        python3 scripts/haal-gereedschap.py go forgejo-runner
         bouwen
         ;;
     bouwen) bouwen ;;
@@ -60,7 +61,7 @@ case ${1:-hulp} in
         cat <<'GEBRUIK'
 bash studio.sh starten       Eerste keer downloaden en bouwen, daarna tijdelijk lokaal proberen
 bash studio.sh voorbereiden  Vastgelegde hulpmiddelen ophalen en bron bouwen
-bash studio.sh bouwen        Schone webbouw en zes Linux-programma’s
+bash studio.sh bouwen        Webbouw, zes Studio-programma’s en de Git-dienst
 bash studio.sh proberen      Alleen het tijdelijke lab starten met drie gekoppelde workers
 bash studio.sh bewaren       Testsessies bewaren in de eigen werkplaats met vaste lokale poorten
 bash studio.sh browser       De volledige eerste gebruikersroute in Chromium doorlopen

@@ -555,7 +555,7 @@ def restore_drill(cid, auth, project, job, csrf):
         check=True,
     ).stdout
     assert hashlib.sha256(b).hexdigest() == release["digest"]
-    assert api(restored, "health")["forgejo"].startswith("15.0.13")
+    assert api(restored, "health")["forgejo"] == "15.0.13+lds.1"
     assert result["image"] == delivery["image"]
     assert fresh["tickets"][ticket["id"]]["number"] >= 1
     assert api(restored, "projects/" + project + "/repository")["tip"] == goal["sha"]

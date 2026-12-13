@@ -16,12 +16,22 @@ import sys
 import time
 
 from bewijsstukken import verzamel
+from forgejobouw import geldig
 from imagebewijs import gegevens
 
 root = Path(__file__).resolve().parents[1]
 k = Path(os.environ["KETEN"]).resolve()
 logs = k / "logs"
 tests = {}
+linux_programmas = (
+    "lds-studio",
+    "lds-worker",
+    "lds-kluis",
+    "lds-koppeling",
+    "lds-attest",
+    "lds-mcp",
+    "forgejo",
+)
 lock = 'flock "$LDS_STACK_LOCK" '
 lab = lock + "python3 scripts/lab.py "
 demo = lab + "python3 scripts/demolab.py "
@@ -373,10 +383,9 @@ def controleer_omgeving(dest, state, rev):
             ):
                 raise ValueError("Gewijzigd bewijs bij " + name)
         if name == "bouwen":
-            if set(s["linux"]) != {
-                "lds-" + t
-                for t in ("studio", "worker", "kluis", "koppeling", "attest", "mcp")
-            } or any(sha(k / "bin" / t) != h for t, h in s["linux"].items()):
+            if set(s["linux"]) != set(linux_programmas) or any(
+                sha(k / "bin" / t) != h for t, h in s["linux"].items()
+            ):
                 raise ValueError("Gewijzigde Linux-bouw")
         if name == "image" and s["images"] != gegevens(rev):
             raise ValueError("Gewijzigd containerimage")
@@ -476,10 +485,11 @@ def command(name, dest, env, mapfd):
         if name == "image":
             summary["images"] = gegevens(git("rev-parse", "HEAD"))
         if name == "bouwen":
-            summary["linux"] = {
-                f"lds-{deel}": sha(k / "bin" / f"lds-{deel}")
-                for deel in ("studio", "worker", "kluis", "koppeling", "attest", "mcp")
-            }
+            if not geldig(k / "bin/forgejo"):
+                raise RuntimeError(
+                    "Onbekende Git-dienst. Voer studio.sh voorbereiden uit."
+                )
+            summary["linux"] = {p: sha(k / "bin" / p) for p in linux_programmas}
         if meet and meet not in ("aanroepen", "belasting", "bewaren", "zipbrowser"):
             xml = logs / (meet + ".xml")
             if xml.stat().st_mtime_ns < initial:

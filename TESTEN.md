@@ -35,13 +35,13 @@ Playwright opent in iedere fase een schone browser. De eerste sessie maakt het p
 | Fouten en herstel | `bash studio.sh testen incident gitstoring` | Alleen de eigen tijdelijke werkers en Git-dienst worden onderbroken |
 | Toetsenbord en toegankelijkheid | `bash studio.sh testen toegang` | Chromium en de vastgelegde versie van axe-core |
 | Browserengines | `bash studio.sh testen chromium firefox webkit` | De drie geïnstalleerde browsers |
-| Uitgepakte proefuitgave | `bash studio.sh testen pakket` | Actuele programmabouw, een schone broncommit, Gitleaks en toegang tot de openbare Forgejo-download |
+| Uitgepakte proefuitgave | `bash studio.sh testen pakket` | Actuele programmabouw, een schone broncommit, Gitleaks en de vastgelegde [Git-dienst](release/forgejo/README.md) |
 | Eerste start zonder internet | `bash studio.sh testen image archief` | Eigen lokale tags uit dezelfde broncommit, ZIP, Bubblewrap, Chromium, uitsluitend de lokale netwerkinterface |
 | Overstappen naar de nieuwe worker | `bash studio.sh testen workerwissel` | Volledige Git-geschiedenis met de eerdere werkerversie |
 | Virtuele worker | `bash studio.sh testen werkvm` | Kernel en QEMU uit de eigen ketenmap |
 | Webimage | `bash studio.sh testen bouwen image webimage appwizard webdienst` | Docker, de gecontroleerde wizard en Skopeo. Bewaar de volgorde voor twee echte downloads uit hetzelfde project |
 | Beheercontainer | `bash studio.sh testen image software wizard afscherming herstel signaal` | Eigen tag, Docker, kernel, QEMU, gecontroleerde formulieren en softwarelijsten |
-| Migratie | `bash studio.sh testen upgrade` | Zowel het getoetste image als de voorganger |
+| Migratie | `bash studio.sh testen upgrade` | Zowel het getoetste image als de voorganger met de oorspronkelijke Git-dienst. Het voorgaande programma wordt apart uit de vastgelegde openbare uitgave opgehaald. De nieuwe versie blijft in de eigen map staan. |
 | Aansluitingen | `bash studio.sh testen koppelingen cli-browser ontwerp projectvraag` | [Vastgelegd Debian-meetimage](PROVIDERS.md), programma’s en lokale rekenkern |
 | Bron en geheimen | `bash studio.sh testen onderdelen geheimen` | Git-geschiedenis, Gitleaks en de vastgelegde bronpakketten |
 
