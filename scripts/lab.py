@@ -212,6 +212,8 @@ def main():
             sys.exit("Bewaren is alleen mogelijk tijdens een gewone lokale start.")
     if sys.argv[1:] == ["python3", "scripts/demolab.py"]:
         print("De lokale labproef start nu.", flush=True)
+    for naam in ("LDS_STANDPLAATS", "LDS_POORTEN", "LDS_WORKBENCH_FD"):
+        os.environ.pop(naam, None)
     keten = Path(os.environ["KETEN"]).resolve()
     tmp = keten / "tmp"
     if not tmp.is_dir() or not (keten / "bin").is_dir():

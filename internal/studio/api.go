@@ -342,6 +342,14 @@ func (a *API) post(w http.ResponseWriter, r *http.Request, path, peer string, b 
 			return nil, 0, invalid("Herhaalsleutel vereist")
 		}
 	}
+	if bits := strings.Split(path, "/"); len(bits) == 3 && bits[0] == "workers" && bits[2] == "replace-local" {
+		var v struct{ Confirm string }
+		if err := strict(b, &v); err != nil {
+			return nil, 0, err
+		}
+		out, e := a.replaceLocal(ctx, u, op, bits[1], v.Confirm)
+		return out, 200, e
+	}
 	if path == "projects/import" {
 		out, e := a.importProject(ctx, u, op, b)
 		return out, 202, e
@@ -361,6 +369,9 @@ func versionRoute(path string) bool {
 // RequiresKey beschrijft de muterende API-routes met verplichte ontdubbeling.
 // Bij hulpmiddelen geldt de verplichting alleen voor schrijfacties.
 func RequiresKey(path string) bool {
+	if strings.HasPrefix(path, "workers/") && strings.HasSuffix(path, "/replace-local") {
+		return true
+	}
 	if strings.HasPrefix(path, "runners/") && strings.HasSuffix(path, "/upgrade") {
 		return true
 	}

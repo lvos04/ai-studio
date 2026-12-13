@@ -81,12 +81,14 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 		return e
 	}
 	if path == "state" {
+		localIDs := []string{}
 		var kit map[string]string
 		var programs map[string]contract.Program
 		var samples []examples.Info
 		var sources []Result
 		var checks map[string]runtimecheck.Record
 		if u.Owner() {
+			localIDs = a.workbench.localIDs()
 			kit = a.WorkerKit.Info()
 			programs = a.Programs
 			samples = a.Examples.Items
@@ -95,7 +97,7 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 		}
 		view := s.View(u.Actor)
 		view.Pressure = a.pressure(view.Pressure, a.Now())
-		writeJSON(w, 200, Result{"worker_kit": kit, "local_programs": programs, "examples": samples, "image_available": webimage.Available(), "providers": runtimecheck.Catalog, "runtime_checks": checks, "tools": broker.Catalog(), "imports": sources, "revision": revision, "studio": view, "targets": contract.Targets, "starters": contract.Starters(), "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
+		writeJSON(w, 200, Result{"local_workers": localIDs, "worker_kit": kit, "local_programs": programs, "examples": samples, "image_available": webimage.Available(), "providers": runtimecheck.Catalog, "runtime_checks": checks, "tools": broker.Catalog(), "imports": sources, "revision": revision, "studio": view, "targets": contract.Targets, "starters": contract.Starters(), "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
 		return nil
 	}
 	parts := strings.Split(path, "/")

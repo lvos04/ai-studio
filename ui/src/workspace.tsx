@@ -731,8 +731,24 @@ function Composer({ p, w, pending, last }: { p: Project; w: Work; pending: boole
         <span className="muted">Lokaal · € 0</span>
       </div>
       {target?.id !== 'web' && <Note kind="warn">{target?.reason}</Note>}
+      {w.state.studio.stopped ? (
+        <Note kind="warn">De planning is gestopt. Hervat de planning voordat je een opdracht start.</Note>
+      ) : pending ? (
+        last?.state === 'WAITING_APPROVAL' && last.approval ? (
+          <Note>
+            Beoordeel eerst de vorige versie om een nieuwe opdracht te starten.{' '}
+            <button type="button" className="link" onClick={() => w.open('controle', last.approval)}>
+              Vorige versie beoordelen
+            </button>
+          </Note>
+        ) : (
+          <Note>Er is al een opdracht actief voor dit project. Volg de voortgang op het taakbord.</Note>
+        )
+      ) : ['BLOCKED', 'DIVERGED'].includes(p.git) ? (
+        <Note kind="warn">Herstel eerst de Git-synchronisatie op het tabblad Git.</Note>
+      ) : null}
       <label className="prompt">
-        <span>/doel</span>
+        {!/^\/(doel|goal)(?:\s|$)/.test(prompt.trimStart()) && <span>/doel</span>}
         <textarea
           required
           name="prompt"

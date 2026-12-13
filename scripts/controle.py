@@ -82,7 +82,8 @@ add("pakket", "python3 scripts/pakket.py", timeout=1700)
 add(
     "bewaren",
     'PYTHONPATH="$PWD/scripts" python3 tests/integratie/bewaren.py',
-    timeout=2400,
+    "bewaren",
+    timeout=3000,
 )
 add(
     "werkvm",
@@ -466,7 +467,7 @@ def command(name, dest, env, mapfd):
                 f"lds-{deel}": sha(k / "bin" / f"lds-{deel}")
                 for deel in ("studio", "worker", "kluis", "koppeling", "attest", "mcp")
             }
-        if meet and meet not in ("aanroepen", "belasting"):
+        if meet and meet not in ("aanroepen", "belasting", "bewaren"):
             xml = logs / (meet + ".xml")
             if xml.stat().st_mtime_ns < initial:
                 raise RuntimeError("Geen actuele XML voor " + meet)

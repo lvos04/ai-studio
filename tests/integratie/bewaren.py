@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drie normale browserstarts uit één ZIP, plus de beveiliging van de werkplaats."""
+"""Vijf normale browserstarts uit één ZIP, plus de beveiliging van de werkplaats."""
 
 from hashlib import sha256
 import json
@@ -214,9 +214,33 @@ def main():
             "F178 PASS Na de volgende start blijft de ingetrokken worker geblokkeerd en blijft de eerdere uitgave beschikbaar",
             flush=True,
         )
+        nieuw = proberen(pakket, "vervanging")
+        assert nieuw[:2] == controle[:2]
+        eerder = controle[2]["bestanden"]
+        nu = nieuw[2]["bestanden"]
+        rollen = ("ci", "maker", "audit")
+        assert set(eerder) - set(nu) == {r + "/identiteit" for r in rollen}
+        assert len(nu) == len(eerder)
+        for naam in set(eerder) & set(nu):
+            assert eerder[naam] == nu[naam]
+        for rol in rollen:
+            ander = [
+                n for n in nu if re.fullmatch(rol + r"/identiteit-[a-f0-9]{24}", n)
+            ]
+            assert len(ander) == 1 and nu[ander[0]] != eerder[rol + "/identiteit"]
+            assert not (pakket / ".proef/werkplaats" / rol / "identiteit").exists()
+        print(
+            "F200 PASS Drie ingetrokken lokale workers afzonderlijk vervangen. Een onjuiste naam en twee ongeldige herhalingen geweigerd",
+            flush=True,
+        )
+        assert proberen(pakket, "opvolgers") == nieuw
+        print(
+            "F201 PASS Na de volgende start blijven de oude workers en runner ingetrokken. Nieuwe runner gemaakt en met de drie opvolgers gebouwd",
+            flush=True,
+        )
         bewaken(pakket)
     assert not mapje.exists()
-    print("Drie sessies afgesloten en uitsluitend de eigen testwerkplaats opgeruimd")
+    print("Vijf sessies afgesloten en uitsluitend de eigen testwerkplaats opgeruimd")
 
 
 if __name__ == "__main__":

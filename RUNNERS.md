@@ -31,6 +31,16 @@ openssl x509 -in tls.crt -noout -fingerprint -sha256
 
 In het tijdelijke lab van `bash studio.sh starten` zijn deze drie rollen al gekoppeld als aparte lokale processen. Ze delen daar dezelfde systeemgebruiker. Deze gemaksroute is alleen geschikt voor de synthetische proef.
 
+## De vaste werkplaats na 24 uur
+
+In de uitgepakte proef met `--bewaren` zie je onder **Runners** bij elke vaste lokale worker tot wanneer de koppeling geldig is. Na 24 uur of een eerdere handmatige intrekking verschijnt de status **Ingetrokken**. Na de noodstop moet de eigenaar eerst de planning hervatten.
+
+1. Meld aan als eigenaar. Kies bij de bedoelde vaste rol **Lokale worker vervangen**. Typ exact de naam van de oude worker. Een andere naam annuleert de handeling.
+2. De starter koppelt een nieuwe worker met dezelfde rol voor 24 uur. Wacht tot die **Beschikbaar** is. Herhaal voor andere verlopen rollen. De ingetrokken vermeldingen blijven zichtbaar als geschiedenis.
+3. Na vervanging van de bouwwerker zijn de oude projectrunners ook ingetrokken. Kies **Nieuwe runner**, hetzelfde project en de nieuwe bouwwerker. Test een opdracht. Een eerdere uitgave blijft downloadbaar.
+
+Alleen dit vaste lokale proefprofiel biedt deze knop. De gewone workerpakketten hebben een eigen uitnodiging nodig. De bovengrens is 150 geregistreerde workeridentiteiten per proefomgeving, inclusief ingetrokken exemplaren. De werkplaats is bedoeld voor lokale beproeving. Exporteer je werk voordat de grens bereikt is.
+
 ## Een controleworker met browserprofiel
 
 Voor de optionele Playwright-proef heb je een aparte Linux-worker nodig met de rol **Controleur**, Node in `/usr/bin/node`, Bubblewrap in `/usr/bin/bwrap`, ondersteuning voor gebruikersnaamruimten en de Linux-bibliotheken van de geteste Chromium-versie. De browser en de Playwright-kern worden apart geïnstalleerd. Het standaardpakket kan ook zonder deze onderdelen werken.

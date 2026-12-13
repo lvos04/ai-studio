@@ -1106,6 +1106,34 @@ export function Runners({ w }: Props) {
                   {n.version && ' · v' + n.version}
                   {n.browser_contract && ' · Browserproef met Playwright'}
                 </small>
+                {w.owner &&
+                  w.state.local_workers.includes(n.id) &&
+                  (n.state === 'REVOKED' ? (
+                    <>
+                      <small>
+                        De oude toegang blijft ingetrokken. De nieuwe worker krijgt dezelfde rol voor 24
+                        uur.{n.role === 'ci' && ' Maak daarna je projectrunners opnieuw aan.'}
+                      </small>
+                      <button
+                        disabled={s.stopped || w.busy}
+                        onClick={() => {
+                          const bericht =
+                            'Koppel een nieuwe lokale worker voor dezelfde rol. Typ ' +
+                            n.name +
+                            ' ter bevestiging.'
+                          if (window.prompt(bericht) !== n.name) return
+                          void w.act(async () => {
+                            await api('workers/' + n.id + '/replace-local', { confirm: n.name })
+                          }, 'Nieuwe lokale worker gekoppeld. Controleer of de worker beschikbaar is.')
+                        }}
+                      >
+                        <RefreshCw size={15} /> Lokale worker vervangen
+                      </button>
+                      {s.stopped && <small>Hervat eerst de planning.</small>}
+                    </>
+                  ) : (
+                    <small>Lokale werkplaats · toegang tot {fmt(n.expires)}</small>
+                  ))}
                 {w.owner && n.state !== 'REVOKED' && (
                   <button
                     className="link redText"

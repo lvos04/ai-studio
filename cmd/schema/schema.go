@@ -193,7 +193,7 @@ func (c catalog) reply(r route) M {
 		case "usage":
 			return c.typ(reflect.TypeOf(studio.Usage{}))
 		case "state":
-			return M{"type": "object", "properties": M{"worker_kit": M{"oneOf": []M{{"type": "null"}, object(M{"worker_sha256": text(), "certificate_sha256": text(), "worker_version": text()}, "worker_sha256 certificate_sha256 worker_version")}}, "studio": c.typ(reflect.TypeOf(studio.Public{})), "revision": number(), "version": text(), "starters": array(c.typ(reflect.TypeOf(contract.Starter{}))), "targets": array(c.typ(reflect.TypeOf(contract.Target{})))}, "required": []string{"studio", "version", "revision", "targets", "starters"}}
+			return M{"type": "object", "properties": M{"local_workers": array(text()), "worker_kit": M{"oneOf": []M{{"type": "null"}, object(M{"worker_sha256": text(), "certificate_sha256": text(), "worker_version": text()}, "worker_sha256 certificate_sha256 worker_version")}}, "studio": c.typ(reflect.TypeOf(studio.Public{})), "revision": number(), "version": text(), "starters": array(c.typ(reflect.TypeOf(contract.Starter{}))), "targets": array(c.typ(reflect.TypeOf(contract.Target{})))}, "required": []string{"studio", "version", "revision", "targets", "starters", "local_workers"}}
 		case "projects/{id}/source":
 			return object(M{"files": c.typ(reflect.TypeOf(artifact.Files{})), "commit": text()}, "files commit")
 		case "jobs/{id}/terminal":
@@ -218,6 +218,8 @@ func (c catalog) reply(r route) M {
 			return object(M{"id": text(), "job_id": text(), "state": text()}, "id state")
 		case "projects/import":
 			return object(M{"id": text(), "commit": text(), "state": text()}, "id commit state")
+		case "workers/{id}/replace-local":
+			return object(M{"id": text()}, "id")
 		case "workers/invite":
 			return object(M{"id": text(), "code": text(), "expires": M{"type": "string", "format": "date-time"}}, "id code expires")
 		case "workers/claim":

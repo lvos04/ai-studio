@@ -1,12 +1,17 @@
 import { chromium, expect as browserExpect } from '@playwright/test'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { bewaarBereik } from './bereik.mjs'
+import { bewaking } from './bewaking.mjs'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 
 // Een gekoppelde worker meldt zich elke acht seconden, ook bij een nieuwe runner.
 const expect = browserExpect.configure({ timeout: 18000 })
 const [, , url, pad, fase, vergelijk] = process.argv
-if (!/^https:\/\/localhost:\d+$/.test(url) || !['nieuw', 'terug', 'ingetrokken'].includes(fase))
+if (
+  !/^https:\/\/localhost:\d+$/.test(url) ||
+  !['nieuw', 'terug', 'ingetrokken', 'vervanging', 'opvolgers'].includes(fase)
+)
   throw Error('Alleen de eigen Studio met vaste lokale poorten is toegestaan')
 const map = join(process.env.KETEN, 'logs', 'bewaren')
 mkdirSync(map, { recursive: true })
@@ -17,6 +22,7 @@ const browser = await chromium.launch({
   args: ['--disable-background-networking', '--disable-sync', '--no-default-browser-check'],
 })
 const naam = 'Leesclub'
+const controle = process.env.LDS_TEST_SCHEMA === '1' ? bewaking(url, 'bewaren', fase) : null
 try {
   const p = await browser.newPage({
     ignoreHTTPSErrors: true,
@@ -24,6 +30,9 @@ try {
     viewport: { width: 1440, height: 960 },
   })
   p.setDefaultTimeout(18000)
+  controle?.observe(p.context())
+  if (process.env.LDS_CI_DIR)
+    await p.coverage.startJSCoverage({ resetOnNavigation: false, reportAnonymousScripts: false })
   const knop = (naam, r = p) => r.getByRole('button', { name: naam, exact: true })
   const kop = (naam) => expect(p.getByRole('heading', { name: naam, exact: true }).first()).toBeVisible()
   const nav = (naam) => p.getByRole('navigation').getByText(naam, { exact: true }).click()
@@ -54,15 +63,92 @@ try {
   await knop('Aanmelden').click()
   await kop('Overzicht')
   await nav('Runners')
-  for (const rol of ['Bouw 01', 'Ontwerp 01', 'Controle 01']) {
-    const kaartje = kaart(rol)
+  const serie = ['Bouw', 'Ontwerp', 'Controle']
+  const vervangen = 'Lokale worker vervangen'
+  for (const rol of serie) {
+    const kaartje = kaart(rol + ' 01')
     await expect(kaartje).toHaveCount(1)
-    const weg = fase === 'ingetrokken' && rol === 'Controle 01'
+    const weg = fase === 'opvolgers' || (['ingetrokken', 'vervanging'].includes(fase) && rol === 'Controle')
     await expect(kaartje).toContainText(weg ? 'Ingetrokken' : 'Beschikbaar', { timeout: 20000 })
     await expect(knop('Koppeling intrekken', kaartje)).toHaveCount(weg ? 0 : 1)
+    await expect(knop(vervangen, kaartje)).toHaveCount(weg && fase !== 'opvolgers' ? 1 : 0)
+    if (!weg) await expect(kaartje).toContainText('Lokale werkplaats')
   }
   if (fase === 'ingetrokken') {
     await foto('178-ingetrokken')
+  }
+  if (fase === 'vervanging') {
+    let opdrachten = 0
+    p.on('request', (r) => {
+      if (r.url().endsWith('/replace-local')) opdrachten++
+    })
+    p.once('dialog', (d) => d.accept('Controle anders'))
+    await knop(vervangen, kaart('Controle 01')).click()
+    await expect(knop(vervangen, kaart('Controle 01'))).toBeVisible()
+    expect(opdrachten).toBe(0)
+    for (const rol of ['Controle', 'Ontwerp', 'Bouw']) {
+      const oud = rol + ' 01'
+      const kaartje = kaart(oud)
+      if (rol !== 'Controle') {
+        p.once('dialog', (d) => d.accept(oud))
+        await knop('Koppeling intrekken', kaartje).click()
+        await expect(kaartje).toContainText('Ingetrokken')
+      }
+      const antwoord = p.waitForResponse((r) => r.url().endsWith('/replace-local'))
+      p.once('dialog', (d) => d.accept(oud))
+      await knop(vervangen, kaartje).click()
+      const reactie = await antwoord
+      expect(reactie.status(), 'Vervang uitsluitend een ingetrokken eigen koppeling').toBe(200)
+      const gegevens = await reactie.json()
+      expect(Object.keys(gegevens)).toEqual(['id'])
+      expect(gegevens.id).toMatch(/^[a-f0-9]{24}$/)
+      await expect(knop(vervangen, kaartje)).toHaveCount(0)
+      await expect(kaart(rol + ' 02')).toContainText('Beschikbaar')
+      await expect(kaartje).toContainText('Ingetrokken')
+      if (rol === 'Controle') {
+        const kop = reactie.request().headers()
+        const uitkomst = await p.evaluate(
+          async ({ adres, csrf, key, naam }) => {
+            const stuur = async (id, confirm) => {
+              const r = await fetch(adres, {
+                method: 'POST',
+                headers: { 'X-LDS-CSRF': csrf, 'Idempotency-Key': id, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ confirm }),
+              })
+              return { status: r.status, id: (await r.json()).id }
+            }
+            return [
+              await stuur(key, naam),
+              await stuur(key, naam + '!'),
+              await stuur(crypto.randomUUID(), naam),
+            ]
+          },
+          { adres: reactie.url(), csrf: kop['x-lds-csrf'], key: kop['idempotency-key'], naam: oud },
+        )
+        expect(uitkomst[0]).toEqual({ status: 200, id: gegevens.id })
+        expect(uitkomst[1].status).toBe(409)
+        expect(uitkomst[2].status).toBe(403)
+      }
+    }
+    await expect(kaart('Bibliotheek')).toContainText('Ingetrokken')
+    await expect(p.locator('.toast')).toHaveCount(0)
+    await foto('200-nieuwe-werkers')
+  }
+  if (fase === 'opvolgers') {
+    for (const rol of serie) {
+      await expect(kaart(rol + ' 02')).toContainText('Beschikbaar')
+      await expect(kaart(rol + ' 02')).toContainText('Lokale werkplaats')
+      await expect(kaart(rol + ' 03')).toHaveCount(0)
+    }
+    await expect(kaart('Bibliotheek')).toContainText('Ingetrokken')
+    await knop('Nieuwe runner').first().click()
+    await box.locator('[name=name]').fill('Nieuwe bibliotheek')
+    await expect(box.locator('[name=node] option:checked')).toContainText('Bouw 02')
+    await box.getByRole('checkbox').check()
+    await knop('Runner aanmaken', box).click()
+    await expect(box).toHaveCount(0)
+    await nav('Runners')
+    await expect(kaart('Nieuwe bibliotheek')).toContainText('Beschikbaar')
   }
   await nav('Projecten')
   if (fase === 'nieuw') {
@@ -84,7 +170,11 @@ try {
   await p.locator('.projectLink').filter({ hasText: naam }).click()
   await kop(naam)
   const proef = async (opdracht) => {
-    await p.getByLabel('Opdracht', { exact: true }).fill(opdracht)
+    const invoer = p.getByLabel('Opdracht', { exact: true })
+    if (fase === 'nieuw') await expect(p.locator('.prompt > span')).toHaveText('/doel')
+    await invoer.fill(opdracht)
+    await expect(p.locator('.prompt > span')).toHaveCount(0)
+    await expect(invoer).toHaveValue(opdracht)
     await p.getByLabel('Bouwrecept').selectOption('pagina')
     await knop('Start opdracht').click()
     await knop('Bekijk preview').click({ timeout: 45000 })
@@ -143,11 +233,38 @@ try {
       await knop('Koppeling intrekken', kaart('Controle 01')).click()
       await expect(kaart('Controle 01')).toContainText('Ingetrokken')
     }
+    if (fase === 'opvolgers') {
+      await knop('Open project').click()
+      await kop(naam)
+      await p
+        .getByLabel('Opdracht', { exact: true })
+        .fill('/doel Maak een uitnodiging voor de derde leesavond')
+      await expect(knop('Start opdracht')).toBeDisabled()
+      await expect(p.getByText('Beoordeel eerst de vorige versie', { exact: false })).toBeVisible()
+      await foto('201-wacht-op-besluit')
+      await knop('Vorige versie beoordelen').click()
+      await knop('Weigeren', box).click()
+      await box.locator('[name=reason]').fill('De tekst voor de tweede avond is inmiddels achterhaald.')
+      await knop('Weigering bevestigen', box).click()
+      await kop('Goedkeuringen')
+      await expect(p.getByText('Geweigerd', { exact: true }).first()).toBeVisible()
+      await nav('Projecten')
+      await p.locator('.projectLink').filter({ hasText: naam }).click()
+      await kop(naam)
+      await expect(knop('Vorige versie beoordelen')).toHaveCount(0)
+      await proef('/doel Maak een uitnodiging voor de derde leesavond')
+      await foto('201-nieuwe-leesavond')
+    }
     writeFileSync(bestand, JSON.stringify({ ...vorige, [fase]: kern }, null, 2) + '\n')
   }
   await knop('Afmelden').click()
   await expect(p.getByRole('heading', { name: 'Welkom terug' })).toBeVisible()
   expect(fouten).toEqual([])
+  if (process.env.LDS_CI_DIR) bewaarBereik(await p.coverage.stopJSCoverage(), url, 'bewaren')
 } finally {
-  await browser.close()
+  try {
+    await controle?.stop()
+  } finally {
+    await browser.close()
+  }
 }

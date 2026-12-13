@@ -15,6 +15,7 @@ import time
 import urllib.request
 from lab import vrij, stop, wacht
 from standplaats import bevestig, poort, terug
+from werkers import Werkers, kanaal
 
 
 def main():
@@ -36,9 +37,9 @@ def main():
     env["LDS_HOOK_PORT"] = hook
     with contextlib.ExitStack() as stack:
 
-        def spawn(name, command, environ):
+        def spawn(name, command, environ, **opts):
             log = stack.enter_context((root / (name + ".log")).open("w"))
-            proc = sp.Popen(command, env=environ, stdout=log, stderr=log)
+            proc = sp.Popen(command, env=environ, stdout=log, stderr=log, **opts)
             stack.callback(stop, proc)
             return proc
 
@@ -59,7 +60,11 @@ def main():
                 check=True,
             )
             env["LDS_TRUST_FILE"] = str(signer / "publiek")
-        srv = spawn("studio", ["lds-studio"], env)
+        verbinding, kind = kanaal(stack, env)
+        srv = spawn("studio", ["lds-studio"], env, pass_fds=(kind.fileno(),) if kind else ())
+        if kind:
+            kind.close()
+            env.pop("LDS_WORKBENCH_FD")
         cert = data / "tls.crt"
         for _ in range(150):
             if cert.is_file() and cert.stat().st_size and (hervat or (data / "startcode").exists()):
@@ -97,40 +102,17 @@ def main():
                 {"login": "beheer", "password": pw, "code": (data / "startcode").read_text().strip()},
             )
             csrf = api("session")["user"]["csrf"]
-        processen = []
+        werkers = Werkers(root, spawn, url, cert, hervat, verbinding is not None)
         for role, name in (("ci", "Bouw 01"), ("maker", "Ontwerp 01"), ("audit", "Controle 01")):
             folder = root / role
             folder.mkdir(mode=0o700, exist_ok=hervat)
             code = folder / "koppelcode"
             if not hervat:
                 code.write_text(api("workers/invite", {"name": name, "role": role})["code"])
-            proef = role == "maker" and os.environ.get("LDS_TEST_INCIDENT") == "1"
-            worker = ["python3", "scripts/incidentlab.py"] if proef else ["lds-worker"]
-            if role == "audit" and (os.environ.get("LDS_TEST_BROWSERJOB") == "1" or os.environ.get("LDS_BROWSERPROEF") == "1"):
-                standaard = Path(os.environ["KETEN"]) / "cache/browsers/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell"
-                chrome = Path(os.environ.get("LDS_CHROMIUM") or standaard).resolve()
-                worker += ["-browsermap", chrome.parent, "-playwrightmap", Path("node_modules/playwright-core").resolve()]
-            proces = spawn(
-                role,
-                [
-                    *worker,
-                    "-url",
-                    url,
-                    "-role",
-                    role,
-                    "-ca",
-                    cert,
-                    "-state",
-                    folder / "identiteit",
-                    *([] if hervat else ["-code-file", code]),
-                ],
-                {"PATH": os.environ["PATH"], "HOME": str(folder), "TMPDIR": str(folder), "GOMAXPROCS": "1",
-                 "LDS_TEST_INCIDENT": "1" if proef else "0", "PYTHONDONTWRITEBYTECODE": "1"},
-            )
-            processen.append(proces)
+            werkers.eerste(role, None if hervat else code)
         if not hervat:
             api("logout", {})
-            bevestig(root, processen)
+            bevestig(root, list(werkers.processen.values()))
         if gekoppeld:
             sp.run(sys.argv[2:], check=True)
             return
@@ -143,7 +125,7 @@ def main():
             print("Het tijdelijke wachtwoord staat afgeschermd in", root / "aanmelding", flush=True)
             print("Dit is een wegwerplab. Exporteer eerst wat je wilt bewaren. Stop met Ctrl+C.", flush=True)
         try:
-            status = srv.wait()
+            status = werkers.luister(verbinding, srv)
             if status:
                 raise RuntimeError(f"Studio is voortijdig gestopt met {status}")
         except KeyboardInterrupt:

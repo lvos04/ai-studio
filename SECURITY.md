@@ -23,6 +23,14 @@ De aparte regelcontrole is programmatisch. Een functionele beoordeling vraagt ee
 * Trek bij verlies van een projectaccount de toegang in. Bij verlies van een worker trek je de koppeling in en koppel je een nieuwe, schone omgeving. Alleen het wissen van een plaatselijk bestand beëindigt een al uitgegeven recht op de server niet.
 * De server accepteert uitsluitend TLS 1.3 voor de openbare interface. Controleer het certificaat zoals in [de installatiehandleiding](INSTALL_TRUENAS.md). Een aansluiting achter een afwijkende hostnaam of andere zichtbare poort wordt geweigerd. Stuur geen aanmeldgegevens via een omleiding.
 
+## Vaste lokale workers
+
+Alleen de bewaarde lokale werkplaats heeft een anonieme verbinding tussen de laboratoriumstarter en Studio. De starter kent drie vaste rollen, gebruikt het bij aanvang gecontroleerde workerprogramma en accepteert geen paden, opdrachten of extra argumenten uit de browser. De verbinding heeft geen publiek adres. De gewone beheerimage en de tijdelijke proef hebben dit kanaal niet.
+
+Alleen de eigenaar kan een ingetrokken eigen rol vervangen. De bevestiging geldt voor de oude naam en identiteit. De nieuwe identiteit is 24 uur geldig. De verwisseling geeft geen toegang tot eerder ingetrokken runners. De code gaat via het anonieme kanaal en de standaardinvoer van het eigen workerproces. De bevestiging wordt in de gebeurtenisgeschiedenis vastgelegd. De herhaaltabel bevat alleen het aanvraagnummer. Een herhaling kan de vervanging niet opnieuw uitvoeren.
+
+De starter verifieert de bij aanvang vastgelegde bestanden en vervangt het werkplaatsmanifest in één naamswijziging. Als de overdracht niet bevestigd is, trekt Studio de nieuwe koppeling in. Start bij een communicatiefout de bewaarde werkplaats opnieuw. Controleer de huidige identiteit voordat je een nieuw verzoek doet. De map biedt geen bescherming tegen de eigen lokale gebruiker of een beheerder van het besturingssysteem.
+
 ## Bron, voorbeeld en downloads
 
 Bronbestanden zijn onbetrouwbare invoer. De standaardimport is beperkt tot 128 gewone tekstbestanden, 512 KiB per bestand en 2 MiB uitgepakte inhoud in totaal. De adapter weigert onder andere onveilige paden, koppelingen, versleutelde ZIP-items en bekende patronen van gevoelige gegevens. Het filter bewijst niet dat alle mogelijke geheimen zijn gevonden. Controleer er ook zelf op. Neem alleen de bewust geselecteerde eis uit een document over. Geef een document geen toestemming om werk of kosten te autoriseren.

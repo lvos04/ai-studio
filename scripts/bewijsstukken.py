@@ -9,7 +9,7 @@ import shutil
 # Alleen genummerde afbeeldingen van de gewone routes. Een foutbeeld of een
 # mislukt onderzoek mag niet stilzwijgend een plaats in een release krijgen.
 afbeeldingen = {
-    "bewaren": ("logs/bewaren", 3),
+    "bewaren": ("logs/bewaren", 6),
     "browser": ("logs/beelden", 11),
     "werkvm": ("logs/werkvm", 14),
     "workerwissel": ("logs/workerwissel", 2),

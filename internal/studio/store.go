@@ -28,6 +28,7 @@ import (
 )
 
 type Service struct {
+	workbench  *workbench
 	WorkerKit  *workerkit.Kit
 	Guard      *capacity.Gauge
 	Programs   map[string]contract.Program

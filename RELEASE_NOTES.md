@@ -30,6 +30,8 @@ Controleer eerst de externe controlesommen. Pak de ZIP alleen in een nieuwe map 
 
 De optie `--archief` gebruikt het bijgeleverde imagearchief na verificatie met `UITGAVE.json`. Alleen het vastgelegde Forgejo-programma wordt overgenomen. Het script pakt geen bestandspaden uit de imagelagen uit. Een fout breekt de start af, ook als er een internetverbinding is. De offlineproef F198–F199 zet een afgeschermde omgeving met uitsluitend de lokale netwerkinterface op en bedient de uitgepakte app in Chromium.
 
+Na intrekking of na 24 uur kan de beheerder elke vaste worker vanuit de bewaarde werkplaats vervangen. De vervanging kan geen oude runners of sessies herstellen. De vijfde browsersessie controleert een nieuwe bouw naast de ongewijzigde eerdere uitgave.
+
 Met Ctrl+C sluit de tijdelijke proef af en vervallen de labgegevens. Bewaar gewenste downloads vooraf. Met `bash Probeer.sh --bewaren` vanaf de eerste start blijft een aparte lokale werkplaats behouden. Gebruik op iedere volgende dag dezelfde opdracht op dezelfde plek. Containerproeven bewaren de data in een eigen volume. Zie de [installatiehandleiding](INSTALL_TRUENAS.md) en [herstelprocedure](BACKUP_RESTORE.md).
 
 ## Containerexport

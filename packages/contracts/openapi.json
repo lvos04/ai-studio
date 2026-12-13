@@ -6694,6 +6694,12 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "local_workers": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
                     "revision": {
                       "type": "integer"
                     },
@@ -6748,7 +6754,8 @@
                     "version",
                     "revision",
                     "targets",
-                    "starters"
+                    "starters",
+                    "local_workers"
                   ],
                   "type": "object"
                 }
@@ -7692,6 +7699,92 @@
           }
         ],
         "summary": "Download het Linux-pakket zonder code voor een open uitnodiging",
+        "x-lds-access": "owner"
+      }
+    },
+    "/v1/workers/{id}/replace-local": {
+      "post": {
+        "operationId": "post_workers_id_replace_local",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Gebruik per handeling één unieke waarde en bij een herhaling exact dezelfde aanvraag. Voor hulpmiddelen verplicht bij schrijfacties.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "confirm": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "confirm"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Vervang een ingetrokken lokale worker in de bewaarde werkplaats",
         "x-lds-access": "owner"
       }
     },

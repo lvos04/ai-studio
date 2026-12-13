@@ -15,12 +15,12 @@ De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per ui
 | ID | Oordeel | Meetstap | Aangetoond en resterende grens |
 |---|---|---|---|
 | I-01 | DEELS | wizard, register | F89–F92 en F161–F163. Officiële wizard, rechten, aanvraag, gerenderd profiel en teruglezen uit een tijdelijk TLS-register. Installatie door echte middleware ontbreekt. |
-| I-02 | LOKAAL | upgrade, herstel, bewaren | F176–F179. Drie starts van de uitgepakte werkplaats met dezelfde uitgave. Bestaande taak, configuratie, Git en sessie bij herstart en migratie. Nieuwe schrijfactie en terugkeer vanuit de oude kopie gecontroleerd. |
+| I-02 | LOKAAL | upgrade, herstel, bewaren | F176–F179 en F200–F201. Vijf starts van de uitgepakte werkplaats met dezelfde uitgave. Bestaande taak, configuratie, Git en sessie bij herstart en migratie. Nieuwe schrijfactie en terugkeer vanuit de oude kopie gecontroleerd. |
 | I-03 | LOKAAL | browser, functies, gebruik, pakket, archief, go, herstel | Activering, TLS, rollen, herroeping en afmelden. F01–F02, F21–F26, F107–F108, F120–F121, F166 en F198–F199. |
 | G-01 | DEELS | functies, gitstoring, herstel | Privérepository, branchbescherming, melding, tag en drie teruggelezen bestanden. Geen PR conform de opdracht. |
 | G-02 | DEELS | invoer, import | F44–F47. Twee private Forgejo-bronnen en intrekking, extern profiel via lokale simulator. Geen echt extern account. |
 | R-01 | LOKAAL | herstel, werkvm | UI-reservering, native eenmalige Forgejo-proef en onafhankelijke werkgast. De onderliggende worker wordt vooraf gekoppeld. |
-| R-02 | LOKAAL | functies, workerwissel, herstel, go | F13, F19–F20 en F117–F119. Leeglopen, overstap van de werkelijke 0.1.0 naar 0.1.1, twee bouwcontroles, intrekken en eenmalig opruimen. Alleen voor een eigen herbruikbare Linux-runner. |
+| R-02 | LOKAAL | functies, workerwissel, herstel, go, bewaren | F13, F19–F20, F117–F119 en F200–F201. Drie lokale rollen vervangen onder behoud van eerdere intrekkingen. Leeglopen, overstap van de werkelijke 0.1.0 naar 0.1.1, twee bouwcontroles, intrekken en eenmalig opruimen. Alleen voor een eigen herbruikbare Linux-runner. |
 | R-03 | LOKAAL | browser, werkvm | F105–F106, F109–F110, F116 en F180. Vijf leesopdrachten in de afzonderlijke werkgast. Pakket, eenmalige koppeling, verkeerde uitnodiging, herstart en intrekking. |
 | A-01 | BLOCKED | koppelingen, cli-browser | Versies en hulp gemeten. Geen native accountlogin. De interface verleent geen accountrechten op grond van een meetrapport. |
 | A-02 | BLOCKED | koppelingen | Officieel programma lokaal geïnspecteerd. Geen toegestane accountgestuurde subagentopdracht of bijbehorende wijziging. |

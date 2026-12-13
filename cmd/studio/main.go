@@ -95,6 +95,16 @@ func run() error {
 		return e
 	}
 	defer s.DB.Close()
+	if fd := os.Getenv("LDS_WORKBENCH_FD"); fd != "" {
+		if !lab || (os.Getenv("LDS_STANDPLAATS") != "nieuw" && os.Getenv("LDS_STANDPLAATS") != "terug") {
+			return errors.New("koppeling uitsluitend beschikbaar in de lokale werkplaats")
+		}
+		detach, err := s.AttachWorkbench(fd)
+		if err != nil {
+			return errors.New("ongeldig kanaal voor de lokale werkplaats")
+		}
+		defer detach()
+	}
 	if s.Examples, e = examples.Load(); e != nil {
 		return e
 	}

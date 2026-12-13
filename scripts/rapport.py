@@ -286,6 +286,7 @@ def controleer(meting, commit):
                     "ontwerp",
                     "projectvraag",
                     "browserjob",
+                    "bewaren",
                     "sjablonen",
                     "rondleiding",
                     "herstel",
@@ -324,7 +325,7 @@ def functies(data):
             )
             f["stappen"].append(naam)
     gesorteerd = sorted(gevonden.values(), key=lambda entry: int(entry["id"][1:]))
-    verwacht = {f"F{i:02}" for i in range(1, 200)}
+    verwacht = {f"F{i:02}" for i in range(1, 202)}
     eis(
         gevonden.keys() == verwacht,
         "Onverwachte functienummers " + ", ".join(sorted(gevonden.keys() ^ verwacht)),
@@ -511,7 +512,7 @@ def overzicht(data, samenvatting, rijen):
         f"* {n['beelden']} genummerde schermbeelden. De [opname van Studio](bewijs/stukken/rondleiding/Studio.webm) volgt de takenlijst van invoer tot vrijgave. Het HTML-rapport biedt Nederlandse ondertitels. De tweede video toont de officiële installatiewizard met gesimuleerde middleware. De registratie van de runner gebruikt een echte lokale Forgejo.",
         f"* Van de {n['criteria']} criteria zijn er {n['LOKAAL']} lokaal aangetoond, {n['DEELS']} gedeeltelijk getoetst en {n['BLOCKED']} geblokkeerd. Eén criterium kan meerdere proeven nodig hebben.",
         "",
-        "De normale start, een eerste start zonder externe netwerkverbinding, drie sessies van de uitgepakte werkplaats, het pakket met één worker per rol, de virtuele werkgast en de upgrade zijn apart benaderd. De browser heeft onder meer een eis gekozen uit een testdocument, de webapp bediend, de uitgave beoordeeld en de werkelijke download gecontroleerd. De aanvullende tests voeren ook de gedownloade webapp in een afzonderlijke container uit.",
+        "De normale start, een eerste start zonder externe netwerkverbinding, vijf sessies van de uitgepakte werkplaats, het pakket met één worker per rol, de virtuele werkgast en de upgrade zijn apart benaderd. De browser heeft onder meer een eis gekozen uit een testdocument, de webapp bediend, de uitgave beoordeeld en de werkelijke download gecontroleerd. De aanvullende tests voeren ook de gedownloade webapp in een afzonderlijke container uit.",
         "",
         "Zie [alle functiecontroles](bewijs/FUNCTIES.md), [het bereik van de browser](bewijs/stukken/schermdekking/SCHERMDEKKING.md), [de API-telling](bewijs/API.csv), [de bewijsindex](bewijs/manifest.json) en [de omgevingen](bron/COMPATIBILITY.md). De meetstappen in de tabellen verwijzen naar dezelfde namen in de bewijsindex en de logbestanden. Het HTML-rapport kan ook als los bestand worden bekeken.",
         "",
@@ -552,6 +553,7 @@ def overzicht(data, samenvatting, rijen):
             "* Er bleek een tijdelijk leesrecht van een eerdere taak te blijven bestaan na annulering. De dienst trekt ook dat recht in. Een extra proef vraagt de oude identiteit na intrekking opnieuw om toegang.",
             "* Het identificatienummer van een beoordeling ontbrak in het eigen bewijsbestand. Het nummer wordt nu vóór het opslaan toegekend. De test vergelijkt de opgeslagen beoordeling met de versie die bij vrijgave is gebruikt.",
             "* De projectzoeker kon na Enter opnieuw openen en de volgende klik tegenhouden. De bediening sluit nu ook bij toetsenbordinvoer. Uitval van de status- en rechtenaanvragen geeft een eigen herstelactie.",
+            "* Na het vervangen van de workers leek een volgende opdracht onbeschikbaar. Het vorige resultaat wachtte nog op een besluit. De werkruimte geeft nu de reden en een directe knop voor de beoordeling. F201 gebruikt die knop voordat de nieuwe bouw start.",
             "* Bij de invoering van de versiekeuze kon een pakket met een mislukte regelcontrole nog in de preview verschijnen. Webinterface en dienst toetsen nu beide het project, de versie en het bewijs van de afzonderlijke taken. F145 controleert ook het directe adres.",
             "* Het scherm Uitgaven kon vóór het verversen nog de download van een ander project tonen. De nieuwe versie opent de vrijgegeven uitgave op haar eigen identificatienummer. Een ontbrekende versie toont geen oudere download.",
             "* Bij de eerste herstelproeven in een lege VM bleek de programmaboom te groot voor de geheugenmarge. Ook de toegang tot de submappen en de naam voor de lokale verbinding verschilden van de werkende installatie. De gast controleert nu de eigen lus, gebruikt afgeschermde submappen en krijgt 3.072 MiB.",

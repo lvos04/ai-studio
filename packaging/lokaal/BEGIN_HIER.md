@@ -20,6 +20,8 @@ Wil je de volgende keer je proefproject terugzien? Kies dan **vanaf het begin** 
 
 De map `.proef/werkplaats` bevat het wachtwoord, de sleutels en de projectgegevens. Houd die privé. Een eerder ingetrokken koppeling blijft ingetrokken. Zie [gebruik en herstelgrenzen](bron/README.md#een-lokaal-testproject-bewaren) voor een bezette poort, ontbrekende sleutel of gewijzigde locatie.
 
+Elke worker krijgt bij koppeling 24 uur toegang. Vervang een verlopen vaste koppeling onder **Runners → Lokale worker vervangen**. Typ de oude naam. Maak na vervanging van de bouwwerker ook een nieuwe projectrunner. Lees de [uitleg per rol](bron/RUNNERS.md#de-vaste-werkplaats-na-24-uur).
+
 In de opname is een aparte controleworker met Playwright beschikbaar. Voor dat onderdeel zijn de [extra stappen voor de browserproef](bron/RUNNERS.md) nodig. De gewone proef werkt met drie lokale workers.
 
 Het script vervangt geen bestaande Studio-installatie. De hulpprogramma’s en de downloadcache van de proef staan hier in de map `.proef`. Voor een afzonderlijke container met herbruikbare opslag is er een [installatiehandleiding](bron/INSTALL_TRUENAS.md).

@@ -47,6 +47,8 @@ Deze optie bewaart onder `$KETEN/werkplaats` de twee databases, Git, certificate
 
 Een ontbrekende of gewijzigde sleutel, een verplaatste map of een bezette poort stopt de start. Geef bij een poortconflict de eigen proef tijd om af te sluiten. Laat de bestaande map intact als de inrichting voortijdig is gestopt. Een nieuwe, lege uitpakmap geeft je een afzonderlijke werkplaats. Deze lokale optie vervangt geen back-up. Voor de afgescheiden container zie het [profiel met een eigen gegevensvolume](INSTALL_TRUENAS.md).
 
+De lokale workers krijgen per koppeling 24 uur toegang. Vervang een verlopen of ingetrokken koppeling onder **Runners → Lokale worker vervangen**. Typ de oude naam. De nieuwe worker krijgt dezelfde rol en een nieuwe identiteit. Na vervanging van de bouwwerker maak je per project een [nieuwe runner](RUNNERS.md#een-projectrunner). De oude koppelingen blijven ingetrokken.
+
 ## Een eigen formulier maken
 
 Kies **Nieuw project → Sjabloon**. Bij **Uitleenlijst**, **Voorraad** en **Bijdragen** zie je de startvelden vóór het aanmaken. In de werkruimte kun je de namen en soorten aanpassen. Begin met een tekstveld en kies maximaal vijf andere velden. Je kunt ook in een leeg webproject het recept **Formulier en lijst** kiezen.

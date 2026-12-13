@@ -80,6 +80,7 @@ var routes = []route{
 	{"workers/claim", "Vraag één passende taak aan", "worker", empty{}, ""},
 	{"workers/result", "Lever het resultaat of een fout bij de actuele toewijzing in", "worker", contract.Result{}, "job_id fence grant"},
 	{"workers/probe", "Start of volg de eenmalige registratieproef", "ci", empty{}, ""},
+	{"workers/{id}/replace-local", "Vervang een ingetrokken lokale worker in de bewaarde werkplaats", "owner", confirm{}, "confirm"},
 	{"workers/{id}/revoke", "Trek de worker en gekoppelde runners in", "owner", confirm{}, "confirm"},
 	{"runners/provision", "Reserveer projectcapaciteit op een gekoppelde bouwwerker", "owner", studio.RunnerRequest{}, "project node profile name cpu memory confirm"},
 	{"runners/{id}/upgrade", "Zet een gepauzeerde runner over op de gecontroleerde nieuwe worker", "owner", studio.UpgradeWorker{}, "from to confirm worker_sha256"},
