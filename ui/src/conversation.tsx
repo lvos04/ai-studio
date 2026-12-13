@@ -1,14 +1,21 @@
 import { useEffect, useState, useRef, type FormEvent } from 'react'
 import { ArrowUp, Download, MessagesSquare, Paperclip, Search, X, BookOpen } from 'lucide-react'
-import { api, href, fmt, short, type Project, type Work } from './model'
+import { api, href, fmt, short, type Project, type Work, type Program, programName } from './model'
 import { Commit, Empty, Note, Panel, Submit, Modal } from './common'
 
-const roles = { bron: 'Bron zoeken', planner: 'Voortgang', audit: 'Eisen en bewijs', notitie: 'Notitie' }
+const roles = {
+  bron: 'Bron zoeken',
+  planner: 'Voortgang',
+  audit: 'Eisen en bewijs',
+  notitie: 'Notitie',
+  programma: 'Lokaal programma',
+}
 type Role = keyof typeof roles
 const help = {
   bron: 'Zoek op een pad, functienaam of tekstfragment.',
   planner: 'Bekijk de laatst bekende stap, het taakgebruik en de open meldingen bij deze versie.',
   audit: 'Bekijk de eisen en gekoppelde tests van de laatste opdracht bij deze versie.',
+  programma: 'Stel een korte vraag over je project.',
   notitie: 'Bewaar een aantekening bij deze bronversie.',
 }
 type Row = {
@@ -16,6 +23,12 @@ type Row = {
   commit: string
   at: string
   role: Role
+  worker?: string
+  previous?: string
+  program?: Program
+  status?: string
+  duration_ms?: number
+  proof_sha256?: string
   reply: string
   text: string
   image?: string
@@ -45,9 +58,21 @@ export function Conversation({ p, w }: { p: Project; w: Work }) {
   const [page, setPage] = useState<List>(),
     [positions, track] = useState<number[]>([])
   const [picture, view] = useState<Row>()
+  const [worker, select] = useState('')
+  const [previous, follow] = useState<Row>()
+  const local = role === 'programma'
+  const programs = Object.values(w.state.studio.nodes).filter(
+    (n) => n.project === p.id && n.program && n.state === 'READY',
+  )
+  const paired = programs.find((n) => n.id === worker)
+  const pending = Object.values(w.state.studio.dialogs).find((d) => d.project === p.id)
+  const stale = previous && (previous.commit !== p.sha || previous.worker !== worker)
+  const maxBytes = role === 'bron' ? 120 : local ? 500 : 1000
+  const size = new TextEncoder().encode(text.trim()).length
+  const message = useRef<HTMLTextAreaElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const current = positions.at(-1) ?? 0
-  const signalEvent = w.events.find((e) => e.project === p.id && e.type === 'message.added')?.sequence
+  const signalEvent = w.events.find((e) => e.project === p.id && e.type.startsWith('message.'))?.sequence
   useEffect(() => {
     const controller = new AbortController()
     issue('')
@@ -64,19 +89,35 @@ export function Conversation({ p, w }: { p: Project; w: Work }) {
     setFile(undefined)
     if (input.current) input.current.value = ''
   }
+  async function stop(row: Row) {
+    if (busy) return
+    send(true)
+    setError('')
+    try {
+      await api(base + '/cancel-message', { question: row.id, commit: row.commit })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Stoppen is niet gelukt.')
+    } finally {
+      send(false)
+      reload((n) => n + 1)
+    }
+  }
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (busy || !text.trim()) return
+    if (busy || !text.trim() || size > maxBytes || (local && (!paired || stale || pending || file))) return
     send(true)
     setError('')
     try {
       await api(base + '/messages', {
         commit: p.sha,
         role,
+        worker: local ? worker : undefined,
+        previous: local ? previous?.id : undefined,
         text: text.trim(),
         image: file ? await encode(file) : undefined,
       })
       setText('')
+      follow(undefined)
       clear()
       track([])
       reload((n) => n + 1)
@@ -98,30 +139,83 @@ export function Conversation({ p, w }: { p: Project; w: Work }) {
               <Commit sha={p.sha} />
             </div>
             <div className="chatRoles" role="group" aria-label="Lokale functie">
-              {(Object.keys(roles) as Role[]).map((id) => (
-                <button
-                  type="button"
-                  disabled={busy}
-                  key={id}
-                  aria-pressed={id === role}
-                  onClick={() => {
-                    choose(id)
-                    setError('')
-                  }}
-                >
-                  {roles[id]}
-                </button>
-              ))}
+              {(Object.keys(roles) as Role[])
+                .filter((id) => id !== 'programma' || local || programs.length > 0)
+                .map((id) => (
+                  <button
+                    type="button"
+                    disabled={busy || (id === 'programma' && !!file)}
+                    key={id}
+                    aria-pressed={id === role}
+                    onClick={() => {
+                      choose(id)
+                      follow(undefined)
+                      if (id !== 'programma') select('')
+                      setError('')
+                    }}
+                  >
+                    {roles[id]}
+                  </button>
+                ))}
             </div>
+            {local && (
+              <div className="dialogSetup">
+                <label>
+                  Gekoppeld programma
+                  <select
+                    value={worker}
+                    disabled={busy}
+                    onChange={(e) => {
+                      select(e.target.value)
+                      follow(undefined)
+                    }}
+                  >
+                    <option value="">Kies een programma</option>
+                    {programs.map((n) => (
+                      <option key={n.id} value={n.id}>
+                        {programName(n.program!.id)} · {n.role === 'audit' ? 'Tegenlezer' : 'Ontwerper'} ·{' '}
+                        {n.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p>
+                  Het programma krijgt de projectnaam en je vraag. Bronbestanden, afbeeldingen en overige
+                  berichten blijven in Studio.
+                </p>
+                {previous && (
+                  <div className="dialogContext">
+                    <strong>Je stuurt ook deze eerdere beurt mee</strong>
+                    <p>{previous.text}</p>
+                    <p>{previous.reply}</p>
+                    <button type="button" disabled={busy} onClick={() => follow(undefined)}>
+                      <X size={14} /> Zonder eerdere beurt
+                    </button>
+                    {stale && (
+                      <Note kind="warn">
+                        De bron of het programma is gewijzigd. Verwijder de eerdere beurt om door te gaan.
+                      </Note>
+                    )}
+                  </div>
+                )}
+                {worker && !paired && (
+                  <Note kind="warn">
+                    Dit programma is niet meer bereikbaar. Kies een andere worker of controleer de
+                    verbinding.
+                  </Note>
+                )}
+              </div>
+            )}
             <label htmlFor="msg">{help[role]}</label>
             <textarea
+              ref={message}
               id="msg"
               aria-label="Projectbericht"
               value={text}
               disabled={busy}
               onChange={(e) => setText(e.target.value)}
               rows={2}
-              maxLength={role === 'bron' ? 120 : 1000}
+              maxLength={maxBytes}
               placeholder={
                 role === 'bron'
                   ? 'Bijvoorbeeld index.html'
@@ -134,15 +228,19 @@ export function Conversation({ p, w }: { p: Project; w: Work }) {
               </div>
             )}
             <div className="chatActions">
-              <input
-                ref={input}
-                hidden
-                type="file"
-                aria-label="Schermafbeelding"
-                accept="image/png,image/jpeg"
-                onChange={(e) => setFile(e.target.files?.[0])}
-              />
-              {!file ? (
+              {!local && (
+                <input
+                  ref={input}
+                  hidden
+                  type="file"
+                  aria-label="Schermafbeelding"
+                  accept="image/png,image/jpeg"
+                  onChange={(e) => setFile(e.target.files?.[0])}
+                />
+              )}
+              {local ? (
+                <span className="dialogCounter">{size} / 500 bytes</span>
+              ) : !file ? (
                 <button type="button" disabled={busy} onClick={() => input.current?.click()}>
                   <Paperclip size={15} /> Afbeelding
                 </button>
@@ -154,7 +252,10 @@ export function Conversation({ p, w }: { p: Project; w: Work }) {
               <Submit
                 busy={busy}
                 disabled={
-                  w.state.studio.stopped || !text.trim() || text.length > (role === 'bron' ? 120 : 1000)
+                  w.state.studio.stopped ||
+                  !text.trim() ||
+                  size > maxBytes ||
+                  (local && (!paired || !!pending || !!stale || !!file))
                 }
               >
                 {role === 'bron' ? (
@@ -168,6 +269,11 @@ export function Conversation({ p, w }: { p: Project; w: Work }) {
                 )}
               </Submit>
             </div>
+            {size > maxBytes && (
+              <Note kind="warn">
+                Kort de tekst in tot {maxBytes} bytes. Bijzondere tekens gebruiken soms meer ruimte.
+              </Note>
+            )}
             {file && (
               <Note kind="warn">
                 Je deelt de afbeelding met alle projectleden. Controleer de pixels op gevoelige gegevens.
@@ -175,8 +281,9 @@ export function Conversation({ p, w }: { p: Project; w: Work }) {
               </Note>
             )}
             <small>
-              Lokale functies met een vast antwoordtype. Er wordt geen externe dienst aangeroepen. Berichten
-              blijven bij dit project.
+              {local
+                ? 'Het programma werkt offline en kan zich vergissen. Een antwoord wijzigt geen broncode en keurt niets goed.'
+                : 'Lokale functies met een vast antwoordtype. Er wordt geen externe dienst aangeroepen. Berichten blijven bij dit project.'}
             </small>
           </form>
         )}
@@ -199,7 +306,7 @@ export function Conversation({ p, w }: { p: Project; w: Work }) {
               </Panel>
             )}
             {page.items.map((row) => (
-              <article key={row.id} className="panel message">
+              <article key={row.id} id={'bericht-' + row.id} className="panel message">
                 <div className="meta">
                   <time dateTime={row.at}>{fmt(row.at)}</time>
                   <Commit sha={row.commit} />
@@ -213,9 +320,56 @@ export function Conversation({ p, w }: { p: Project; w: Work }) {
                 )}
                 <div className="answer">
                   <b>
-                    <BookOpen size={15} /> {roles[row.role]}
+                    <BookOpen size={15} />{' '}
+                    {row.program
+                      ? programName(row.program.id) + ' · ' + row.program.version + ' · lokaal'
+                      : roles[row.role]}
                   </b>
-                  <p>{row.reply}</p>
+                  {row.previous && <small>Met eerdere beurt {short(row.previous)}</small>}
+                  {row.id === pending?.id ? (
+                    <div className="dialogWait">
+                      <p role="status">
+                        {pending.state === 'RUNNING'
+                          ? 'Bezig met antwoorden…'
+                          : pending.state === 'LEASED'
+                            ? 'Programma gestart…'
+                            : 'Wacht op het lokale programma.'}
+                      </p>
+                      {w.owner && (
+                        <button type="button" disabled={busy} onClick={() => void stop(row)}>
+                          Stop antwoord
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <p>{row.reply}</p>
+                  )}
+                  {row.duration_ms && (
+                    <small>
+                      Antwoord in{' '}
+                      {(row.duration_ms / 1000).toLocaleString('nl-NL', { maximumFractionDigits: 1 })} s
+                    </small>
+                  )}
+                  {row.proof_sha256 && <code className="chatHash">SHA-256 {row.proof_sha256}</code>}
+                  {w.owner &&
+                    row.status === 'SUCCEEDED' &&
+                    row.commit === p.sha &&
+                    programs.some((n) => n.id === row.worker) && (
+                      <button
+                        type="button"
+                        disabled={busy || !!file || !!pending}
+                        onClick={() => {
+                          choose('programma')
+                          select(row.worker!)
+                          follow(row)
+                          setError('')
+                          message.current?.focus()
+                        }}
+                      >
+                        Vervolgvraag
+                      </button>
+                    )}
+
                   {row.sources?.map((s) => (
                     <div className="hit" key={s.path + ':' + s.line}>
                       <code>
@@ -233,7 +387,7 @@ export function Conversation({ p, w }: { p: Project; w: Work }) {
                   )}
                   {row.evidence?.map((e, i) => (
                     <a className="button" key={e} href={href(e)}>
-                      <Download size={14} /> Bewijs {i + 1}
+                      <Download size={14} /> {row.program ? 'Antwoordbewijs' : 'Bewijs ' + (i + 1)}
                     </a>
                   ))}
                   {row.role === 'bron' && (

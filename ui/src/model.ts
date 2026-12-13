@@ -247,6 +247,19 @@ export type Ticket = Entry & {
   number: number
 }
 export type Studio = {
+  dialogs: Record<
+    string,
+    {
+      id: string
+      project: string
+      commit: string
+      worker: string
+      program: Program
+      state: 'QUEUED' | 'LEASED' | 'RUNNING'
+      expires: string
+      until: string
+    }
+  >
   tickets: Record<string, Ticket>
   signing_key?: string
   deployments: Record<string, Deployment>

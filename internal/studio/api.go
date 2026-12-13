@@ -359,7 +359,7 @@ func RequiresKey(path string) bool {
 	if path == "jobs/delegate" || strings.HasPrefix(path, "jobs/") && (strings.HasSuffix(path, "/pause") || strings.HasSuffix(path, "/resume")) {
 		return true
 	}
-	if versionRoute(path) || strings.HasPrefix(path, "projects/") && strings.HasSuffix(path, "/messages") || strings.HasPrefix(path, "issues/") {
+	if versionRoute(path) || strings.HasPrefix(path, "projects/") && (strings.HasSuffix(path, "/messages") || strings.HasSuffix(path, "/cancel-message")) || strings.HasPrefix(path, "issues/") {
 		return true
 	}
 	switch path {
@@ -499,6 +499,12 @@ func (a *API) command(m *change, path string, b []byte, u session) (Result, erro
 		r.ForgeStatus = "PENDING"
 		m.enqueue(r.Project, r.ID, r.Version, r.SHA, "release.sync")
 		return Result{"id": r.ID, "state": r.ForgeStatus}, nil
+	case "projects/cancel-message":
+		var v CancelDialog
+		if err := strict(b, &v); err != nil {
+			return nil, err
+		}
+		return m.cancelDialog(p[1], v)
 	case "projects/messages":
 		if !a.rate("bericht:"+u.ID, 30) {
 			return nil, &Fault{429, "Wacht even voor het volgende bericht"}

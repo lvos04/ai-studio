@@ -9,6 +9,7 @@ function name() {
   if (process.env.LDS_TEST_TOEGANG === '1') return 'toegang'
   if (process.env.LDS_TEST_WISSEL === '1') return 'workerwissel'
   if (process.env.LDS_TEST_WERKVM === '1') return 'werkvm'
+  if (process.env.LDS_TEST_VRAAG === '1') return 'projectvraag'
   if (process.env.LDS_TEST_OFFLINE === '1') return 'ontwerp'
   if (process.env.LDS_TEST_GITSTORING === '1') return 'gitstoring'
   if (process.env.LDS_TEST_INCIDENT === '1') return 'incident'

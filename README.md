@@ -46,6 +46,8 @@ De knop **Projectrapport** downloadt één afdrukbaar HTML-bestand. Open het zon
 
 Kies **Preview** om te wisselen tussen de versies die de technische controles en de afzonderlijke regelcontrole hebben doorlopen. **Bekijk deze versie** opent de gekozen oudere uitgave. De testomgeving verandert pas na een afzonderlijk plaatsingsbesluit.
 
+Voor hulp bij een tekst kun je na het [koppelen van een lokaal programma](PROVIDERS.md#een-vraag-aan-een-lokaal-programma) in het project **Gesprek → Lokaal programma** openen. Wijs zelf een eerdere beurt aan als je een vervolgvraag stelt. Gebruik **Stop antwoord** om die ene beurt te stoppen.
+
 Opdrachten blijven binnen de gekozen recepten voor een takenlijst, teller, informatiepagina of bestaande webbron. Opdrachttekst geeft geen toegang tot een shell. Bij geïmporteerde bron is het scriptgedrag van de preview beperkt. Voor de afzonderlijk in te schakelen lokale tekstbewerking gelden de voorwaarden in [PROVIDERS.md](PROVIDERS.md).
 
 ## Zelf controleren

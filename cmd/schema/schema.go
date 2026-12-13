@@ -134,7 +134,7 @@ func (c catalog) body(r route) M {
 	case "workers/invite":
 		fields["role"] = choice("maker", "ci", "audit")
 	case "projects/{id}/messages":
-		fields["role"] = choice("bron", "planner", "audit", "notitie")
+		fields["role"] = choice("bron", "planner", "audit", "notitie", "programma")
 	case "runners/provision":
 		fields["profile"] = M{"const": "linux-docker-amd64"}
 		fields["cpu"] = M{"type": "integer", "minimum": 1, "maximum": 4}

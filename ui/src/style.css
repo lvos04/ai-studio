@@ -3383,3 +3383,17 @@ dialog:has(.proposal) {
     width: min(940px, calc(100vw - 32px));
   }
 }
+.dialogSetup, .dialogContext {
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.dialogSetup select { display: block; width: 100%; margin-top: 6px; }
+.dialogSetup p, .dialogWait p { margin: 6px 0; line-height: 1.55; }
+.dialogContext { background: white; margin: 12px 0 0; border: 1px solid var(--line2); }
+.dialogWait { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.dialogCounter, .answer small { color: var(--muted); font-size: 12px; }
+.answer button { margin: 6px 8px 6px 0; }

@@ -92,7 +92,23 @@ type Image struct {
 	Script  string `json:"script,omitempty"`
 	Version string `json:"template"`
 }
+
+// DialogContext bevat uitsluitend de ene beurt die de eigenaar zelf kiest.
+type DialogContext struct {
+	Question string `json:"question"`
+	Reply    string `json:"reply"`
+}
+
+type MessageReply struct {
+	Program  Program `json:"program"`
+	Duration int64   `json:"duration_ms"`
+	Question string  `json:"question"`
+	SHA      string  `json:"commit"`
+	Text     string  `json:"text"`
+}
+
 type Claim struct {
+	Previous     *DialogContext `json:"previous,omitempty"`
 	Browser      string         `json:"browser_contract,omitempty"`
 	Program      *Program       `json:"program,omitempty"`
 	Design       *Design        `json:"design,omitempty"`
@@ -123,6 +139,7 @@ type Lease struct {
 	Until time.Time `json:"until"`
 }
 type Result struct {
+	Reply   *MessageReply `json:"reply,omitempty"`
 	Browser *BrowserProof `json:"browser,omitempty"`
 	Local   *LocalResult  `json:"local,omitempty"`
 	Image   *Image        `json:"image,omitempty"`

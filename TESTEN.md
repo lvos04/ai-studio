@@ -35,7 +35,7 @@ Voor uitsluitend de start-tot-uitgaveroute op de actuele lokale bouw gebruik je 
 | Webimage | `bash studio.sh testen webimage webdienst` | Docker en Skopeo. De tweede test gebruikt de download uit de eerste |
 | Beheercontainer | `bash studio.sh testen image software wizard afscherming herstel signaal` | Eigen tag, Docker, kernel, QEMU, gecontroleerde formulieren en softwarelijsten |
 | Migratie | `bash studio.sh testen upgrade` | Zowel het getoetste image als de voorganger |
-| Aansluitingen | `bash studio.sh testen koppelingen cli-browser ontwerp` | Afgeschermd testimage, programma’s en lokale rekenkern |
+| Aansluitingen | `bash studio.sh testen koppelingen cli-browser ontwerp projectvraag` | Afgeschermd testimage, programma’s en lokale rekenkern |
 | Bron en geheimen | `bash studio.sh testen onderdelen geheimen` | Git-geschiedenis, Gitleaks en de vastgelegde bronpakketten |
 
 ## Automatische browserproef bij een opdracht
@@ -105,6 +105,10 @@ Bij de volledige reeks komen eerst de platformproeven. De gecontroleerde voorbee
 ## Dezelfde imageversie in formulier en register
 
 Gebruik na de voorbereiding `bash studio.sh testen image wizard register` voor de gekoppelde proef. Hiervoor zijn ook OpenSSL, Skopeo, de standaardinstallatie van de containergereedschappen en Bubblewrap nodig. Het registerprogramma komt uit het op SHA-256 gecontroleerde Ubuntu-pakket. De test bewaart geen register, certificaat of data na afloop. De meetreeks koppelt de nieuwe Git-revisie aan de tag en de volledige OCI-index.
+
+## Afzonderlijke projectvragen
+
+`bash studio.sh testen bouwen projectvraag` start een nieuwe lokale Studio, twee afgeschermde programmaverbindingen, een eigenaar en een projectlezer. Gebruik de vastgelegde [programma-instellingen](PROVIDERS.md#een-vraag-aan-een-lokaal-programma). De proef opent echte antwoorden in twee browsersessies, controleert annulering en de gebruikstelling en verifieert de inhoud van de bewijsbestanden. Een vervolg moet korter zijn dan het eerste antwoord en de gekozen projectnaam bevatten. Er is geen beoordeling van willekeurige natuurlijke taal.
 
 ## Opdrachten onder belasting
 

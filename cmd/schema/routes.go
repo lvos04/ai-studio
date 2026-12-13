@@ -51,6 +51,7 @@ var routes = []route{
 	{"projects/{id}/brief", "Download de overdracht bij de huidige commit", "project", nil, ""},
 	{"projects/{id}/messages", "Lees een pagina projectberichten", "project", nil, ""},
 	{"projects/{id}/messages", "Stel een vraag bij de actuele commit of bewaar een notitie", "owner", studio.Question{}, "commit role text"},
+	{"projects/{id}/cancel-message", "Stop de geselecteerde lokale projectvraag en trek de machtiging in", "owner", studio.CancelDialog{}, "question commit"},
 	{"projects/{id}/compare", "Vergelijk een onbewaard concept met basis en actuele versie zonder te schrijven", "owner", studio.CompareRequest{}, "commit current path content"},
 	{"projects/{id}/versions", "Bewaar een nieuw of gewijzigd bestand in een eigen Git-versie", "owner", studio.EditRequest{}, "commit path content"},
 	{"projects/{id}/retry", "Hervat de synchronisatie met Forgejo", "owner", empty{}, ""},

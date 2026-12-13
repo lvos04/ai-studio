@@ -102,6 +102,11 @@ func (m *change) revoke(n *Node) {
 	}
 	delete(m.Keys, n.ID)
 	n.State = "REVOKED"
+	for _, d := range m.Dialogs {
+		if d.Worker == n.ID {
+			m.closeDialog(d, "CANCELED", nil)
+		}
+	}
 	for _, j := range m.Jobs {
 		if j.Worker == n.ID {
 			delete(m.OperationKeys, j.ID)
@@ -141,6 +146,9 @@ func (m *change) Pulse(key string, p contract.Pulse) (Result, error) {
 		}
 	}
 	if p.Running != nil {
+		if d := m.Dialogs[p.Running.Job]; d != nil {
+			return m.pulseDialog(d, *p.Running, n)
+		}
 		j, e := m.lease(*p.Running, n.ID)
 		if e != nil {
 			return nil, e

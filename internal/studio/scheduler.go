@@ -124,6 +124,9 @@ func (m *change) reconcile() bool {
 			changed = true
 		}
 	}
+	if m.reconcileDialogs() {
+		changed = true
+	}
 	for _, j := range m.Jobs {
 		if j.Terminal() {
 			continue
@@ -250,8 +253,24 @@ func (m *change) Claim(key string) (Result, error) {
 			candidates = append(candidates, j)
 		}
 	}
+	for _, d := range m.Dialogs {
+		if d.State != "QUEUED" {
+			if d.Worker == n.ID {
+				return empty()
+			}
+			active++
+			perProject[d.Project]++
+		}
+	}
 	if n.Role == "ci" && heavy >= 1 || n.Role != "ci" && (active >= 4 || active >= 3 && n.Role != "audit") {
 		return empty()
+	}
+	if n.Program != nil {
+		for _, d := range m.Dialogs {
+			if d.Worker == n.ID && d.State == "QUEUED" {
+				return m.claimDialog(d, n)
+			}
+		}
 	}
 	score := func(j *Job) int { return j.Priority + int(m.now.Sub(j.Created)/time.Minute) - perProject[j.Project]*5 }
 	slices.SortFunc(candidates, func(a, b *Job) int {
@@ -368,6 +387,12 @@ func (m *change) Finish(key string, r contract.Result) (Result, error) {
 	n, e := m.node(key)
 	if e != nil {
 		return nil, e
+	}
+	if d := m.Dialogs[r.Job]; d != nil {
+		return m.finishDialog(d, r, n)
+	}
+	if r.Reply != nil {
+		return nil, denied
 	}
 	j, e := m.lease(r.Lease, n.ID)
 	if e != nil {

@@ -31,8 +31,8 @@ def add(name, command, meet="", timeout=600):
     tests[name] = (command, meet, timeout)
 
 
-def functies(name, env, pattern):
-    add(name, env + " " + browser + " -- -g '" + pattern + "'", name)
+def functies(name, env, pattern, timeout=600):
+    add(name, env + " " + browser + " -- -g '" + pattern + "'", name, timeout)
 
 
 add("bouwen", "bash studio.sh bouwen")
@@ -111,7 +111,13 @@ functies(
     "LDS_TEST_CLI=1 LDS_TEST_KIRO=1 LDS_TEST_CURSOR=1",
     "Programmacontroles",
 )
-functies("ontwerp", "LDS_TEST_OFFLINE=1", "Twee lokale programma")
+functies("ontwerp", "LDS_TEST_OFFLINE=1", "Twee lokale programma", timeout=1400)
+functies(
+    "projectvraag",
+    'LDS_TEST_OFFLINE=1 LDS_TEST_VRAAG=1 LDS_MATERIAAL="${LDS_GESPREKSMATERIAAL:-$LDS_MATERIAAL}"',
+    "Projectgesprek met twee lokale programma",
+    timeout=1950,
+)
 for engine in ("chromium", "firefox", "webkit"):
     functies(engine, "LDS_TEST_BROWSER=" + engine, "Browsercontrole op tablet")
 add("image", lock + "bash packaging/truenas/maak-image.sh", timeout=1200)
@@ -216,7 +222,14 @@ alles = (
     + basis
     + uitgebreid
     + containers
-    + ["koppelingen", "cli-browser", "ontwerp", "schermdekking", "geheimen"]
+    + [
+        "koppelingen",
+        "cli-browser",
+        "ontwerp",
+        "projectvraag",
+        "schermdekking",
+        "geheimen",
+    ]
 )
 
 
@@ -367,6 +380,7 @@ def main():
             "LDS_UPGRADE_FROM",
             "LDS_ENGINE_DIR",
             "LDS_MATERIAAL",
+            "LDS_GESPREKSMATERIAAL",
             "LDS_VOORBEELDEN",
         }
         or name.startswith("LDS_EXEC_")

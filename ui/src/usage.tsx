@@ -147,9 +147,9 @@ export function UsagePanel({ w }: { w: Work }) {
               )}
             </div>
             <p className="usage-help">
-              De lokale planner telt iedere toewijzing, inclusief hervattingen. Extern quotum en
-              automatische bijbetaling bij de aanbieder zijn onbekend. Betaald gebruik via Studio is
-              geblokkeerd.
+              De planner telt iedere toewijzing, ook een hervatte taak of een aan een lokaal programma
+              toegewezen vraag. Extern quotum en automatische bijbetaling bij de aanbieder zijn onbekend.
+              Betaald gebruik via Studio is geblokkeerd.
             </p>
           </>
         )}

@@ -10,28 +10,37 @@ import (
 
 	"studio.local/lds/internal/artifact"
 	"studio.local/lds/internal/contextual"
+	"studio.local/lds/internal/contract"
 )
 
 type Question struct {
-	SHA   string `json:"commit"`
-	Role  string `json:"role"`
-	Text  string `json:"text"`
-	Image []byte `json:"image,omitempty"`
+	Worker   string `json:"worker,omitempty"`
+	Previous string `json:"previous,omitempty"`
+	SHA      string `json:"commit"`
+	Role     string `json:"role"`
+	Text     string `json:"text"`
+	Image    []byte `json:"image,omitempty"`
 }
 type Answer struct {
-	ID       string              `json:"id"`
-	SHA      string              `json:"commit"`
-	Project  string              `json:"project"`
-	Goal     string              `json:"goal,omitempty"`
-	Role     string              `json:"role"`
-	Text     string              `json:"text"`
-	Reply    string              `json:"reply"`
-	At       time.Time           `json:"at"`
-	Source   []contextual.Source `json:"sources,omitempty"`
-	Extra    bool                `json:"more,omitempty"`
-	Image    string              `json:"image,omitempty"`
-	Digest   string              `json:"image_sha256,omitempty"`
-	Evidence []string            `json:"evidence,omitempty"`
+	Program   *contract.Program   `json:"program,omitempty"`
+	Worker    string              `json:"worker,omitempty"`
+	Previous  string              `json:"previous,omitempty"`
+	Status    string              `json:"status,omitempty"`
+	Duration  int64               `json:"duration_ms,omitempty"`
+	ProofHash string              `json:"proof_sha256,omitempty"`
+	ID        string              `json:"id"`
+	SHA       string              `json:"commit"`
+	Project   string              `json:"project"`
+	Goal      string              `json:"goal,omitempty"`
+	Role      string              `json:"role"`
+	Text      string              `json:"text"`
+	Reply     string              `json:"reply"`
+	At        time.Time           `json:"at"`
+	Source    []contextual.Source `json:"sources,omitempty"`
+	Extra     bool                `json:"more,omitempty"`
+	Image     string              `json:"image,omitempty"`
+	Digest    string              `json:"image_sha256,omitempty"`
+	Evidence  []string            `json:"evidence,omitempty"`
 }
 
 func (s *State) latestFor(p *Project) *Goal {
@@ -108,7 +117,10 @@ func (m *change) Question(id string, in Question) (Result, error) {
 	if p == nil {
 		return nil, missing
 	}
-	if m.Stopped || !slices.Contains([]string{"bron", "planner", "audit", "notitie"}, in.Role) {
+	if m.Stopped || !slices.Contains([]string{"bron", "planner", "audit", "notitie", "programma"}, in.Role) {
+		return nil, denied
+	}
+	if in.Role != "programma" && (in.Worker != "" || in.Previous != "") {
 		return nil, denied
 	}
 	if in.SHA != p.SHA {
@@ -126,6 +138,11 @@ func (m *change) Question(id string, in Question) (Result, error) {
 		return nil, conflict("Per project zijn maximaal 300 berichten en 20 schermopnamen mogelijk.")
 	}
 	answer := Answer{ID: artifact.ID(), Project: id, SHA: p.SHA, Role: in.Role, Text: in.Text, At: m.now}
+	if in.Role == "programma" {
+		if err := m.queueDialog(p, &answer, in); err != nil {
+			return nil, err
+		}
+	}
 	if len(in.Image) > 0 {
 		b, e := contextual.Picture(in.Image)
 		if e != nil {
@@ -216,7 +233,7 @@ func (s *Service) messages(ctx context.Context, u Actor, id, cursor string) (Res
 		}
 		before = n
 	}
-	rows, e := s.DB.Query(ctx, `SELECT sequence,content FROM project_messages WHERE project=$1 AND ($2::bigint=0 OR sequence<$2) ORDER BY sequence DESC LIMIT 21`, id, before)
+	rows, e := s.DB.Query(ctx, dialogRows+` WHERE m.project=$1 AND ($2::bigint=0 OR m.sequence<$2) ORDER BY m.sequence DESC LIMIT 21`, id, before)
 	if e != nil {
 		return nil, e
 	}
@@ -224,10 +241,12 @@ func (s *Service) messages(ctx context.Context, u Actor, id, cursor string) (Res
 	items := []Answer{}
 	var last, next int64
 	for rows.Next() {
-		var seq int64
-		var x Answer
-		if e = rows.Scan(&seq, &x); e != nil {
-			return nil, e
+		seq, x, err := scanDialog(rows)
+		if err != nil {
+			return nil, err
+		}
+		if x.Project != id {
+			return nil, denied
 		}
 		if len(items) == 20 {
 			next = last

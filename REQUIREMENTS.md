@@ -25,8 +25,8 @@ De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per ui
 | A-01 | BLOCKED | koppelingen, cli-browser | Versies en hulp gemeten. Geen native accountlogin. De interface verleent geen accountrechten op grond van een meetrapport. |
 | A-02 | BLOCKED | koppelingen | Officieel programma lokaal geïnspecteerd. Geen toegestane accountgestuurde subagentopdracht of bijbehorende wijziging. |
 | A-03 | LOKAAL | koppelingen, cli-browser, ontwerp | Van Cursor en OpenCode zijn versie, hulp en programmahash gemeten zonder extern netwerk. OpenCode is ook gebruikt in de lokale tekstproef. |
-| A-04 | DEELS | ontwerp, functies, aanroepen | F52–F54 en F79–F83. Twee programma’s gebruiken dezelfde geïsoleerde lokale gegevensbron. Afzonderlijke taakdelegatie met resultaat getest. Geen twee live abonnementen of PR. |
-| A-05 | LOKAAL | go, incident, aanroepen | Limiet, quotum, verlopen aanmelding, annuleren en budget nul via foutinjectie. F73–F74 en F103–F104. |
+| A-04 | DEELS | ontwerp, functies, aanroepen, projectvraag | F52–F54, F79–F83 en F170–F175. Twee programma’s gebruiken dezelfde geïsoleerde lokale gegevensbron. Afzonderlijke taakdelegatie met resultaat getest. Geen twee live abonnementen of PR. |
+| A-05 | LOKAAL | go, incident, aanroepen, projectvraag | Limiet, quotum, verlopen aanmelding, annuleren en budget nul via foutinjectie. F73–F74 en F103–F104. |
 | A-06 | LOKAAL | go, race | Limieten voor diepte, dubbele verzoeken, pogingbudget, gelijktijdige rollen en één bouwplek onder belasting. |
 | W-01 | LOKAAL | browser, functies, werkvm, rondleiding | F114, F126–F131 en F169. Gebruikersroute van /goal of /doel via het vooraf bekeken plan naar preview, beoordeling en uitgave. Afwijkende plannen geweigerd. Geldt voor de webrecepten. |
 | W-02 | LOKAAL | go, race, incident, upgrade, gitstoring | F73–F74, F99–F100 en F115. Procesuitval na Git en vóór databasecommit. Na herstart dezelfde taakversie, één synchronisatie en één uitgave. Geen fysieke stroomonderbreking. |
@@ -50,7 +50,7 @@ De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per ui
 | S-03 | LOKAAL | afscherming, ondertekening | Synthetische gegevens van andere rollen blijven buiten CI. De tekenproef stuurt alleen het bewijs terug. |
 | S-04 | LOKAAL | go, functies, incident | F08–F09 en F73. Importcontrole en ongewenste broninstructie geven geen extra rechten. Geen echte productiesleutels aanwezig. |
 | S-05 | LOKAAL | go, functies, ondertekening | Digest, vervaltijd, gewijzigde bron, herhaling, weigering en afzonderlijk besluit voor de testomgeving. |
-| S-06 | LOKAAL | browser, werkvm, aanroepen, herstel, functies | F25, F104, F110, F164–F165. Noodstop en herroeping, inclusief de oude leesrechten en de werkelijke gast. |
+| S-06 | LOKAAL | browser, werkvm, aanroepen, herstel, functies, projectvraag | F25, F104, F110, F164–F165, F170–F171 en F175. Noodstop en herroeping, inclusief de oude leesrechten en de werkelijke gast. |
 | S-07 | LOKAAL | go, functies, geheimen | Negatieve toegangstests, begrensde foutmeldingen en gescheiden projectdownloads. Patrooncontrole biedt geen bewijs voor iedere denkbare gevoelige waarde. |
 | O-01 | DEELS | belasting, signaal, go, race | F167–F168. Zestien projecten, wachttijd, statuslatentie, CPU, geheugen, eigen containerschijf en gesimuleerd extern alarm. De werkelijke productiebelasting blijft onbekend. |
 | O-02 | LOKAAL | herstel | F111–F113, F122–F124. Twee lege volumes en een nieuwe Linux-VM met een eigen kernel en lege opslag. Oude sessie en workers ongeldig. Git, ticket en drie downloads gecontroleerd. Zelfde fysieke computer. |

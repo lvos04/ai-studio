@@ -29,6 +29,9 @@
           "commit": {
             "type": "string"
           },
+          "duration_ms": {
+            "type": "integer"
+          },
           "evidence": {
             "items": {
               "type": "string"
@@ -53,7 +56,16 @@
           "more": {
             "type": "boolean"
           },
+          "previous": {
+            "type": "string"
+          },
+          "program": {
+            "$ref": "#/components/schemas/Program"
+          },
           "project": {
+            "type": "string"
+          },
+          "proof_sha256": {
             "type": "string"
           },
           "reply": {
@@ -71,7 +83,13 @@
               "null"
             ]
           },
+          "status": {
+            "type": "string"
+          },
           "text": {
+            "type": "string"
+          },
+          "worker": {
             "type": "string"
           }
         },
@@ -299,6 +317,9 @@
           "name": {
             "type": "string"
           },
+          "previous": {
+            "$ref": "#/components/schemas/DialogContext"
+          },
           "program": {
             "$ref": "#/components/schemas/Program"
           },
@@ -392,6 +413,50 @@
             "type": "string"
           },
           "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Dialog": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "type": "string"
+          },
+          "expires": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "program": {
+            "$ref": "#/components/schemas/Program"
+          },
+          "project": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "worker": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DialogContext": {
+        "additionalProperties": false,
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "reply": {
             "type": "string"
           }
         },
@@ -882,6 +947,27 @@
         },
         "type": "object"
       },
+      "MessageReply": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "type": "string"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "program": {
+            "$ref": "#/components/schemas/Program"
+          },
+          "question": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Node": {
         "additionalProperties": false,
         "properties": {
@@ -1224,6 +1310,15 @@
           "deployments": {
             "additionalProperties": {
               "$ref": "#/components/schemas/Deployment"
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "dialogs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Dialog"
             },
             "type": [
               "object",
@@ -4318,6 +4413,87 @@
         "x-lds-access": "project"
       }
     },
+    "/v1/projects/{id}/cancel-message": {
+      "post": {
+        "operationId": "post_projects_id_cancel_message",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Gebruik per handeling één unieke waarde en bij een herhaling exact dezelfde aanvraag. Voor hulpmiddelen verplicht bij schrijfacties.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "commit": {
+                    "type": "string"
+                  },
+                  "question": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "question",
+                  "commit"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Verwerkt"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            },
+            "description": "Weigering, ongeldige invoer, conflict, limiet of dienstfout"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "sessie": []
+          }
+        ],
+        "summary": "Stop de geselecteerde lokale projectvraag en trek de machtiging in",
+        "x-lds-access": "owner"
+      }
+    },
     "/v1/projects/{id}/compare": {
       "post": {
         "operationId": "post_projects_id_compare",
@@ -4569,16 +4745,23 @@
                     "contentEncoding": "base64",
                     "type": "string"
                   },
+                  "previous": {
+                    "type": "string"
+                  },
                   "role": {
                     "enum": [
                       "bron",
                       "planner",
                       "audit",
-                      "notitie"
+                      "notitie",
+                      "programma"
                     ],
                     "type": "string"
                   },
                   "text": {
+                    "type": "string"
+                  },
+                  "worker": {
                     "type": "string"
                   }
                 },
@@ -6978,6 +7161,9 @@
                   },
                   "local": {
                     "$ref": "#/components/schemas/LocalResult"
+                  },
+                  "reply": {
+                    "$ref": "#/components/schemas/MessageReply"
                   },
                   "retry_after": {
                     "type": "integer"

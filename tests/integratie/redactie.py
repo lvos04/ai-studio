@@ -124,6 +124,124 @@ class Protocol(unittest.TestCase):
         with self.assertRaises(ValueError):
             profiel.lees('{"accepted":false,"accepted":true}')
 
+    def test_projectantwoord_en_grenzen(self):
+        for dienst in ("openai", "opencode"):
+            for tekst in ("Kom zaterdag naar de Buurtmarkt!", "De kop van de krant"):
+                if dienst == "openai":
+                    delen = regels(
+                        {
+                            "type": "item.completed",
+                            "item": {"type": "agent_message", "text": tekst},
+                        },
+                        self.klaar,
+                    )
+                else:
+                    delen = regels(
+                        {"type": "text", "part": {"text": tekst}},
+                        {"type": "step_finish", "part": {"reason": "stop"}},
+                    )
+                self.assertEqual(
+                    profiel.uitlezen(dienst, delen, "gesprek"), {"reply": tekst}
+                )
+        for tekst in (
+            "",
+            "kort",
+            "<h1>Kop</h1>",
+            "geen\nregels",
+            "x" * 181,
+            '{"reply":"tekst"}',
+            "a\x00b",
+            42,
+            None,
+        ):
+            with self.assertRaises(ValueError):
+                profiel.controleer_antwoord({"reply": tekst}, "gesprek")
+        with self.assertRaises(ValueError):
+            profiel.controleer_antwoord(
+                {"reply": "Korte tekst", "tool": "opdracht"}, "gesprek"
+            )
+
+    def test_alleen_meegegeven_gesprekscontext(self):
+        taak = {
+            "soort": "gesprek",
+            "project": "Kraampjes",
+            "laatste_vraag": "Welke titel?",
+            "overig": "buiten-context",
+        }
+        kort = profiel.vraag(taak)
+        self.assertIn("Kraampjes", kort)
+        self.assertIn("Welke titel?", kort)
+        self.assertNotIn("buiten-context", kort)
+        self.assertNotIn("Eerder antwoord", kort)
+        lang = profiel.vraag(
+            {
+                **taak,
+                "eerdere_vraag": "Wat doen we?",
+                "eerder_antwoord": "Markt organiseren",
+            }
+        )
+        self.assertIn("Wat doen we?", lang)
+        self.assertIn("Markt organiseren", lang)
+
+    def test_antwoord_komt_alleen_bij_de_gekoppelde_vraag(self):
+        from unittest.mock import patch
+
+        worker = object.__new__(profiel.Worker)
+        worker.rol = "audit"
+        worker.programma = "openai"
+        worker.profiel = {"id": worker.programma}
+        verzoek = {
+            "schema": profiel.SCHEMA,
+            "kind": "gesprek",
+            "program": worker.profiel,
+            "name": "Zondag",
+            "prompt": "Wat zijn de plannen?",
+            "commit": "a" * 40,
+            "job_id": "vraag",
+            "fence": 1,
+            "grant": "proef",
+            "until": "einde",
+        }
+        requests = []
+        worker.post = lambda pad, data: requests.append((pad, data))
+        with patch.object(
+            profiel, "lokaal", return_value={"reply": "Een dag op de markt."}
+        ) as lokaal:
+            worker.werk(verzoek)
+            self.assertEqual(
+                lokaal.call_args.args[1]["taak"],
+                {
+                    "soort": "gesprek",
+                    "project": "Zondag",
+                    "laatste_vraag": "Wat zijn de plannen?",
+                },
+            )
+            self.assertEqual([p for p, _ in requests], ["pulse", "pulse", "result"])
+            self.assertEqual(requests[-1][1]["reply"]["question"], verzoek["job_id"])
+            self.assertEqual(requests[-1][1]["reply"]["commit"], verzoek["commit"])
+            for extra in (
+                {"goal": "ander"},
+                {"files": {"naam": "inhoud"}},
+                {"design": {"title": "naam"}},
+                {"delegate": True},
+                {"artifact": "bestand"},
+                {"requirements": ["andere eis"]},
+                {
+                    "previous": {
+                        "question": "titel",
+                        "reply": "Een titel",
+                        "extra": True,
+                    }
+                },
+            ):
+                with self.assertRaises(ValueError):
+                    worker.werk({**verzoek, **extra})
+            self.assertEqual(lokaal.call_count, 1)
+        with patch.object(profiel, "lokaal", side_effect=profiel.Weigering):
+            worker.werk(verzoek)
+            self.assertEqual(requests[-1][1]["fault"], "TEST_FAILED")
+            self.assertNotIn("reply", requests[-1][1])
+
     def test_identiteit_alleen_uit_eigen_bestand(self):
         with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as td:
             basis = Path(td)

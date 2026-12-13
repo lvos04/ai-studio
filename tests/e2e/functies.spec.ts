@@ -2129,18 +2129,8 @@ test('Projectgesprek met bron, afbeelding, overdracht en paginering', async ({ p
 })
 
 if (process.env.LDS_TEST_OFFLINE === '1') {
-  test('Twee lokale programma’s en een aparte functieproef', async ({ page: p, browser }) => {
-    test.setTimeout(1_250_000)
-    const safe = await boundary(p)
-    await login(p)
-    const naam = 'Parkrondes'
-    await makeProject(p, naam)
-    const pid = p.url().split('/').pop()!
-    await makeRunner(p, 'Parkbouw')
+  function projectProgramma(p: Page, pid: string) {
     const workers: ChildProcess[] = []
-    const ctx = await browser.newContext({ baseURL: origin, ignoreHTTPSErrors: true, locale: 'nl-NL' })
-    const reviewer = await extraPagina(ctx),
-      safe2 = await boundary(reviewer)
     const programma = async (id: string, role: string, label: string) => {
       await btn(p, 'Worker koppelen').click()
       const box = dialog(p)
@@ -2195,6 +2185,36 @@ if (process.env.LDS_TEST_OFFLINE === '1') {
       await expect(resource(p, label)).toContainText('offline')
       expect(child.exitCode).toBeNull()
     }
+
+    async function stop() {
+      await Promise.all(
+        workers.map(
+          (child) =>
+            new Promise<void>((resolve) => {
+              if (child.exitCode !== null || child.signalCode !== null) {
+                resolve()
+                return
+              }
+              child.once('close', () => resolve())
+              child.kill('SIGTERM')
+            }),
+        ),
+      )
+    }
+    return { programma, workers, stop }
+  }
+  test('Twee lokale programma’s en een aparte functieproef', async ({ page: p, browser }) => {
+    test.setTimeout(1_250_000)
+    const safe = await boundary(p)
+    await login(p)
+    const naam = 'Parkrondes'
+    await makeProject(p, naam)
+    const pid = p.url().split('/').pop()!
+    await makeRunner(p, 'Parkbouw')
+    const { programma, stop } = projectProgramma(p, pid)
+    const ctx = await browser.newContext({ baseURL: origin, ignoreHTTPSErrors: true, locale: 'nl-NL' })
+    const reviewer = await extraPagina(ctx),
+      safe2 = await boundary(reviewer)
     const local: any[] = []
     const eis = 'De teller verhoogt per klik met één.'
     const taak = 'Maak een blauwe teller voor rondjes hardlopen in het park. De app heet Parkrondes.'
@@ -2374,19 +2394,238 @@ if (process.env.LDS_TEST_OFFLINE === '1') {
       safe2()
       safe()
     } finally {
-      await Promise.all(
-        workers.map(
-          (child) =>
-            new Promise<void>((resolve) => {
-              if (child.exitCode !== null || child.signalCode !== null) {
-                resolve()
-                return
-              }
-              child.once('close', () => resolve())
-              child.kill('SIGTERM')
-            }),
-        ),
+      await stop()
+      await sluit(ctx)
+    }
+  })
+  test('Projectgesprek met twee lokale programma’s', async ({ page: p, browser }) => {
+    test.setTimeout(1_750_000)
+    const safe = await boundary(p)
+    await login(p)
+    const naam = 'Buurtmarkt'
+    await makeProject(p, naam)
+    const pid = p.url().split('/').pop()!
+    const ctx = await browser.newContext({ baseURL: origin, ignoreHTTPSErrors: true, locale: 'nl-NL' })
+    const peer = await extraPagina(ctx),
+      safe2 = await boundary(peer)
+    const { programma, stop, workers } = projectProgramma(p, pid)
+    const vak = p.getByLabel('Projectbericht')
+    const keuze = p.getByLabel('Gekoppeld programma')
+    const laatst = p.locator('.message').first()
+    const antwoord = async (id: string, status = 'SUCCEEDED') => {
+      await expect(laatst.getByRole('link', { name: 'Antwoordbewijs' })).toBeVisible({ timeout: 560000 })
+      const b = await download(p, 'Antwoordbewijs')
+      const a = JSON.parse(b.toString())
+      if (status === 'CANCELED') writeFileSync(join(output, 'stop.json'), b)
+      else if (id === 'openai') writeFileSync(join(output, 'tweede.json'), b)
+      else writeFileSync(join(output, a.previous ? 'vervolg.json' : 'vraag.json'), b)
+      expect(a).toMatchObject({ schema: 'lds.antwoord/v1', project: pid, status, program: { id } })
+      await expect(laatst).toHaveAttribute('id', 'bericht-' + a.question)
+      await expect(laatst.locator('.chatHash')).toContainText(createHash('sha256').update(b).digest('hex'))
+      expect(a.question_sha256).toBe(
+        createHash('sha256')
+          .update(await laatst.locator('.question').innerText())
+          .digest('hex'),
       )
+      if (status === 'SUCCEEDED') {
+        expect(a.duration_ms).toBeGreaterThan(0)
+        expect(a.reply.length).toBeGreaterThanOrEqual(8)
+        await expect(laatst.locator('.answer')).toContainText(a.reply)
+      }
+      return a
+    }
+    const start = async (zin: string) => {
+      await vak.fill(zin)
+      const verzoek = p.waitForResponse(
+        (r) => r.request().method() === 'POST' && r.url().endsWith('/messages'),
+      )
+      await btn(p, 'Versturen').click()
+      const r = await verzoek
+      expect(r.ok()).toBe(true)
+      const aangemaakt = await r.json()
+      // Twee programma’s ontvangen in deze proef exact dezelfde vraag.
+      // Wacht daarom op de nieuwe server-ID voordat een antwoord wordt gedownload.
+      await expect(laatst).toHaveAttribute('id', 'bericht-' + aangemaakt.id)
+      await expect(laatst.locator('.question')).toHaveText(zin)
+      return aangemaakt
+    }
+    try {
+      await check(
+        'F170',
+        'Een gekoppeld programma kiezen en onbevoegd stoppen door een projectlezer weigeren',
+        async () => {
+          await btn(p, 'Gesprek').click()
+          await expect(btn(p, 'Lokaal programma')).toHaveCount(0)
+          await nav(p, 'Runners')
+          await programma('opencode', 'maker', 'Markttekst')
+          await programma('openai', 'audit', 'Marktlezer')
+          await nav(p, 'Instellingen')
+          await btn(p, 'Lezer toevoegen').click()
+          const box = dialog(p),
+            pass = randomBytes(26).toString('hex')
+          await box.locator('[name=project]').selectOption(pid)
+          await box.locator('[name=login]').fill('buurtlezer')
+          await box.locator('[name=password]').fill(pass)
+          await btn(box, 'Lezer aanmaken').click()
+          await expect(resource(p, 'buurtlezer')).toBeVisible()
+          await login(peer, 'buurtlezer', pass)
+          await openProject(peer, naam)
+          await btn(peer, 'Gesprek').click()
+          const info = (await (await peer.request.get('/v1/session')).json()).user
+          await openProject(p, naam)
+          await btn(p, 'Gesprek').click()
+          await btn(p, 'Lokaal programma').click()
+          await expect(p.getByLabel('Schermafbeelding')).toHaveCount(0)
+          await vak.fill('Zonder programmakeuze nog geen bericht')
+          await expect(btn(p, 'Versturen')).toBeDisabled()
+          await keuze.selectOption({ label: 'OpenAI · Tegenlezer · Marktlezer' })
+          await vak.fill('é'.repeat(260))
+          await expect(btn(p, 'Versturen')).toBeDisabled()
+          await expect(p.locator('.dialogCounter')).toHaveText('520 / 500 bytes')
+          const vraag = await start('Geef een korte titel voor een flyer.')
+          await expect(laatst.getByRole('status')).toContainText('Bezig met antwoorden', { timeout: 35000 })
+          await expect(peer.locator('.message').first()).toContainText('Bezig met antwoorden')
+          await expect(btn(peer, 'Stop antwoord')).toHaveCount(0)
+          const geweigerd = await peer.request.post('/v1/projects/' + pid + '/cancel-message', {
+            headers: {
+              Origin: origin,
+              'X-LDS-CSRF': info.csrf,
+              'Idempotency-Key': randomBytes(18).toString('hex'),
+            },
+            data: { question: vraag.id, commit: vraag.commit },
+          })
+          expect(geweigerd.status()).toBe(403)
+          await vak.fill('Tweede vraag')
+          await expect(btn(p, 'Versturen')).toBeDisabled()
+          await shot(p, '170-lokale-vraag')
+        },
+      )
+      await check(
+        'F171',
+        'Een actieve vraag stoppen, het stopbewijs downloaden en de tekstworker opnieuw gebruiken',
+        async () => {
+          await p.route('**/v1/projects/*/cancel-message', (r) => r.abort(), { times: 1 })
+          await btn(laatst, 'Stop antwoord').click()
+          await expect(p.locator('.chatForm [role=alert]')).toBeVisible()
+          await expect(btn(laatst, 'Stop antwoord')).toBeEnabled()
+          await btn(laatst, 'Stop antwoord').click()
+          const a = await antwoord('openai', 'CANCELED')
+          expect(a.reply).toContain('gestopt')
+          await expect(btn(laatst, 'Vervolgvraag')).toHaveCount(0)
+          await expect(peer.locator('.message').first()).toContainText('gestopt')
+          await expect(vak).toHaveValue('Tweede vraag')
+          const v = await start('Schrijf een uitnodiging van één zin voor de Buurtmarkt op zaterdag.')
+          const b = await antwoord('openai')
+          expect(b.previous).toBeUndefined()
+          expect(b.question).toBe(v.id)
+          expect(b.worker).toBe(a.worker)
+          expect(b.commit).toBe(a.commit)
+          expect(b.reply.toLowerCase()).toContain('buurtmarkt')
+          expect(b.reply.toLowerCase()).toContain('zaterdag')
+          expect(b.reply).not.toContain('Schrijf een uitnodiging')
+          await shot(p, '171-antwoord')
+        },
+      )
+      await check(
+        'F172',
+        'Het programma wisselen en een antwoord met controlewaarde in een tweede browsersessie openen',
+        async () => {
+          await btn(laatst, 'Vervolgvraag').click()
+          await expect(vak).toBeFocused()
+          await expect(p.locator('.dialogContext')).toContainText('Buurtmarkt op zaterdag')
+          await btn(p, 'Zonder eerdere beurt').click()
+          await expect(p.locator('.dialogContext')).toHaveCount(0)
+          await btn(laatst, 'Vervolgvraag').click()
+          await keuze.selectOption({ label: 'OpenCode · Ontwerper · Markttekst' })
+          await expect(p.locator('.dialogContext')).toHaveCount(0)
+          await start('Schrijf een uitnodiging van één zin voor de Buurtmarkt op zaterdag.')
+          const a = await antwoord('opencode')
+          expect(a.previous).toBeUndefined()
+          expect(a.reply.toLowerCase()).toContain('buurtmarkt')
+          expect(a.reply.toLowerCase()).toContain('zaterdag')
+          expect(a.reply).not.toContain('Schrijf een uitnodiging')
+          await expect(peer.locator('.message').first()).toContainText(a.reply)
+          await expect(btn(peer, 'Vervolgvraag')).toHaveCount(0)
+          expect(await download(peer, 'Antwoordbewijs')).toEqual(await download(p, 'Antwoordbewijs'))
+        },
+      )
+      await check(
+        'F173',
+        'Alleen de gekozen eerdere beurt meesturen en het antwoord op mobiel na verversen terugvinden',
+        async () => {
+          const v = await antwoord('opencode')
+          await p.setViewportSize({ width: 390, height: 844 })
+          await btn(laatst, 'Vervolgvraag').click()
+          await expect(p.locator('.dialogContext')).toContainText(v.reply)
+          await noOverflow(p)
+          await shot(p, '173-vervolgvraag')
+          await start('Maak de uitnodiging korter en noem de Buurtmarkt.')
+          const a = await antwoord('opencode')
+          expect(a.reply.length).toBeLessThan(v.reply.length)
+          expect(a.reply.toLowerCase()).toContain('buurtmarkt')
+          expect(a.previous).toBe(v.question)
+          expect(a.commit).toBe(v.commit)
+          expect(a.worker).toBe(v.worker)
+          await herlaad(p)
+          await head(p, naam)
+          await btn(p, 'Gesprek').click()
+          await expect(laatst).toContainText('Met eerdere beurt')
+          expect((await antwoord('opencode')).evidence).toBe(a.evidence)
+          await noOverflow(p)
+          await shot(p, '173-antwoord-mobiel')
+        },
+      )
+      await check(
+        'F174',
+        'Alle vier toegewezen tekstvragen inclusief de stop één keer tellen bij nul betaalruimte',
+        async () => {
+          await p.setViewportSize({ width: 1366, height: 900 })
+          await nav(p, 'Integraties')
+          const section = p.locator('.usagePanel')
+          await section.getByLabel('Gebruik per project').selectOption(pid)
+          await expect(section.locator('.facts b')).toHaveText(['4', '4', '0', /0,00/])
+          const cijfers = JSON.parse((await download(p, 'Alle metingen')).toString())
+          const items = cijfers.entries.filter((r: any) => r.project === pid && r.program)
+          expect(items).toHaveLength(2)
+          for (const row of items) expect([row.jobs, row.assignments]).toEqual([2, 2])
+          expect(cijfers.cost_cents).toBe(0)
+          expect(cijfers.allowed_paid_cents).toBe(0)
+          expect(workers.every((w) => w.exitCode === null)).toBe(true)
+        },
+      )
+      await check(
+        'F175',
+        'Een koppeling in een tweede tabblad intrekken en een ongestuurd bericht in het eerste bewaren',
+        async () => {
+          await openProject(p, naam)
+          await btn(p, 'Gesprek').click()
+          await btn(laatst, 'Vervolgvraag').click()
+          await vak.fill('Wat is een geschikte naam voor de kraam?')
+          const ander = await extraPagina(p.context())
+          try {
+            await ander.goto('/')
+            await nav(ander, 'Runners')
+            await confirm(ander, btn(resource(ander, 'Markttekst'), 'Koppeling intrekken'), 'Markttekst')
+            await expect(p.locator('.dialogSetup')).toContainText('Dit programma is niet meer bereikbaar')
+            await expect(btn(p, 'Versturen')).toBeDisabled()
+            await expect(vak).toHaveValue('Wat is een geschikte naam voor de kraam?')
+            await shot(p, '175-verbinding')
+            await keuze.selectOption({ label: 'OpenAI · Tegenlezer · Marktlezer' })
+            await expect(p.locator('.dialogContext')).toHaveCount(0)
+            await expect(btn(p, 'Versturen')).toBeEnabled()
+            await expect(vak).toHaveValue('Wat is een geschikte naam voor de kraam?')
+            await btn(p, 'Notitie').click()
+            await btn(p, 'Versturen').click()
+            await expect(laatst).toContainText('Notitie bewaard')
+          } finally {
+            await sluit(ander)
+          }
+          safe2()
+          safe()
+        },
+      )
+    } finally {
+      await stop()
       await sluit(ctx)
     }
   })

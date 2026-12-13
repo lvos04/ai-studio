@@ -29,6 +29,7 @@ afbeeldingen = {
     "opstartbeeld": ("os", 5),
     "cli-browser": ("logs/cli-browser", 2),
     "ontwerp": ("logs/ontwerp", 6),
+    "projectvraag": ("logs/projectvraag", 5),
     "chromium": ("logs/chromium", 2),
     "firefox": ("logs/firefox", 2),
     "webkit": ("logs/webkit", 2),
@@ -88,6 +89,10 @@ bestanden = {
         for f in ("bewijs.json", "software.cdx.json", "installatie.md")
     ],
     "webdienst": ["logs/webimage/container.json"],
+    "projectvraag": [
+        "logs/projectvraag/" + f
+        for f in ("vraag.json", "vervolg.json", "stop.json", "tweede.json")
+    ],
     "ontwerp": [
         "logs/ontwerp/" + f
         for f in ("meting-0.json", "meting-1.json", "uitgiftebewijs.json")
@@ -108,6 +113,7 @@ for proef in (
     "webimage",
     "cli-browser",
     "ontwerp",
+    "projectvraag",
     "chromium",
     "firefox",
     "webkit",

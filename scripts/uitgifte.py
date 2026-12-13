@@ -108,6 +108,31 @@ def controleer_programmas(pakket, stappen, commit):
         and register["onbekende_digest"] == "geweigerd",
         "De uitgave, aanvraag en het registerbewijs horen niet bij elkaar",
     )
+    gesprekken = pakket / "bewijs/stukken/projectvraag"
+    antwoorden = [
+        json.loads((gesprekken / (n + ".json")).read_bytes())
+        for n in ("vraag", "vervolg", "stop", "tweede")
+    ]
+    vraag, vervolg, stop, tweede = antwoorden
+    eis(
+        all(
+            a["schema"] == "lds.antwoord/v1"
+            and a["project"] == vraag["project"]
+            and a["commit"] == vraag["commit"]
+            for a in antwoorden
+        )
+        and len({a["question"] for a in antwoorden}) == 4
+        and len({a["evidence"] for a in antwoorden}) == 4
+        and vraag["status"] == vervolg["status"] == tweede["status"] == "SUCCEEDED"
+        and stop["status"] == "CANCELED"
+        and stop["worker"] == tweede["worker"] != vraag["worker"]
+        and vervolg["previous"] == vraag["question"]
+        and vraag["program"] == vervolg["program"]
+        and vraag["program"]["id"] != tweede["program"]["id"]
+        and len(vervolg["reply"]) < len(vraag["reply"])
+        and "buurtmarkt" in vervolg["reply"].lower(),
+        "De vragen, de intrekking en de antwoorden horen niet bij dezelfde proef.",
+    )
     demo = pakket / "bewijs/stukken/rondleiding"
     opname = json.loads((demo / "meting.json").read_bytes())
     bewijs = json.loads((demo / "uitgiftebewijs.json").read_bytes())
