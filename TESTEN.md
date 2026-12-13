@@ -32,7 +32,7 @@ Voor uitsluitend de start-tot-uitgaveroute op de actuele lokale bouw gebruik je 
 | Overstappen naar de nieuwe worker | `bash studio.sh testen workerwissel` | Volledige Git-geschiedenis met de eerdere werkerversie |
 | Virtuele worker | `bash studio.sh testen werkvm` | Kernel en QEMU uit de eigen ketenmap |
 | Webimage | `bash studio.sh testen webimage webdienst` | Docker en Skopeo. De tweede test gebruikt de download uit de eerste |
-| Beheercontainer | `bash studio.sh testen image software wizard afscherming herstel signaal` | Eigen tag, Docker, gecontroleerde formulieren en softwarelijsten |
+| Beheercontainer | `bash studio.sh testen image software wizard afscherming herstel signaal` | Eigen tag, Docker, kernel, QEMU, gecontroleerde formulieren en softwarelijsten |
 | Migratie | `bash studio.sh testen upgrade` | Zowel het getoetste image als de voorganger |
 | Aansluitingen | `bash studio.sh testen koppelingen cli-browser ontwerp` | Afgeschermd testimage, programma’s en lokale rekenkern |
 | Bron en geheimen | `bash studio.sh testen onderdelen geheimen` | Git-geschiedenis, Gitleaks en de vastgelegde bronpakketten |

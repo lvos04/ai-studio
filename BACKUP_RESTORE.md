@@ -56,6 +56,14 @@ Bij een fout in de laatste stap van het uitpakken kan het doel gedeeltelijk gevu
 * Start oudere software nooit verder op een reeds gemigreerde database. De migratieproef laat de oudere dienst het onbekende schema weigeren. Terugkeer gebruikt de eerdere software en een nieuw volume uit de kopie van vóór de wijziging. Wijzigingen van daarna zitten niet in die kopie.
 * De lokale regressieproef bouwt de voorganger uit de Git-historie. Zie `scripts/bouw-voorganger.py`. `bash studio.sh testen herstel upgrade` draait de bijbehorende controles met tijdelijke volumes. Het gebruikte tweede volume staat op dezelfde fysieke testmachine.
 
+## Herstel in een lege virtuele machine
+
+De meetstap `herstel` stopt de eigen testinstallatie voordat de kluis wordt aangeroepen. Hij leest het programmabestandssysteem van een afzonderlijke, nooit gestarte container van dezelfde versie. Dit gaat als [initramfs](https://docs.kernel.org/filesystems/ramfs-rootfs-initramfs.html) naar een nieuwe Linux-gast zonder netwerkkaart. Alleen de gast ziet zijn eigen lege gegevensmap. Het herstelprogramma krijgt de sleutel en de versleutelde kopie via een tijdelijk kanaal. Er is geen aan de gast gekoppelde hostmap.
+
+Eerst moet een afzonderlijke gast de ongeldige invoer afwijzen vóór de diensten starten. De positieve proef doorloopt daarna de normale start met beperkte rechten. De test controleert het bestaande TLS-certificaat, weigering van een oude sessie, nieuwe aanmelding, een actieve noodstop, ingetrokken workers, de branch in Forgejo en het opgeslagen meldingsnummer. Van de gedownloade ZIP, het containerarchief en de softwarelijst moet de SHA-256 overeenkomen met de waarde van vóór de kopie. De diensten sluiten af voor de gast uitschakelt.
+
+De bewijsmap van deze stap bevat `herstelvm.json` met de kernelhash, het gastgeheugen, de gemeten duur en de afzonderlijke controlepunten. Die duur omvat uitsluitend het opstarten, terugzetten en toetsen in de VM. De voorbereidingen en het maken van de kopie vallen erbuiten. Beide gasten draaien na elkaar op dezelfde fysieke computer.
+
 ## Nog te meten
 
 Kies voor een toekomstige installatie pas na een opslagmeting de quota en bewaartermijnen. Een voorstel uit het bouwplan is dagelijks gegevens veiligstellen, wekelijks een volledige kopie bewaren en ieder kwartaal een herstel oefenen. Het beoogde maximale gegevensverlies van 24 uur en een hersteltijd van vier uur zijn niet aangetoond. Automatische planning, een onafhankelijke externe kopie, een andere fysieke host, een ZFS-herstel en een operationele TrueNAS-upgrade zijn niet beproefd.

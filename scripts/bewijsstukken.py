@@ -34,6 +34,8 @@ afbeeldingen = {
 bestanden = {
     "browser": ["logs/proefbewijs.json", "logs/proefpakket.zip"],
     "werkvm": ["logs/werkvm/meting.json", "logs/proefbewijs.json"],
+    "afscherming": ["logs/grenzen.json"],
+    "herstel": ["logs/herstelvm.json"],
     "media": ["windows/functies.json"],
     "emulator": ["android/meting.json"],
     "incident": ["logs/incident/meting.json"],

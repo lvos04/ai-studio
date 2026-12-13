@@ -22,6 +22,9 @@ def docker(*args, body=None, check=True):
 tag = os.environ["LDS_IMAGE"]
 if not tag.startswith("lds-") or "/" in tag or not __debug__:
     sys.exit("Gebruik een lokale LDS-testtag")
+herstelvm = "--herstelvm" in sys.argv
+if herstelvm and not {"--herstel", "--wizard"} <= set(sys.argv[1:]):
+    sys.exit("Gebruik --herstelvm alleen met de gewone herstel- en wizardproef")
 formulier = "--formulier" in sys.argv
 if formulier and set(sys.argv[1:]) != {"--formulier"}:
     sys.exit("Gebruik --formulier afzonderlijk")
@@ -493,10 +496,24 @@ def restore_drill(cid, auth, project, job, csrf):
         raise RuntimeError("Geen bevestigde melding")
     for wid in containers[1:]:
         docker("stop", "--timeout", "8", wid)
+    if herstelvm:
+        # Alleen de credentials van de eigen verse proef. Uitsluitend door de
+        # vluchtige pijp, geen schijflog of opname in het opstartbestand.
+        assert api(cid,"session")["user"]["role"]=="owner"
+        oude_sessie = docker("exec","-u","studio",cid,"awk",
+            '$6=="__Host-lds" {print $7}',"/data/studio/tmp/cookies")
+        assert oude_sessie and "\n" not in oude_sessie
+        verwacht = dict(login=auth["login"],password=auth["password"],session=oude_sessie,project=project,
+            commit=goal["sha"],release=release["id"],ticket=ticket["id"],digest=release["digest"],
+            image=delivery["image"]["archive_sha256"],sbom=delivery["image"]["sbom_sha256"],
+            tls=docker("exec","-u","studio",cid,"sha256sum","/data/studio/tls.crt").split()[0])
     extra = extra_kluisproef(cid)
     key = (secrets.token_urlsafe(32) + "\n").encode()
     encrypted = kluis("bewaar", volume, key)
     assert encrypted.startswith(b"LDS-COLD-v1\n") and auth["password"].encode() not in encrypted
+    if herstelvm:
+        from herstelvm import voer_uit
+        voer_uit(tag,verwacht,key+encrypted)
     store = extra_volume()
     kluis("herstel", store, key + encrypted)
     aanvullend = boot(tag, extra)

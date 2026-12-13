@@ -102,7 +102,11 @@ for engine in ("chromium", "firefox", "webkit"):
 add("image", lock + "bash packaging/truenas/maak-image.sh", timeout=1200)
 add("wizard", lock + "python3 tests/integratie/formulier.py")
 add("afscherming", lock + "python3 tests/integratie/afscherming.py")
-add("herstel", lock + "python3 tests/integratie/image.py --herstel --wizard")
+add(
+    "herstel",
+    lock + "python3 tests/integratie/image.py --herstel --wizard --herstelvm",
+    timeout=900,
+)
 add("upgrade", lock + "python3 tests/integratie/image.py --upgrade")
 add("signaal", lock + "python3 tests/integratie/image.py --signaal")
 add("koppelingen", lock + "python3 scripts/adapterlab.py")

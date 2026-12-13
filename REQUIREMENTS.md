@@ -46,14 +46,14 @@ De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per ui
 | B-06 | LOKAAL | android, emulator, functies | F63–F65 en F71. Getekende test-APK’s, bediening, update met gegevensbehoud en verwijderen in API 35. |
 | B-07 | BLOCKED | — | Geen fysieke box. CEC, HDR, AV1, stand-by en de werkelijke beeld- en geluidsketen zijn niet gemeten. |
 | S-01 | LOKAAL | wizard, herstel, afscherming | Geen privileged modus, beheersocket of gekozen hostpaden. Procesrechten gemeten. Productie-ixVolume niet onderzocht. |
-| S-02 | DEELS | afscherming, werkvm | Twee geïsoleerde testsegmenten met positieve en negatieve controles. Gast zonder netwerkkaart. Geen uitspraak over een fysiek netwerk. |
+| S-02 | LOKAAL | afscherming, werkvm | F125. De gast kan lokaal verbinden en heeft geen route naar beide bereikbare simulaties. Werkelijk beheer en LAN vallen buiten de proef. |
 | S-03 | LOKAAL | afscherming, ondertekening | Synthetische gegevens van andere rollen blijven buiten CI. De tekenproef stuurt alleen het bewijs terug. |
 | S-04 | LOKAAL | go, functies, incident | F08–F09 en F73. Importcontrole en ongewenste broninstructie geven geen extra rechten. Geen echte productiesleutels aanwezig. |
 | S-05 | LOKAAL | go, functies, ondertekening | Digest, vervaltijd, gewijzigde bron, herhaling, weigering en afzonderlijk besluit voor de testomgeving. |
 | S-06 | LOKAAL | browser, werkvm, aanroepen, herstel | F25, F104, F110. Noodstop en herroeping, inclusief de oude leesrechten en de werkelijke gast. |
 | S-07 | LOKAAL | go, functies, geheimen | Negatieve toegangstests, begrensde foutmeldingen en gescheiden projectdownloads. Patrooncontrole biedt geen bewijs voor iedere denkbare gevoelige waarde. |
 | O-01 | DEELS | signaal, go, race | CPU, geheugen en schijf van de eigen container en een gesimuleerd extern alarm. De werkelijke productiebelasting blijft onbekend. |
-| O-02 | DEELS | herstel | F111–F113. Koude kopie in twee lege volumes met bron, ticket en uitgave. Zelfde fysieke testmachine. |
+| O-02 | LOKAAL | herstel | F111–F113, F122–F124. Twee lege volumes en een nieuwe Linux-VM met een eigen kernel en lege opslag. Oude sessie en workers ongeldig. Git, ticket en drie downloads gecontroleerd. Zelfde fysieke computer. |
 | O-03 | LOKAAL | upgrade | Oud schema, migratie, opnieuw starten, weigering door oude software en terugkeer uit de oorspronkelijke kopie. |
 | O-04 | LOKAAL | go, herstel | Eigen onderhoud via de API geweigerd. Drie procesidentiteiten kunnen de actieve programmaversie niet overschrijven. |
 | O-05 | LOKAAL | go, ontwerp, aanroepen | Alleen lokale uitvoering bij budget nul. Betaalde modus geweigerd. Externe abonnementsadministratie is niet geraadpleegd. |

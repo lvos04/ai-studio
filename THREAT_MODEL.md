@@ -26,6 +26,8 @@ Een project, bijlage, tekstvoorstel, workerantwoord en externe Git-melding zijn 
 
 ## Oordeel vóór uitrol
 
+De meetstap `afscherming` start drie lokale luisteraars op twee geïsoleerde segmenten. Alleen binnen het eigen segment moeten de antwoorden overeenkomen. Een aparte gast met dezelfde kernel, netwerkkeuze en gebruikersidentiteit als bij `werkvm` controleert eerst een verbinding met de lokale lus. Daarna moeten beide vooraf gekozen testbestemmingen de kernelmelding `ENETUNREACH` opleveren. De controledienst leest beide antwoorden opnieuw na de proef. In de grensproef is ook het virtuele kanaal naar de beheerdienst afwezig. Bij de bouwproef gaat alleen het afgebakende TLS-verkeer van de worker over dat kanaal. De resultaten staan in `grenzen.json` en `meting.json`.
+
 Deze editie is bedoeld voor lokale beproeving. De open risico’s voor productie omvatten de herkomst en rotatie van externe sleutels, isolatie van een echte worker-VM en het beheersegment, rechten van een register, een infrastructuurstoring, accountvoorwaarden en software van derden. De gebruiksproeven vergelijken geen formeel gecertificeerde omgevingen. Er is geen onafhankelijke acceptatie van restbevindingen namens de eigenaar.
 
 De beheerder van het testlab controleert profielen en bewaart de referentiebeelden en dagboeken afgeschermd. Een releasebeoordelaar controleert de bewijsverwijzingen en de open tests. De eigenaar beslist pas over verandering van de gebruiksgrens na herbeoordeling van deze aannames. Bij onverklaarde afwijkingen geldt de [incidentprocedure](SECURITY.md).

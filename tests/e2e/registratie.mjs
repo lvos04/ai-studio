@@ -57,14 +57,19 @@ try {
       '--host-resolver-rules=MAP studio.test ' + addr + ':' + server.address().port,
     ],
   })
-  const page = await browser.newPage({
-    ignoreHTTPSErrors: true,
-    viewport: { width: 1380, height: 940 },
-    locale: 'nl-NL',
-  })
-  await page.route('**/*', (r) => (new URL(r.request().url()).origin === origin ? r.continue() : r.abort()))
-  // Voer alleen de eerste leesactie opnieuw uit bij een afgebroken TLS-doorvoer.
-  for (let i = 1; i <= 3; i++) {
+  let page
+  // Na een wijziging in een lokaal testnetwerk kan Chromium ook de
+  // volgende navigatie van hetzelfde tabblad onderbreken. Alleen de
+  // allereerste GET mag op een leeg tabblad opnieuw worden geprobeerd.
+  for (let i = 1; i <= 4; i++) {
+    page = await browser.newPage({
+      ignoreHTTPSErrors: true,
+      viewport: { width: 1380, height: 940 },
+      locale: 'nl-NL',
+    })
+    await page.route('**/*', (r) =>
+      new URL(r.request().url()).origin === origin ? r.continue() : r.abort(),
+    )
     try {
       const reply = await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 8500 })
       if (reply?.status() !== 200) throw Error('Onverwachte HTTP-status')
@@ -72,7 +77,9 @@ try {
     } catch (error) {
       const type = String(error).match(/net::[A-Z_]+|Timeout/)?.[0]
       process.stderr.write('Eerste navigatie ' + i + ' ' + (type || 'geen antwoord') + '\n')
-      if (i === 3 || !type) throw error
+      if (i === 4 || !type) throw error
+      await page.close()
+      await new Promise((resolve) => setTimeout(resolve, i * 350))
     }
   }
   await page.locator('[name=login]').fill(login)

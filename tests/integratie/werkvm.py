@@ -22,19 +22,24 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def initramfs(work, source, executable):
+def initramfs(work, source, executable, grens=None):
     tree = work / "inhoud"
     tree.mkdir()
     tree.chmod(0o755)
     for name in ("etc", "sys", "dev", "proc"):
         (tree / name).mkdir()
         (tree / name).chmod(0o755)
-    for name in ("lds-worker", "tls.crt", "doel"):
-        shutil.copyfile(source / name, tree / name)
-        (tree / name).chmod(0o555 if name == "lds-worker" else 0o444)
+    if grens is None:
+        for name in ("lds-worker", "tls.crt", "doel"):
+            shutil.copyfile(source / name, tree / name)
+            (tree / name).chmod(0o555 if name == "lds-worker" else 0o444)
+        (tree / "sha256").write_text(digest(source / "lds-worker"))
+    else:
+        assert len(grens) == 8
+        (tree / "grens").write_bytes(grens)
+        (tree / "grens").chmod(0o444)
     shutil.copyfile(executable, tree / "init")
-    (tree / "init").chmod(0o500)
-    (tree / "sha256").write_text(digest(source / "lds-worker"))
+    (tree / "init").chmod(0o500 if grens is None else 0o555)
     paths = [b"."] + [
         str(p.relative_to(tree)).encode() for p in sorted(tree.rglob("*"))
     ]
@@ -90,10 +95,10 @@ def transport(proc, port, code):
             return
 
 
-def proef(work, k, code, port):
+def proef(work, k, code=None, port=None, *, grens=None):
     virt = k / "tools/virt/usr"
     lib = virt / "lib/x86_64-linux-gnu"
-    initrd = initramfs(work, Path.cwd(), k / "bin/lds-gast")
+    initrd = initramfs(work, Path.cwd(), k / "bin/lds-gast", grens)
     kernel = virt.parent / "boot/vmlinuz-7.0.0-48-generic"
     assert (
         digest(kernel)
@@ -148,6 +153,9 @@ def proef(work, k, code, port):
         "-device",
         "virtserialport,chardev=lds,name=lab.lds.studio",
     ]
+    if grens is not None:
+        # Geen kanaal naar de host tijdens deze afzonderlijke negatieve proef.
+        cmd = cmd[: cmd.index("-device")]
     env = {
         "PATH": "/usr/bin:/bin",
         "HOME": str(work),
@@ -167,10 +175,11 @@ def proef(work, k, code, port):
             bufsize=0,
         )
         try:
-            tunnel = threading.Thread(
-                target=transport, args=(proc, port, code), daemon=True
-            )
-            tunnel.start()
+            if grens is None:
+                tunnel = threading.Thread(
+                    target=transport, args=(proc, port, code), daemon=True
+                )
+                tunnel.start()
             ret = proc.wait(190)
         finally:
             if proc.poll() is None:
@@ -194,6 +203,15 @@ def proef(work, k, code, port):
         "INGETROKKEN",
         "PROEF_AFGEROND",
     ]
+    if grens is not None:
+        ok = [
+            "GAST_GESTART",
+            "ALLEEN_LOOPBACK",
+            "GEBRUIKER_16323",
+            "EIGEN_LUS_BEREIKBAAR",
+            "BEHEER_EN_LAN_ZONDER_ROUTE",
+            "PROEF_AFGEROND",
+        ]
     if ret != 0 or sorted(status) != sorted(ok):
         print(
             f"VM-code {ret}, gaststappen {status}, kernfout {'Kernel panic' in raw}",
@@ -208,7 +226,6 @@ def proef(work, k, code, port):
         "schema": "lds.werkvm/v1",
         "kernel": kernel.name,
         "kernel_sha256": digest(kernel),
-        "worker_sha256": digest(Path("lds-worker")),
         "isolatie": "TCG, geen netwerkkaart of schijf",
         "geheugen_mib": 512,
         "cpu": 1,
@@ -216,6 +233,11 @@ def proef(work, k, code, port):
         "stappen": status,
         "exitcode": ret,
     }
+    if grens is not None:
+        report["schema"] = "lds.grens/v1"
+        (k / "logs/grenzen.json").write_text(json.dumps(report, indent=2) + "\n")
+        return
+    report["worker_sha256"] = digest(Path("lds-worker"))
     (k / "logs/werkvm/meting.json").write_text(json.dumps(report, indent=2))
     print(
         "Bouw en verificatie door gekoppelde virtuele worker bevestigd", file=sys.stderr

@@ -53,4 +53,6 @@ Een lokaal geladen image op een andere machine maakt het nog niet bereikbaar voo
 
 ## Migreren
 
+De lokale herstelproef zet een kopie ook in een nieuwe Linux-VM terug. Een afzonderlijke gast moet de ongeldige invoer afwijzen. De netwerkproef controleert met twee eigen testdiensten of de omgeving van een worker afgesloten is van het gesimuleerde beheernet en LAN.
+
 Gebruik alleen een vooraf geteste koude kopie voor terugkeer. De oudere proefversie heeft drie migraties. De nieuwere versie voegt verbruik, gesprekken en programmakoppelingen toe. De oudere programmatuur hoort te stoppen tegen het nieuwere schema. Zet de oorspronkelijke koude kopie op een afzonderlijk leeg volume terug voordat je met de eerdere versie verdergaat. Testproeven met een gegevensvolume zijn geen toestemming om een bestaande installatie te wijzigen.

@@ -200,7 +200,7 @@ def functies(data):
             )
             f["stappen"].append(naam)
     gesorteerd = sorted(gevonden.values(), key=lambda entry: int(entry["id"][1:]))
-    verwacht = {f"F{i:02}" for i in range(1, 122)}
+    verwacht = {f"F{i:02}" for i in range(1, 126)}
     eis(
         gevonden.keys() == verwacht,
         "Onverwachte functienummers " + ", ".join(sorted(gevonden.keys() ^ verwacht)),
@@ -376,7 +376,7 @@ def overzicht(data, samenvatting, rijen):
             "",
             f"De automatische contractcontrole heeft {n['niet_gecontroleerd']} reacties zonder volledig uitgelezen inhoud geregistreerd. De kolom *Niet gelezen* van de API-telling laat per bewerking de aantallen zien. Een ontvangen HTTP-status alleen bewijst de inhoud van een bestand niet. De afzonderlijke functionele downloadcontroles staan in het functieoverzicht.",
             "",
-            "De volledige native Windows-installatie, fysieke apparaten, een afzonderlijke herstelmachine, productiebelasting en werkelijke accountaanmeldingen zijn niet onderzocht. De werkelijke installatie en verwijdering via NAS-middleware en de complete update in die interface zijn onbevestigd. Er zijn geen pullrequests, externe publicaties of externe CI-runs uitgevoerd. De Git-bundel en lokale meting vormen de afgesproken overdracht.",
+            "De volledige native Windows-installatie, fysieke apparaten, herstel op een tweede fysieke computer, productiebelasting en werkelijke accountaanmeldingen zijn niet onderzocht. De werkelijke installatie en verwijdering via NAS-middleware en de complete update in die interface zijn onbevestigd. Er zijn geen pullrequests, externe publicaties of externe CI-runs uitgevoerd. De Git-bundel en lokale meting vormen de afgesproken overdracht.",
             "",
             "De testrollen en automatische controles geven geen onafhankelijke menselijke risicoacceptatie. Raadpleeg [alle beperkingen](bron/KNOWN_LIMITATIONS.md) en [de acceptatiematrix](bron/REQUIREMENTS.md) voor de precieze afbakening.",
         ]

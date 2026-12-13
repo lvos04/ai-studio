@@ -167,7 +167,81 @@ func task() error {
 	return nil
 }
 
+// De netwerkproef krijgt precies twee tijdelijke adressen uit het eigen
+// simulatiesegment. Ze worden alleen binnen deze gast zonder netwerkkaart gebruikt.
+func begrensdeProef() bool {
+	if os.Geteuid() != 16323 || os.Getegid() != 16323 || os.Getppid() != 1 || text("/sys/class/dmi/id/product_name") != machine {
+		return false
+	}
+	info := text("/proc/self/status")
+	if !strings.Contains(info, "CapEff:\t0000000000000000") || !strings.Contains(info, "NoNewPrivs:\t1") {
+		return false
+	}
+	doelen, err := os.ReadFile("/grens")
+	if err != nil || len(doelen) != 8 || bytes.Equal(doelen[:4], doelen[4:]) {
+		return false
+	}
+	ifaces, err := net.Interfaces()
+	if err != nil || len(ifaces) != 1 || ifaces[0].Name != "lo" {
+		return false
+	}
+	// Positieve controle op de enige lokale interface in de gast.
+	l, err := net.Listen("tcp6", net.JoinHostPort(net.IPv6loopback.String(), "0"))
+	if err != nil {
+		return false
+	}
+	client, err := net.DialTimeout("tcp6", l.Addr().String(), time.Second)
+	_ = l.Close()
+	if err != nil {
+		return false
+	}
+	_ = client.Close()
+	for _, groep := range [][]byte{doelen[:4], doelen[4:]} {
+		addr := net.IP(groep)
+		if !addr.IsPrivate() {
+			return false
+		}
+		conn, err := net.DialTimeout("tcp4", net.JoinHostPort(addr.String(), "8080"), time.Second)
+		if err == nil {
+			_ = conn.Close()
+			return false
+		}
+		if !errors.Is(err, syscall.ENETUNREACH) {
+			return false
+		}
+	}
+	return true
+}
+func testSegment() error {
+	l, err := loopback("0")
+	if err != nil {
+		return errors.New("lus")
+	}
+	_ = l.Close()
+	status("ALLEEN_LOOPBACK")
+	cmd := exec.Command("/init", "grens")
+	cmd.SysProcAttr = &syscall.SysProcAttr{Credential: &syscall.Credential{Uid: 16323, Gid: 16323}}
+	cmd.Env = []string{"GOMAXPROCS=1"}
+	runtime.LockOSThread()
+	if unix.Prctl(unix.PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != nil {
+		return errors.New("rechten")
+	}
+	if cmd.Run() != nil {
+		return errors.New("segment")
+	}
+	status("GEBRUIKER_16323")
+	status("EIGEN_LUS_BEREIKBAAR")
+	status("BEHEER_EN_LAN_ZONDER_ROUTE")
+	return nil
+}
+
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "grens" {
+		if !begrensdeProef() {
+			os.Exit(1)
+		}
+		return
+	}
 	if os.Getpid() != 1 || os.Getuid() != 0 || len(os.Args) != 2 || os.Args[1] != machine {
 		return
 	}
@@ -183,7 +257,12 @@ func main() {
 		return
 	}
 	status("GAST_GESTART")
-	if err = task(); err != nil {
+	if _, statErr := os.Stat("/grens"); statErr == nil {
+		err = testSegment()
+	} else {
+		err = task()
+	}
+	if err != nil {
 		status("FOUT_" + err.Error())
 	} else {
 		status("PROEF_AFGEROND")

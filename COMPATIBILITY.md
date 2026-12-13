@@ -13,6 +13,7 @@ Deze lijst beschrijft de onderzochte omgeving van 12 en 13 december 2026. Beschi
 | Git en runner | Forgejo 15.0.13 en Forgejo Runner 12.13.3 | Ingebouwde privérepositories en een native proefworkflow op een afgezonderde worker |
 | Beoogde wizard | TrueNAS SCALE 25.10.8, ix-app 1.4.11, sjabloonbibliotheek 2.3.22 | Echte webinterface met nagebootste middleware en een apart containerexperiment |
 | Worker-VM | QEMU 10.2.1, Linux-generieke kernel 7.0.0-48, één CPU via softwarevirtualisatie en 512 MiB | Schijfloos, geen netwerkkaart. Eén virtuele poort naar de testdienst. |
+| Herstel-VM | QEMU 10.2.1, Linux 7.0.0-48 en KVM met één CPU en 3.072 MiB | Nieuwe gast per poging. Geen netwerkkaart, hostopslag of gedeeld gegevensvolume. Terugval op softwarevirtualisatie voor deze proef is niet gemeten. |
 | Opstartvoorbeeld | QEMU 10.2.1, OVMF 2025.11, eigen UEFI-proefimage | Alleen het virtuele testdoel, geen ingreep aan een fysiek apparaat |
 | Android | SDK-platform 35, build-tools 36.0.0, Java 21, emulator 37.2.13, systeembeeld API 35 x86-64 | Afzonderlijke netwerknaamruimte en virtuele versnelling. Geen fysieke telefoon of publicatiedienst. |
 | Windows | PE32+ voor x86-64, dezelfde lokale toepassing en webweergave op Linux | Geen native Windows-VM, installatie of codecertificaat |
