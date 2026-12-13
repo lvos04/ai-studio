@@ -42,7 +42,7 @@ Playwright opent in iedere fase een schone browser. De eerste sessie maakt het p
 | Webimage | `bash studio.sh testen bouwen image webimage appwizard webdienst` | Docker, de gecontroleerde wizard en Skopeo. Bewaar de volgorde voor twee echte downloads uit hetzelfde project |
 | Beheercontainer | `bash studio.sh testen image software wizard afscherming herstel signaal` | Eigen tag, Docker, kernel, QEMU, gecontroleerde formulieren en softwarelijsten |
 | Migratie | `bash studio.sh testen upgrade` | Zowel het getoetste image als de voorganger |
-| Aansluitingen | `bash studio.sh testen koppelingen cli-browser ontwerp projectvraag` | Afgeschermd testimage, programma’s en lokale rekenkern |
+| Aansluitingen | `bash studio.sh testen koppelingen cli-browser ontwerp projectvraag` | [Vastgelegd Debian-meetimage](PROVIDERS.md), programma’s en lokale rekenkern |
 | Bron en geheimen | `bash studio.sh testen onderdelen geheimen` | Git-geschiedenis, Gitleaks en de vastgelegde bronpakketten |
 
 ## Automatische browserproef bij een opdracht

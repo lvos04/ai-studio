@@ -12,7 +12,9 @@ import tarfile
 keten = Path(os.environ["KETEN"]).resolve()
 resultaat = keten / "logs" / "cli"
 diensten = ("multica", "antigravity", "opencode", "openai", "anthropic", "cursor", "kiro", "copilot")
-image = os.environ["LDS_IMAGE"]
+# De te meten Linux-programma’s kunnen glibc vereisen. Hun vluchtige
+# meetomgeving staat los van de beheercontainer die musl gebruikt.
+image = "docker.io/library/debian@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0"
 
 
 def bouw(doel, argumenten):
@@ -76,6 +78,7 @@ def uitvoer(dienst, programma, controle, proef):
 def main():
     os.umask(0o077)
     resultaat.mkdir(parents=True, exist_ok=True)
+    print("Netwerkloze CLI-proef met " + image, flush=True)
     controle = bouw("lds-meetkoppeling", ["build", "./cmd/koppeling"])
     proef = bouw("lds-meetproef", ["test", "-c", "./internal/runtimecheck"])
     fouten = 0
@@ -92,7 +95,8 @@ def main():
         try:
             uitvoer(dienst, Path(programma).resolve(strict=True), controle, proef)
         except (ValueError, RuntimeError, OSError, sp.SubprocessError) as fout:
-            print(dienst, "BLOCKED · meting mislukt", type(fout).__name__)
+            reden = str(fout) if isinstance(fout, RuntimeError) else type(fout).__name__
+            print(dienst, "BLOCKED · meting mislukt", reden)
             fouten += 1
     if fouten:
         sys.exit("Een of meer opgegeven programma's konden niet worden gemeten.")
