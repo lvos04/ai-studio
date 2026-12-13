@@ -14,6 +14,7 @@ import shutil
 import subprocess as sp
 import tempfile
 
+from browserpakket import CHROME, KERN
 from controle import git, k, logs, root, schrijf, sha
 from imagebewijs import exporteer
 from pakket import basis, inhoud, maak_zip, naam, schrijf_hashes, testen, versie
@@ -126,6 +127,34 @@ def controleer_webapps(stukken):
             and fase["memory_mb"] == plan["memory_mb"] == 128,
             "De uitgegeven webapp, wizard, register en gebruiksproef horen niet bij elkaar",
         )
+
+
+def controleer_browsergast(linux):
+    voor, na = linux["starts"]
+    downloads = voor["uitgave"]
+    eis(
+        linux["schema"] == "lds.browsergast/v1"
+        and linux["netwerkkaarten"] == 0
+        and linux["werk_mib"] == 4096
+        and linux["omgeving"] in ("kvm", "tcg")
+        and linux["browserbestanden"]
+        == {url.rsplit("/", 1)[1]: h for url, h, _ in (KERN, CHROME)}
+        and [voor["start"], na["start"]] == ["eerste", "tweede"]
+        and voor["controles"] == ["F213", "F214", "F215"]
+        and na["controles"] == ["F216"]
+        and voor["kernelstart_sha256"] != na["kernelstart_sha256"]
+        and all(
+            re.fullmatch(r"[a-f0-9]{64}", s["kernelstart_sha256"]) for s in (voor, na)
+        )
+        and na["uitgave"] == downloads
+        and downloads["bytes"] > 0
+        and re.fullmatch(r"[a-f0-9]{40}", downloads["commit"])
+        and all(
+            re.fullmatch(r"[a-f0-9]{64}", downloads[n])
+            for n in ("zip", "sbom", "bewijs")
+        ),
+        "Ongeldige Linux-herstart of gewijzigde uitgave tijdens de offlineproef.",
+    )
 
 
 def controleer_programmas(pakket, stappen, commit):
@@ -268,6 +297,9 @@ def controleer_programmas(pakket, stappen, commit):
             re.fullmatch(r"[a-f0-9]{64}", eerste[n]) for n in ("zip", "sbom", "bewijs")
         ),
         "De uitgave is gewijzigd tussen de starts van de werkplaats.",
+    )
+    controleer_browsergast(
+        json.loads((pakket / "bewijs/stukken/archief/meting.json").read_bytes())
     )
     optioneel = pakket / "bewijs/stukken/zipbrowser"
     met_browser = json.loads((optioneel / "meting.json").read_bytes())

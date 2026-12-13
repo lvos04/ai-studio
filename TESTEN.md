@@ -36,7 +36,7 @@ Playwright opent in iedere fase een schone browser. De eerste sessie maakt het p
 | Toetsenbord en toegankelijkheid | `bash studio.sh testen toegang` | Chromium en de vastgelegde versie van axe-core |
 | Browserengines | `bash studio.sh testen chromium firefox webkit` | De drie geïnstalleerde browsers |
 | Uitgepakte proefuitgave | `bash studio.sh testen pakket` | Actuele programmabouw, een schone broncommit, Gitleaks en de vastgelegde [Git-dienst](release/forgejo/README.md) |
-| Eerste start zonder internet | `bash studio.sh testen image archief` | Eigen lokale tags uit dezelfde broncommit, ZIP, Bubblewrap, Chromium, uitsluitend de lokale netwerkinterface |
+| Eerste start zonder internet | `bash studio.sh testen image archief` | Eigen lokale tags uit dezelfde broncommit, ZIP, Bubblewrap, Chromium en de twee browserarchieven. F222 start zonder extra archief. F198–F199 verwerken het imagearchief. F224–F225 gebruiken twee starts van een Linux-VM zonder netwerkkaart. Alleen de lokale netwerkinterface is beschikbaar. |
 | Overstappen naar de nieuwe worker | `bash studio.sh testen workerwissel` | Volledige Git-geschiedenis met de eerdere werkerversie |
 | Virtuele worker | `bash studio.sh testen werkvm` | Kernel en QEMU uit de eigen ketenmap |
 | Webimage | `bash studio.sh testen bouwen image webimage appwizard webdienst` | Docker, de gecontroleerde wizard en Skopeo. Bewaar de volgorde voor twee echte downloads uit hetzelfde project |
@@ -92,6 +92,8 @@ python3 templates/windows/installatie/pakketten.py --ophalen
 flock "$LDS_STACK_LOCK" python3 tests/integratie/formulier.py --ophalen
 python3 tests/integratie/register.py --ophalen
 ```
+
+Voor F224–F225 gebruikt de test ook `/usr/sbin/mke2fs`, `setpriv` en de systeembestanden van het getoetste Linux-profiel. Houd hiervoor circa 8 GiB vrije ruimte aan. De gast krijgt een alleen-lezen systeemschijf, een nieuwe virtuele werkschijf van 4 GiB en twee CPU's. Er is geen hostmap gekoppeld. In de eerste sessie wordt de ZIP met `--bewaren --browser --archief` gebruikt. Na het afsluiten van alle processen wordt de werkschijf ontkoppeld. De tweede start gebruikt dezelfde schijf met `--bewaren --browser`. De meetreeks vergelijkt de twee kernelstarts en controleert de certificaat-, identiteits- en uitgavegegevens. Het beperkte bewijs in `bewijs/stukken/archief/meting.json` bevat de vingerafdrukken van de starts, het proefpakket, de softwarelijst en het browserbewijs. De test ruimt beide tijdelijke schijven op. De eerste voorbereiding leest de twee [gecontroleerde downloads](scripts/browserpakket.py) uit `$KETEN/downloads` of haalt ze via HTTPS op vóór het opstarten van de gast.
 
 4. Stel `ANDROID_HOME` in op een eigen al ingericht test-SDK met de vastgelegde versies, emulator en het x86-64-systeembeeld voor API 35. De proef draait in een aparte netwerknaamruimte zonder toegang tot USB. Gebruik geen bestaande gebruikers-AVD.
 5. Kies een unieke lokale Docker-tag voor deze proef. Maak de oudere versie alleen wanneer die tag nog niet voor deze proef bestaat. Er wordt geen externe release gepubliceerd.

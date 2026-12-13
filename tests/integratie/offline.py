@@ -6,11 +6,14 @@ import json
 import os
 from pathlib import Path
 import socket
+import shutil
 import subprocess as sp
 import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+from browsergast import browserproef, testbrowser
+from browserpakket import CHROME, KERN, kopie
 from imagebewijs import exporteer, gegevens
 from pakket import basis, git, k, maak_zip, schrijf_hashes, sha, uitpakken
 
@@ -20,6 +23,7 @@ def controleer(werk, pakket, archief):
     doel = proef / "tmp" / "Studio uitgepakt"
     (proef / "home").mkdir(parents=True)
     (proef / "tmp").mkdir()
+    (proef / "logs").mkdir()
     uitpakken(pakket, doel)
     manifest = json.loads((doel / "UITGAVE.json").read_bytes())
     assert manifest["archief_sha256"] == sha(archief)
@@ -29,7 +33,7 @@ def controleer(werk, pakket, archief):
     )
     (werk / "groepen").write_text(f"proef:x:{os.getgid()}:\n")
     (werk / "hosts").write_text(socket.gethostbyname("localhost") + " localhost\n")
-    chrome = Path(os.environ["LDS_CHROMIUM"]).resolve(strict=True)
+    chrome = testbrowser()
     opdracht = [
         "bwrap",
         "--unshare-all",
@@ -69,9 +73,6 @@ def controleer(werk, pakket, archief):
         "--ro-bind",
         werk / "hosts",
         "/etc/hosts",
-        "--ro-bind",
-        archief.resolve(),
-        "/uitgave/Beheer en workers.tar.gz",
         "--ro-bind",
         chrome.parent,
         "/browser",
@@ -113,16 +114,46 @@ def controleer(werk, pakket, archief):
         "--setenv",
         "PYTHONDONTWRITEBYTECODE",
         "1",
+    ]
+    start = [
         "python3",
         "start.py",
         "--uitgepakt",
         "/werk/tmp/Studio uitgepakt",
-        "--archief",
-        "/uitgave/Beheer en workers.tar.gz",
     ]
-    sp.run(opdracht, check=True, timeout=220)
+    # De gewone start mag niet afhankelijk zijn van internet, een externe
+    # containerlaag, een downloadcache of een eerdere werkplaats.
+    sp.run([*opdracht, *start, "--alleen-lus"], check=True, timeout=220)
+    shutil.rmtree(doel / ".proef")
+    print(
+        "F222 PASS Eerste start, aanmelding, drie workers en afsluiten zonder internet, imagearchief of eerdere download",
+        flush=True,
+    )
+    plek = "/uitgave/Beheer en workers.tar.gz"
+    met_archief = [*opdracht, "--ro-bind", archief.resolve(), plek]
+    sp.run([*met_archief, *start, "--archief", plek], check=True, timeout=220)
     print(
         "F199 PASS Uitgepakte ZIP met de beheerimage offline gestart en via HTTPS met drie workers gebruikt en afgesloten",
+        flush=True,
+    )
+    # De browserbestanden worden apart opgehaald of uit de lokale cache
+    # gelezen. De gast krijgt uitsluitend de genoemde bestanden te zien.
+    extra = []
+    for onderdeel in (KERN, CHROME):
+        url, digest, grens = onderdeel
+        bestand = k / "downloads" / url.rsplit("/", 1)[1]
+        if not bestand.exists():
+            kopie(onderdeel, bestand.parent, None)
+        assert not bestand.is_symlink() and bestand.is_file()
+        assert bestand.stat().st_size <= grens and sha(bestand) == digest
+        extra.append(bestand)
+    browserproef(werk / "browsergast", pakket, archief, extra)
+    print(
+        "F224 PASS Zonder netwerkkaart gestart met browser, bewaarde werkplaats en archief, via HTTPS een webproject gebouwd en gebruikt",
+        flush=True,
+    )
+    print(
+        "F225 PASS Na een volledige Linux-herstart dezelfde werkplaats, workers, uitgave en downloads, daarna nog een bouw en browserproef",
         flush=True,
     )
 

@@ -40,6 +40,7 @@ afbeeldingen = {
 }
 
 bestanden = {
+    "archief": ["logs/browsergast/meting.json"],
     "bewaren": ["logs/bewaren/meting.json"],
     "zipbrowser": ["logs/zipbrowser/meting.json", "logs/zipbrowser/bewijs.json"],
     "browser": ["logs/proefbewijs.json", "logs/proefpakket.zip"],

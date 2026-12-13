@@ -44,7 +44,7 @@ def voor_start(pakket, werk):
     )
 
 
-def controleer(pakket, werk, extra):
+def eerste_sessie(pakket, werk, extra):
     voor_start(pakket, werk)
     eerste = proberen(pakket, "nieuw", extra)
     assert not (pakket / "bron/node_modules").exists()
@@ -70,9 +70,14 @@ def controleer(pakket, werk, extra):
         "F215 PASS Gewijzigde workerbestanden en een afwijkend startprofiel geweigerd zonder de opgeslagen werkplaats te wijzigen",
         flush=True,
     )
+    return eerste, hashlib.sha256(inhoud).hexdigest()
+
+
+def heropen(pakket, eerste, kernhash):
     # De tweede start gebruikt uitsluitend de al geïnstalleerde browser.
+    kern = pakket / ".proef/browser/playwright-core/package.json"
     assert proberen(pakket, "terug", ("--browser",)) == eerste
-    assert kern.read_bytes() == inhoud
+    assert hashlib.sha256(kern.read_bytes()).hexdigest() == kernhash
     assert not (pakket / "bron/node_modules").exists()
     meting = k / "logs/zipbrowser"
     document = (meting / "bewijs.json").read_bytes()
@@ -103,14 +108,72 @@ def main(uitgave=None, archief=None):
         else:
             extra.extend(["--archief", archief.resolve()])
         uitpakken(uitgave, pakket)
-        controleer(pakket, werk, extra)
+        heropen(pakket, *eerste_sessie(pakket, werk, extra))
     assert not werk.exists()
     print("Gekoppelde browser, twee sessies en tijdelijke databases opgeruimd")
+
+
+def meet_uitgave(boot, fase):
+    # Geen account, sessie, URL of sleutel doorgeven aan de testomgeving.
+    bewijs = json.loads((k / "logs/zipbrowser/meting.json").read_bytes())[fase]
+    assert set(bewijs) == {"commit", "zip", "bewijs", "sbom", "bytes"}
+    print(
+        "LDS-METING "
+        + json.dumps(
+            {
+                "kernelstart_sha256": hashlib.sha256(boot.encode()).hexdigest(),
+                "uitgave": bewijs,
+            },
+            separators=(",", ":"),
+        ),
+        flush=True,
+    )
+
+
+def gast(fase, uitgave, archief):
+    """Eén sessie per start van de eigen netwerkloze Linux-proefmachine."""
+    assert __debug__ and os.getuid() == 16325 and k == Path("/werk")
+    assert (
+        Path("/sys/class/dmi/id/product_name").read_text().strip() == "LDS-BROWSER-LAB"
+    )
+    assert os.statvfs("/").f_flag & os.ST_RDONLY
+    assert os.path.ismount(k) and not os.statvfs(k).f_flag & os.ST_RDONLY
+    boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+    werk = k / "tmp/sessies"
+    pakket = werk / "Gebruiksklare Studio"
+    vergelijking = werk / "sessie.json"
+    if fase == "eerste":
+        werk.mkdir(mode=0o700)
+        uitpakken(uitgave, pakket)
+        eerste, kernhash = eerste_sessie(
+            pakket, werk, ["--browser", "--archief", archief]
+        )
+        vergelijking.write_text(json.dumps([boot, eerste, kernhash]))
+        meet_uitgave(boot, "nieuw")
+        return
+    vorige, eerste, kernhash = json.loads(vergelijking.read_bytes())
+    assert vorige and boot and boot != vorige
+    heropen(pakket, tuple(eerste), kernhash)
+    meet_uitgave(boot, "terug")
+    print("Nieuwe kernelstart en dezelfde werkplaats bevestigd", flush=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--zip", type=Path)
     parser.add_argument("--archief", type=Path)
+    parser.add_argument("--alleen-lus", action="store_true")
+    parser.add_argument("--gast-fase", choices=("eerste", "tweede"))
     args = parser.parse_args()
-    main(args.zip, args.archief)
+    if args.alleen_lus:
+        import socket
+
+        assert {naam for _, naam in socket.if_nameindex()} == {"lo"}, (
+            "Voor de offline combinatie is een afgescheiden netwerkruimte vereist."
+        )
+    if args.gast_fase:
+        if not __debug__ or not (args.alleen_lus and args.zip and args.archief):
+            parser.error("De Linux-gast vereist actieve controles en beide archieven.")
+        gast(args.gast_fase, args.zip, args.archief)
+    else:
+        main(args.zip, args.archief)

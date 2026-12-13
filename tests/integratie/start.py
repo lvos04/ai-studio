@@ -18,7 +18,7 @@ if not __debug__ or os.getuid() == 0:
     raise SystemExit("Gebruik een gewone gebruiker zonder Python-optimalisatie.")
 
 
-def controleer(pakket=None, archief=None):
+def controleer(pakket=None, archief=None, alleen_lus=False):
     werk = (pakket / ".proef") if pakket else keten
     start = ["bash", "Probeer.sh"] if pakket else ["bash", "studio.sh", "starten"]
     env = os.environ.copy()
@@ -38,12 +38,41 @@ def controleer(pakket=None, archief=None):
         }
         env["PATH"] = "/usr/lib/postgresql/16/bin:/usr/bin:/bin"
 
-    if archief:
+    if archief or alleen_lus:
         import socket
 
         assert pakket and {naam for _, naam in socket.if_nameindex()} == {"lo"}, (
             "De offlineproef vereist een eigen netwerkruimte met alleen de lokale lus."
         )
+    if alleen_lus:
+        assert not archief and not Path("/uitgave").exists()
+        # Afwijkende bytes en een koppeling naar een geldig programma moeten
+        # beide stranden, ook buiten de controle van de ZIP-inventaris.
+        tijdelijk = keten / "tmp" / "bronproef"
+        (tijdelijk / "tmp").mkdir(parents=True)
+        (tijdelijk / "bin").mkdir()
+        vals = tijdelijk / "koppeling"
+        vals.symlink_to(pakket / "linux/forgejo")
+        for bron in (pakket / "BRONCOMMIT", vals):
+            geweigerd = sp.run(
+                ["python3", "bron/scripts/forgejobouw.py", "--pakket", bron],
+                cwd=pakket,
+                env={**env, "KETEN": str(tijdelijk)},
+                capture_output=True,
+                timeout=10,
+            )
+            assert (
+                geweigerd.returncode == 1
+                and b"Ongeldige Git-dienst" in geweigerd.stderr
+            )
+            assert not any((tijdelijk / "bin").iterdir()) and not any(
+                (tijdelijk / "tmp").iterdir()
+            )
+        print(
+            "F223 PASS Gewijzigde Git-dienst en gekoppeld bestand vóór installatie geweigerd",
+            flush=True,
+        )
+    if archief:
         for opties in (
             ["--archief"],
             ["--archief", "--bewaren"],
@@ -174,6 +203,11 @@ def controleer(pakket=None, archief=None):
 if __name__ == "__main__":
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--uitgepakt", type=Path)
+    args.add_argument("--alleen-lus", action="store_true")
     args.add_argument("--archief", type=Path)
     opties = args.parse_args()
-    controleer(opties.uitgepakt.resolve() if opties.uitgepakt else None, opties.archief)
+    controleer(
+        opties.uitgepakt.resolve() if opties.uitgepakt else None,
+        opties.archief,
+        opties.alleen_lus,
+    )
