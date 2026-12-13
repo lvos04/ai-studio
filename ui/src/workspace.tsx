@@ -10,7 +10,7 @@ import { Requirements } from './requirements'
 import { BrowserEvidence, browserMatches } from './browser'
 import { Terminal } from './terminal'
 import { Sources } from './editor'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
   Activity,
   Archive,
@@ -499,6 +499,8 @@ export function Logbook({ w }: Props) {
 }
 async function extract(file: File) {
   if (file.size > 4 * 1024 * 1024) throw Error('Kies een bestand van maximaal 4 MiB.')
+  if (!/\.(?:pdf|md|txt)$/i.test(file.name))
+    throw Error('Kies een bestand met PDF, Markdown of tekst (.pdf, .md of .txt).')
   if (file.name.toLowerCase().endsWith('.pdf')) {
     const pdf = await import('pdfjs-dist')
     pdf.GlobalWorkerOptions.workerSrc = '/assets/pdf.worker.min.mjs'
@@ -509,7 +511,9 @@ async function extract(file: File) {
       enableXfa: false,
     })
     try {
-      const doc = await task.promise
+      const doc = await task.promise.catch(() => {
+        throw Error('Kies een leesbare PDF zonder wachtwoord.')
+      })
       if (doc.numPages > 64) throw Error('Kies een document met maximaal 64 pagina’s.')
       let text = ''
       for (let p = 1; p <= doc.numPages; p++) {
@@ -525,7 +529,13 @@ async function extract(file: File) {
       await task.destroy()
     }
   }
-  return file.text()
+  try {
+    const source = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
+    if (!source.includes('\0')) return source
+  } catch {
+    // De gebruiker krijgt dezelfde lokale melding bij ongeldige tekstbytes.
+  }
+  throw Error('Kies een leesbaar tekstbestand in UTF-8.')
 }
 function PlanInput({ onSelect }: { onSelect: (v: string) => void }) {
   const [text, setText] = useState(''),
@@ -533,17 +543,41 @@ function PlanInput({ onSelect }: { onSelect: (v: string) => void }) {
     [error, setError] = useState(''),
     [selected, setSelected] = useState('')
   const plan = useRef<HTMLTextAreaElement>(null)
+  const aanwijzing = useId()
+  const aantal = useMemo(() => {
+    let n = 0
+    for (let i = 0; i < selected.length; n++) i += selected.codePointAt(i)! > 0xffff ? 2 : 1
+    return n
+  }, [selected])
   useEffect(() => {
     const el = plan.current
     if (!el) return
-    const select = () => setSelected(el.value.slice(el.selectionStart, el.selectionEnd).trim())
+    // Bij de native readonly-modus valt de toetsenbordselectie in sommige
+    // browsers weg. Blokkeer bewerkingen, maar behoud de normale cursor.
+    const blokkeer = (e: InputEvent) => e.preventDefault()
+    const select = () => {
+      if (el.value !== text) {
+        // Ook niet-annuleerbare wijzigingen mogen de brontekst niet aanpassen.
+        el.value = text
+        setSelected('')
+        return
+      }
+      setSelected(text.slice(el.selectionStart, el.selectionEnd).trim())
+    }
+    el.value = text
+    el.addEventListener('beforeinput', blokkeer)
+    el.addEventListener('input', select)
     el.addEventListener('selectionchange', select)
-    if (text.length <= 450) {
+    if (text.length <= 900 && Array.from(text).length <= 450) {
       el.focus()
       el.select()
       select()
     }
-    return () => el.removeEventListener('selectionchange', select)
+    return () => {
+      el.removeEventListener('beforeinput', blokkeer)
+      el.removeEventListener('input', select)
+      el.removeEventListener('selectionchange', select)
+    }
   }, [text])
   return (
     <>
@@ -557,6 +591,9 @@ function PlanInput({ onSelect }: { onSelect: (v: string) => void }) {
           onChange={async (e) => {
             const file = e.target.files?.[0]
             if (!file) return
+            // Een selectie hoort altijd bij het getoonde document.
+            setSelected('')
+            setText('')
             setError('')
             setPending(true)
             e.target.value = ''
@@ -572,7 +609,11 @@ function PlanInput({ onSelect }: { onSelect: (v: string) => void }) {
           }}
         />
       </label>
-      {error && <div className="error">{error}</div>}
+      {error && (
+        <div role="alert" className="error">
+          {error}
+        </div>
+      )}
       {text && (
         <section className="sourcePlan">
           <div className="pair">
@@ -589,20 +630,32 @@ function PlanInput({ onSelect }: { onSelect: (v: string) => void }) {
               <X size={15} />
             </button>
           </div>
-          <p>Het bestand blijft in je browser. Selecteer een eis van maximaal 450 tekens.</p>
+          <p id={aanwijzing}>
+            Het bestand blijft in je browser. Selecteer een eis van maximaal 450 tekens.
+          </p>
           <textarea
             ref={plan}
-            readOnly
+            aria-readonly="true"
+            spellCheck={false}
+            autoComplete="off"
+            autoCorrect="off"
+            inputMode="none"
             rows={7}
             aria-label="Brondocument"
-            value={text}
+            aria-describedby={aanwijzing}
+            defaultValue={text}
             onSelect={(e) =>
               setSelected(text.slice(e.currentTarget.selectionStart, e.currentTarget.selectionEnd).trim())
             }
           />
+          <p className={aantal > 450 ? 'error' : 'fine'} role="status">
+            {aantal > 450
+              ? `Je hebt ${aantal} tekens gekozen. Kort de selectie in tot 450.`
+              : `${aantal} van 450 tekens gekozen`}
+          </p>
           <button
             type="button"
-            disabled={!selected || selected.length > 450}
+            disabled={pending || !selected || aantal > 450}
             onClick={() => {
               onSelect(selected)
               setText('')

@@ -328,7 +328,7 @@ def functies(data):
             )
             f["stappen"].append(naam)
     gesorteerd = sorted(gevonden.values(), key=lambda entry: int(entry["id"][1:]))
-    verwacht = {f"F{i:02}" for i in range(1, 217)}
+    verwacht = {f"F{i:02}" for i in range(1, 222)}
     eis(
         gevonden.keys() == verwacht,
         "Onverwachte functienummers " + ", ".join(sorted(gevonden.keys() ^ verwacht)),
@@ -563,6 +563,9 @@ def overzicht(data, samenvatting, rijen):
             "* Bij de invoering van de versiekeuze kon een pakket met een mislukte regelcontrole nog in de preview verschijnen. Webinterface en dienst toetsen nu beide het project, de versie en het bewijs van de afzonderlijke taken. F145 controleert ook het directe adres.",
             "* Het scherm Uitgaven kon vóór het verversen nog de download van een ander project tonen. De nieuwe versie opent de vrijgegeven uitgave op haar eigen identificatienummer. Een ontbrekende versie toont geen oudere download.",
             "* Bij de eerste herstelproeven in een lege VM bleek de programmaboom te groot voor de geheugenmarge. Ook de toegang tot de submappen en de naam voor de lokale verbinding verschilden van de werkende installatie. De gast controleert nu de eigen lus, gebruikt afgeschermde submappen en krijgt 3.072 MiB.",
+            "* Bij het openen van een leeg document kon de tekst van een eerder bestand zichtbaar blijven. De wissel wist nu tekst en selectie. Na Ctrl+Home werkte een nieuwe selectie niet in alle browsers. F86–F88 controleren de toetsen, de ongewijzigde brontekst en de gekozen regel. F217–F221 toetsen de documentgrenzen en wat in het voorstel terechtkomt.",
+            "* Na de wissel van telefoon naar desktop kon de vaste balk de projectgegevens bedekken. De toegankelijkheidsmeting controleert hun positie na Ctrl+Home. Bij vooraf bekeken en opgeslagen plannen wacht de proef op de knop in het geopende dialoogvenster.",
+            "* Vijf opdrachtregelprogramma’s konden niet starten in de meetomgeving van de beheerapp. De afzonderlijke netwerkloze controle gebruikt nu een image met de vereiste systeembibliotheek. Een programmameting verleent geen accountrechten.",
             "* Aanvankelijk kon de toetsenbordfocus buiten een open dialoog komen. De terugkeer van de focus, de namen van de bedieningselementen en de kopniveaus worden nu met het toetsenbord en de automatische schermcontrole getoetst. Kleurverloop en frame-inhoud hebben een afzonderlijke controle.",
             "* De eerdere opstartproef met Ctrl+C gaf een fout terug terwijl de testgegevens al waren verwijderd. De gewone start en de uitgepakte uitgave controleren afsluiting, processtatus en verwijdering.",
             "* Een download verscheen niet altijd als browserrespons. De browser leest dezelfde workeruitnodiging ook rechtstreeks via HTTPS en vergelijkt de bytes. Downloads en afgebroken navigaties worden afzonderlijk geteld.",

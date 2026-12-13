@@ -14,7 +14,7 @@ afbeeldingen = {
     "browser": ("logs/beelden", 11),
     "werkvm": ("logs/werkvm", 14),
     "workerwissel": ("logs/workerwissel", 2),
-    "functies": ("logs/functies", 20),
+    "functies": ("logs/functies", 22),
     "browserworker": ("logs/browserworker", 8),
     "sjablonen": ("logs/sjablonen", 5),
     "browserjob": ("logs/browserjob", 3),

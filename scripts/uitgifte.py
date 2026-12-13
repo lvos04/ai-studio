@@ -140,10 +140,11 @@ def controleer_programmas(pakket, stappen, commit):
     schermen = json.loads((toegang / "toegang.json").read_bytes())
     contrast = json.loads((toegang / "contrast.json").read_bytes())
     eis(
-        len(schermen) >= 41
+        len(schermen) >= 42
         and len({s["naam"] for s in schermen}) == len(schermen)
         and {
             "Mobiele navigatie",
+            "Tekst uit een document selecteren",
             "Inhoud van de afgeschermde preview",
             "Leessessie op telefoon",
             "Nieuw project uit een sjabloon",

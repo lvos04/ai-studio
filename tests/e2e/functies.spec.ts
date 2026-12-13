@@ -2884,6 +2884,31 @@ if (process.env.LDS_TEST_BROWSER)
         await openProject(p, project)
         await p.setViewportSize({ width: 820, height: 1180 })
         await noOverflow(p)
+        const eerste = 'Kies de vrije dag.'
+        const document = eerste + '\n' + 'Extra uitleg. '.repeat(45)
+        await p.locator('input[accept*=".md"]').setInputFiles({
+          name: 'week.txt',
+          mimeType: 'text/plain',
+          buffer: Buffer.from(document),
+        })
+        const veld = p.getByLabel('Brondocument')
+        await expect(veld).toHaveValue(document)
+        await expect(veld).toHaveAttribute('aria-readonly', 'true')
+        await veld.focus()
+        await veld.press('Control+a')
+        await veld.press('Control+Home')
+        await veld.press('Shift+ArrowRight')
+        await expect(veld).toHaveJSProperty('selectionEnd', 1)
+        await veld.press('Control+Home')
+        await veld.press('Shift+End')
+        await expect(veld).toHaveJSProperty('selectionEnd', eerste.length)
+        for (const toets of ['x', 'Backspace', 'Delete']) {
+          await veld.press(toets)
+          await expect(veld).toHaveValue(document)
+        }
+        await btn(p, 'Eis toevoegen').click()
+        await expect(p.locator('.compose .requirement span')).toHaveText(eerste)
+        await btn(p, 'Eis verwijderen').click()
         await start(p, 'taken', 'Welke klussen wil je deze week doen?')
         await expect(btn(p, 'Beoordelen')).toBeVisible({ timeout: 50000 })
         await btn(p, 'Bekijk preview').click()
@@ -3699,6 +3724,14 @@ if (process.env.LDS_TEST_TOEGANG === '1') {
     await scan('Runnerbeheer')
     await openProject(p, name)
     await scan('Werkruimte')
+    await p.locator('input[accept*=".md"]').setInputFiles({
+      name: 'voorstel.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('Een vrije plaats tonen.'),
+    })
+    await expect(btn(p, 'Eis toevoegen')).toBeEnabled()
+    await scan('Tekst uit een document selecteren')
+    await btn(p, 'Plan sluiten').click()
     await p.getByLabel('Opdracht', { exact: true }).fill('Houd de activiteiten bij')
     await p.getByLabel('Bouwrecept').selectOption('register')
     await scan('Velden in de webapp')
@@ -3815,7 +3848,7 @@ if (process.env.LDS_TEST_TOEGANG === '1') {
       'F132',
       'Toetsenbord gebruiken voor aanmelding, inhoudslink, zoeker, projectvenster en focusterugkeer',
       async () => {
-        expect(results.length).toBeGreaterThanOrEqual(41)
+        expect(results.length).toBeGreaterThanOrEqual(42)
         safe()
       },
     )
@@ -4785,5 +4818,178 @@ test('Afgewezen code, tweede factor en noodstop', async ({ page: p }) => {
     await login(p, 'beheer', pw(), totp(seed, 1))
     await head(p, 'Overzicht')
   })
+  safe()
+})
+
+test('Handmatig eisen selecteren, documenten verwisselen en alleen de gekozen tekst delen', async ({
+  page: p,
+}) => {
+  const safe = await boundary(p)
+  await login(p)
+  await makeProject(p, 'Leeskamer')
+  const bestand = p.locator('input[accept*=".md"]')
+  const tekst = p.getByLabel('Brondocument')
+  const knop = btn(p, 'Eis toevoegen')
+  const lees = async (name: string, inhoud: Buffer | string) => {
+    await bestand.setInputFiles({
+      name,
+      mimeType: name.endsWith('.pdf') ? 'application/pdf' : 'text/plain',
+      buffer: Buffer.isBuffer(inhoud) ? inhoud : Buffer.from(inhoud),
+    })
+  }
+  const buiten = 'Reserveringsregels'
+  const eis = 'Toon een lijst met vrije tafels.'
+  const document =
+    eis +
+    '\n' +
+    [
+      'Reserveringsregels voor de leeskamer',
+      'Vermeld het nummer van de tafel, het aantal stoelen en de beschikbare tijd. Toon bij elke reservering de begintijd en het tijdstip waarop de plaats weer vrijkomt.',
+      'Wie samen wil studeren, kan op het aantal stoelen filteren. Wie stilte zoekt, kan de tafels in de leeszaal apart bekijken.',
+      'Laat bij de ingang zien hoeveel zitplaatsen er nog vrij zijn. Noteer geen namen, telefoonnummers of andere gegevens van bezoekers.',
+      'Wanneer alle tafels bezet zijn, vermeld dan het eerstvolgende tijdstip waarop er weer plek is.',
+    ].join('\n\n')
+  expect(document).toContain(buiten)
+  let lek = false
+  p.on('request', (r) => {
+    if (r.url().includes(buiten) || r.postDataBuffer()?.includes(buiten)) lek = true
+  })
+  await check(
+    'F217',
+    'Wisselen van document wist de vorige selectie, ook als het nieuwe bestand niet leesbaar is',
+    async () => {
+      await lees('kort.md', 'Alleen in het eerste document')
+      await expect(knop).toBeEnabled()
+      await knop.focus()
+      await lees('lang.txt', document)
+      await expect(tekst).toHaveValue(new RegExp(buiten))
+      await expect(knop).toBeDisabled()
+      await lees('kort.md', 'Tweede proef')
+      await expect(knop).toBeEnabled()
+      await lees('leeg.txt', '  \n ')
+      await expect(p.getByText('Geen leesbare tekst gevonden.')).toBeVisible()
+      await expect(tekst).toHaveCount(0)
+      await expect(knop).toHaveCount(0)
+      await expect(p.locator('.requirement')).toHaveCount(0)
+    },
+  )
+  await check(
+    'F218',
+    'Alleen de met het toetsenbord geselecteerde regel gaat naar het voorstel',
+    async () => {
+      await lees(buiten + '.md', document)
+      await expect(tekst).toHaveValue(new RegExp(buiten))
+      await tekst.focus()
+      await tekst.press('Control+a')
+      await expect(knop).toBeDisabled()
+      await tekst.press('Control+Home')
+      await tekst.press('Shift+End')
+      await expect(knop).toBeEnabled()
+      await expect(tekst).toHaveJSProperty('selectionStart', 0)
+      await expect(tekst).toHaveJSProperty('selectionEnd', eis.length)
+      for (const toets of ['x', 'Backspace', 'Delete']) {
+        await tekst.press(toets)
+        await expect(tekst).toHaveValue(document)
+      }
+      await shot(p, '218-eis-selecteren')
+      await tekst.press('Tab')
+      await expect(knop).toBeFocused()
+      await p.keyboard.press('Enter')
+      await expect(p.locator('.requirement span')).toHaveText(eis)
+      await p.getByLabel('Opdracht', { exact: true }).fill('Maak een overzicht voor de studiezaal')
+      const uitlezen = p.waitForRequest(
+        (r) => r.method() === 'POST' && r.url().endsWith('/v1/goals/proposal'),
+      )
+      await btn(p, 'Bekijk voorstel').click()
+      expect((await uitlezen).postDataJSON().requirements).toEqual([eis])
+      await expect(dialog(p)).toContainText(eis)
+      await expect(dialog(p)).not.toContainText(buiten)
+      await btn(dialog(p), 'Aanpassen').click()
+      await btn(p, 'Voorstel loslaten').click()
+      await btn(p, 'Eis verwijderen').click()
+      expect(lek).toBe(false)
+    },
+  )
+  await check(
+    'F219',
+    'Een selectie van 450 Unicode-tekens past, 451 tekens blijven geblokkeerd',
+    async () => {
+      const regel = [
+        'Reserveringsregels voor de leeskamer',
+        'Kies een vrije tafel en geef aan hoe lang je wilt blijven. Je kunt voor jezelf of voor een groep reserveren. Je ziet meteen hoeveel stoelen er aan een tafel staan. Bij de ramen staan de grote tafels. De kleine tafels achterin zijn bedoeld voor rustig lezen.',
+        'Klaar met lezen? Geef de tafel dan weer vrij, zodat een volgende bezoeker er gebruik van kan maken. Laat geen boeken op tafel liggen. Veel leesplezier! \u{1F4D6}',
+      ].join('\n\n')
+      expect(Array.from(regel)).toHaveLength(450)
+      await lees('grens.txt', regel + '!')
+      await expect(tekst).toHaveValue(regel + '!')
+      await tekst.focus()
+      await tekst.press('Control+a')
+      await expect(knop).toBeDisabled()
+      await expect(p.locator('.sourcePlan [role=status]')).toContainText('451')
+      await shot(p, '219-te-lange-selectie')
+      await tekst.press('Shift+ArrowLeft')
+      await expect(knop).toBeEnabled()
+      await expect(p.locator('.sourcePlan [role=status]')).toContainText('450')
+      await knop.click()
+      await expect(p.locator('.requirement span')).toHaveText(regel)
+      await btn(p, 'Eis verwijderen').click()
+    },
+  )
+  await check(
+    'F220',
+    'Onbekend formaat, onleesbare tekst, te groot bestand en een PDF van 65 pagina’s worden geweigerd',
+    async () => {
+      const pdf = await p.context().newPage()
+      let kopie: Buffer
+      try {
+        await pdf.setContent(
+          '<html lang="nl"><body>' +
+            Array.from(
+              { length: 65 },
+              (_, i) => '<section style="break-before:page">Proef ' + (i + 1) + '</section>',
+            ).join('') +
+            '</body></html>',
+        )
+        kopie = await pdf.pdf()
+        expect(kopie.toString('latin1')).toContain('/Count 65')
+      } finally {
+        await pdf.close()
+      }
+      for (const [naam, data, reden] of [
+        ['onbekend.doc', 'Andere indeling', 'PDF, Markdown of tekst'],
+        ['invoer.txt', Buffer.from([0xff, 0]), 'UTF-8'],
+        ['te-groot.txt', Buffer.alloc(4 * 1024 * 1024 + 1), '4 MiB'],
+        ['ongeldig.pdf', Buffer.from('Geen document'), 'Leesbare PDF'],
+        ['boek.pdf', kopie, '64 pagina’s'],
+      ] as const) {
+        await lees(naam, data)
+        await expect(p.locator('.composeTools .error')).toContainText(reden, { ignoreCase: true })
+        await expect(tekst).toHaveCount(0)
+        await expect(knop).toHaveCount(0)
+      }
+    },
+  )
+  await check(
+    'F221',
+    'Na twaalf eisen is een nieuwe selectie pas mogelijk na het verwijderen van een eis',
+    async () => {
+      for (let i = 1; i <= 12; i++) {
+        await lees('eis.txt', 'Leeskamer proef ' + i)
+        await knop.click()
+        await expect(p.locator('.compose .requirement')).toHaveCount(i)
+      }
+      await expect(bestand).toHaveCount(0)
+      await btn(p, 'Eis verwijderen').click()
+      await expect(bestand).toHaveCount(1)
+      await lees('nog-een.md', 'Vervangende eis')
+      await knop.click()
+      await expect(bestand).toHaveCount(0)
+      await expect(p.locator('.compose .requirement span')).toHaveText([
+        ...Array.from({ length: 11 }, (_, i) => 'Leeskamer proef ' + (i + 2)),
+        'Vervangende eis',
+      ])
+      expect(lek).toBe(false)
+    },
+  )
   safe()
 })
