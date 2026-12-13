@@ -4,6 +4,7 @@ if (requested && !['chromium', 'firefox', 'webkit'].includes(requested)) throw E
 export const engine = (requested || 'chromium') as 'chromium' | 'firefox' | 'webkit'
 function name() {
   if (requested) return engine
+  if (process.env.LDS_TEST_WISSEL === '1') return 'workerwissel'
   if (process.env.LDS_TEST_WERKVM === '1') return 'werkvm'
   if (process.env.LDS_TEST_OFFLINE === '1') return 'ontwerp'
   if (process.env.LDS_TEST_GITSTORING === '1') return 'gitstoring'

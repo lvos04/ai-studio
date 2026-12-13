@@ -112,6 +112,7 @@ export type Job = Entry & {
   sha?: string
 }
 export type Node = {
+  worker_sha256?: string
   program?: Program
   native?: string
   id: string
@@ -249,7 +250,7 @@ export type RuntimeReport = {
 export type State = {
   local_programs?: Record<string, Program> | null
   examples?: { id: string; platform: string; file: string; size: number; sha256: string }[] | null
-  worker_kit?: { worker_sha256: string; certificate_sha256: string } | null
+  worker_kit?: { worker_sha256: string; worker_version: string; certificate_sha256: string } | null
   image_available: boolean
   providers: { id: string; name: string; help: string }[]
   runtime_checks: Record<string, { report: RuntimeReport; received: string }> | null

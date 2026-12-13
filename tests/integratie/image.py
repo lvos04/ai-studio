@@ -761,7 +761,7 @@ try:
         tag + "-worker",
         "version",
     )
-    assert worker == "0.1.0"
+    assert worker == "0.1.1"
     print("Afzonderlijk workerimage antwoordt met versie", worker)
 finally:
     eigen = docker("ps", "-aq", "--no-trunc", "--filter", "label=lds.eigenaar=" + label)

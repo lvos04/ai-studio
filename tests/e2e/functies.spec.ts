@@ -2627,6 +2627,143 @@ if (process.env.LDS_TEST_GITSTORING === '1') {
   })
 }
 
+if (process.env.LDS_TEST_WISSEL === '1')
+  test('Worker naar een gecontroleerde opvolger overzetten', async ({ page: p }) => {
+    const verify = await boundary(p),
+      project = 'Drukwerk',
+      runner = 'Bouwplaats',
+      old = 'Oude uitgave',
+      next = 'Nieuwe uitgave'
+    const own: ChildProcess[] = []
+    const row = (n: string) => p.locator('.resource').filter({ has: p.getByText(n, { exact: true }) })
+    const box = dialog(p)
+    let newHash = ''
+    async function connect(previous: boolean) {
+      const title = previous ? old : next
+      await box.locator('[name=name]').fill(title)
+      await box.locator('[name=role]').selectOption('ci')
+      if (previous) await box.locator('[name=project]').selectOption({ label: project })
+      else await expect(box.locator('[name=project] option:checked')).toHaveText(project)
+      await btn(box, 'Eenmalige code maken').click()
+      const code = await box.locator('.digest code').innerText()
+      const cwd = join(lab, previous ? 'herkomst' : 'opvolger')
+      mkdirSync(cwd, { mode: 0o700 })
+      const env = { PATH: '/usr/bin:/bin', TMPDIR: cwd, HOME: cwd, GOMAXPROCS: '1' }
+      let program: string, args: string[]
+      if (previous) {
+        program = join(keten, 'bin', 'lds-worker-voorganger')
+        expect(execFileSync(program, ['version'], { cwd, env }).toString().trim()).toBe('0.1.0')
+        args = [
+          '-url',
+          origin,
+          '-state',
+          'identiteit',
+          '-role',
+          'ci',
+          '-ca',
+          join(lab, 'studio', 'tls.crt'),
+          '-code-file',
+          '-',
+        ]
+      } else {
+        const evt = p.waitForEvent('download')
+        await box.getByRole('link', { name: 'Download Linux-worker' }).click()
+        await (await evt).saveAs(join(cwd, 'opvolger.zip'))
+        execFileSync('unzip', ['-q', 'opvolger.zip'], { cwd, env })
+        newHash = createHash('sha256')
+          .update(readFileSync(join(cwd, 'lds-worker')))
+          .digest('hex')
+        await box.getByText('Vingerafdrukken controleren').click()
+        expect(await box.getByTestId('worker-hash').innerText()).toBe(newHash)
+        expect(execFileSync('./lds-worker', ['version'], { cwd, env }).toString().trim()).toBe('0.1.1')
+        program = 'bash'
+        args = ['koppel.sh']
+      }
+      await box.getByRole('button', { name: 'Sluiten', exact: true }).last().click()
+      const proc = spawn(program, args, { env, cwd, stdio: ['pipe', 'ignore', 'ignore'] })
+      own.push(proc)
+      proc.stdin.end(code + '\n')
+      await expect(row(title)).toContainText('Beschikbaar')
+      await expect(row(title)).toContainText(previous ? 'v0.1.0' : 'v0.1.1')
+      expect(proc.exitCode).toBeNull()
+    }
+    try {
+      await login(p)
+      await makeProject(p, project)
+      await nav(p, 'Runners')
+      const capacity = row(runner)
+      const update = capacity.getByText('Worker bijwerken naar v0.1.1')
+      await check('F117', 'Een runner op de voorgaande worker koppelen en laten leeglopen', async () => {
+        await btn(p, 'Worker koppelen').click()
+        await connect(true)
+        await btn(p, 'Nieuwe runner').click()
+        await box.locator('[name=name]').fill(runner)
+        await box.locator('[name=node]').selectOption({ label: old + ' · v0.1.0' })
+        await box.getByLabel('Levensduur').selectOption('warm')
+        await box.getByRole('checkbox').check()
+        await btn(box, 'Runner aanmaken').click()
+        await expect(capacity).toContainText('Beschikbaar')
+        await expect(update).toHaveCount(0)
+        await btn(capacity, 'Laten leeglopen').click()
+        await update.click()
+        await btn(capacity, 'Opvolger koppelen').click()
+        await connect(false)
+      })
+      await check(
+        'F118',
+        'Projectbinding, werkelijke pakketvingerafdruk, naamcontrole en intrekking bij de wissel',
+        async () => {
+          if (!(await capacity.getByLabel('Nieuwe projectworker').isVisible())) await update.click()
+          const target = capacity.getByLabel('Nieuwe projectworker')
+          await expect(target.locator('option')).toHaveCount(2)
+          await target.selectOption({ index: 1 })
+          await expect(capacity.locator('.command')).toHaveText(newHash)
+          const act = btn(capacity, 'Bevestig wissel')
+          await expect(act).toBeDisabled()
+          await capacity.getByRole('checkbox').check()
+          await capacity.getByLabel(/Typ de runnernaam/).fill('Ander project')
+          await expect(act).toBeDisabled()
+          await capacity.getByLabel(/Typ de runnernaam/).fill(runner)
+          await expect(act).toBeEnabled()
+          await shot(p, '71-wisselen')
+          await act.click()
+          await expect(row(old)).toContainText('Ingetrokken')
+          await expect.poll(() => own[0].exitCode).toBe(1)
+          await expect(capacity).toContainText('Beschikbaar')
+          await expect(capacity).toContainText(next)
+          await expect(capacity).toContainText('v0.1.1')
+          await expect(update).toHaveCount(0)
+          await shot(p, '72-opvolger')
+        },
+      )
+      await check(
+        'F119',
+        'Nieuwe worker bouwt en verifieert onder dezelfde reservering en wordt weer ingetrokken',
+        async () => {
+          await openProject(p, project)
+          await start(p, 'teller', 'Gebruik de nieuwe bouwversie')
+          await expect(btn(p, 'Beoordelen')).toBeVisible({ timeout: 38000 })
+          await nav(p, 'Runners')
+          await expect(capacity).toContainText('2 toewijzingen')
+          await expect(capacity).toContainText(next)
+          await confirm(p, btn(capacity, 'Intrekken'), runner)
+          await expect(capacity).toContainText('Ingetrokken')
+          await confirm(p, btn(row(next), 'Koppeling intrekken'), next)
+          await expect(row(next)).toContainText('Ingetrokken')
+          await expect.poll(() => own[1].exitCode).toBe(1)
+        },
+      )
+      verify()
+    } finally {
+      for (const proc of own)
+        if (proc.exitCode === null && proc.signalCode === null) {
+          const ended = new Promise<void>((resolve) => proc.once('exit', () => resolve()))
+          proc.kill('SIGTERM')
+          await ended
+        }
+    }
+  })
+
 test('Afgewezen code, tweede factor en noodstop', async ({ page: p }) => {
   const safe = await boundary(p)
   await login(p)

@@ -353,6 +353,9 @@ func versionRoute(path string) bool {
 // RequiresKey beschrijft de muterende API-routes met verplichte ontdubbeling.
 // Bij hulpmiddelen geldt de verplichting alleen voor schrijfacties.
 func RequiresKey(path string) bool {
+	if strings.HasPrefix(path, "runners/") && strings.HasSuffix(path, "/upgrade") {
+		return true
+	}
 	if path == "jobs/delegate" || strings.HasPrefix(path, "jobs/") && (strings.HasSuffix(path, "/pause") || strings.HasSuffix(path, "/resume")) {
 		return true
 	}
@@ -558,6 +561,12 @@ func (a *API) command(m *change, path string, b []byte, u session) (Result, erro
 			return nil, err
 		}
 		return m.TicketAction(p[1], v)
+	case "runners/upgrade":
+		var v UpgradeWorker
+		if e := strict(b, &v); e != nil {
+			return nil, e
+		}
+		return m.UpgradeWorker(p[1], v)
 	case "runners/action":
 		var v struct{ Action, Confirm string }
 		if e := strict(b, &v); e != nil {

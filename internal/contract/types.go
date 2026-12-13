@@ -7,6 +7,10 @@ import (
 )
 
 const Version = "0.1.0"
+
+// WorkerVersion is onafhankelijk van de beheerlaag. De vorige worker gebruikt hetzelfde draadprotocol.
+const WorkerVersion = "0.1.1"
+const PreviousWorker = "0.1.0"
 const Schema = "lds.worker/v1"
 
 type Target struct {
@@ -58,6 +62,7 @@ type Probe struct {
 }
 
 type Pair struct {
+	Binary     string   `json:"worker_sha256,omitempty"`
 	Invitation string   `json:"invitation,omitempty"`
 	Program    *Program `json:"program,omitempty"`
 	Native     string   `json:"native,omitempty"`

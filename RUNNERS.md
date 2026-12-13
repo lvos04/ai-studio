@@ -49,7 +49,19 @@ De koppeling gebruikt een afgeschermde route voor het runnerprotocol. De proef l
 
 ## Grenzen
 
-Een reservering start geen nieuwe TrueNAS-VM en wijzigt geen hostinstellingen. Er is geen algemene uitvoerder voor eigen Dockerfiles, gedeelde schrijfcache of beheershell. Een andere versie van een gekoppelde worker wordt geweigerd als de versie niet overeenkomt met de Studio. Vervang software met een gecontroleerd pakket en een nieuwe uitnodiging. De knop voor opnieuw toetsen installeert geen software. Een automatische versie-update zonder gecontroleerde opvolger wordt geweigerd.
+Een reservering start geen nieuwe TrueNAS-VM en wijzigt geen hostinstellingen. Er is geen algemene uitvoerder voor eigen Dockerfiles, gedeelde schrijfcache of beheershell. De knop voor opnieuw toetsen installeert geen software. Gebruik voor de getoetste versieovergang de onderstaande procedure.
+
+## Een eigen Linux-runner bijwerken
+
+De reservering hoort bij het project. De nieuwe worker krijgt een eigen identiteit. Studio 0.1.0 kent de oorspronkelijke worker 0.1.0 en de opvolger 0.1.1. De overstap is getest met de [eerdere versie uit Git](scripts/worker-voorganger.py) en het actuele pakket uit de browser.
+
+1. Kies **Runners → Laten leeglopen**. Wacht tot de reservering op pauze staat. De oude en de nieuwe worker mogen geen andere actieve reserveringen hebben. Eenmalige en native proefregistraties sluit je af en maak je opnieuw aan.
+2. Open **Worker bijwerken naar v0.1.1** bij de reservering. Kies **Opvolger koppelen** als de geschikte projectworker ontbreekt. Kies de rol **Bouw** en laat de toegang beperkt tot het betreffende project. Download het nieuwe pakket en gebruik een aparte lege map op de aangewezen worker.
+3. Controleer het programma, het installatiecertificaat en de SHA-256 op de worker via een onafhankelijk kanaal. Koppel de worker. De zelf gerapporteerde hash van de worker is op zichzelf geen bewijs over de integriteit van het gastsysteem.
+4. Selecteer de nieuwe projectworker bij de gepauzeerde reservering. Controleer de hash, vink de controle aan en typ de exacte runnernaam. Kies **Bevestig wissel**. De dienst controleert in één transactie de huidige identiteit, versie, gemelde hash, het ingebouwde pakket, projectrechten, bezetting en bereikbaarheid.
+5. De oude identiteit verliest direct haar toegang. Na een nieuwe bevestiging van de opvolger komt de bestaande reservering weer beschikbaar. Controleer de versies en het aantal toewijzingen na een bouw en hercontrole. Een mislukte overstap vóór bevestiging laat de oude reservering ongewijzigd.
+
+De oude programmabestanden worden niet op afstand overschreven. De vorige identiteit is na een bevestigde wissel ingetrokken. Een terugkeer vraagt een gecontroleerde nieuwe koppeling. De worker krijgt geen beheerrechten op de host.
 
 ## Afzonderlijke VM-proef
 

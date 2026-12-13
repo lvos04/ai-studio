@@ -4,6 +4,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
@@ -27,6 +28,21 @@ import (
 	"studio.local/lds/internal/contract"
 	"studio.local/lds/internal/worker"
 )
+
+// Lees op Linux het geopende programma, ook als het pad intussen is vervangen.
+// Deze meting is een zelfrapportage. De beheerder controleert ook het pakket.
+func executableHash() (string, error) {
+	file, err := os.Open("/proc/self/exe")
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	h := sha256.New()
+	if _, err = io.Copy(h, file); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%x", h.Sum(nil)), nil
+}
 
 type client struct {
 	invitation string
@@ -106,12 +122,16 @@ func (c *client) pair(ctx context.Context, state, code string) error {
 	if e = os.MkdirAll(filepath.Dir(state), 0700); e != nil {
 		return e
 	}
+	sha, e := executableHash()
+	if e != nil {
+		return errors.New("werkend programma kon niet worden gecontroleerd")
+	}
 	f, e := os.OpenFile(state, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if e != nil {
 		return e
 	}
 	defer f.Close()
-	pair := contract.Pair{Invitation: c.invitation, Native: c.native, Code: strings.TrimSpace(string(body)), Role: c.role, Schema: contract.Schema, Version: contract.Version}
+	pair := contract.Pair{Binary: sha, Invitation: c.invitation, Native: c.native, Code: strings.TrimSpace(string(body)), Role: c.role, Schema: contract.Schema, Version: contract.WorkerVersion}
 	if e = c.post(ctx, "pair", pair, &c.cred); e != nil {
 		os.Remove(state)
 		return e
@@ -260,12 +280,12 @@ func run() error {
 	if e = c.pair(ctx, *state, *code); e != nil {
 		return e
 	}
-	slog.Info("Worker gekoppeld", "rol", *role, "versie", contract.Version)
+	slog.Info("Worker gekoppeld", "rol", *role, "versie", contract.WorkerVersion)
 	return c.loop(ctx)
 }
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "version" {
-		fmt.Println(contract.Version)
+		fmt.Println(contract.WorkerVersion)
 		return
 	}
 	if err := run(); err != nil {

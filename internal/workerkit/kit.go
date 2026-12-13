@@ -51,7 +51,7 @@ func (k *Kit) Info() map[string]string {
 	if k == nil {
 		return nil
 	}
-	return map[string]string{"certificate_sha256": k.certHash, "worker_sha256": k.binHash}
+	return map[string]string{"certificate_sha256": k.certHash, "worker_sha256": k.binHash, "worker_version": contract.WorkerVersion}
 }
 
 // Archive maakt alleen bestanden onder vaste namen aan. De uitnodigingscode blijft buiten de ZIP.
@@ -59,7 +59,7 @@ func (k *Kit) Archive(id, role string) ([]byte, error) {
 	if k == nil || !validID.MatchString(id) || !slices.Contains([]string{"maker", "ci", "audit"}, role) {
 		return nil, errors.New("ongeldige uitnodiging voor dit workerpakket")
 	}
-	docs := fmt.Sprintf("Leon Development Studio %s · Linux x86-64\n\nPak uit in een lege privémap met rechten 0700 van de workergebruiker.\nVergelijk de SHA-256 van lds-worker en de SHA-256-vingerafdruk van tls.crt langs een onafhankelijk kanaal.\nVoer sha256sum -c SHA256SUMS uit en controleer koppel.sh. Start dan met bash koppel.sh.\nDe code staat alleen in de Studio en verloopt na tien minuten. Neem hem over op de verborgen invoerregel.\nHerstart op dezelfde manier, zonder code. Bewaar identiteit afgeschermd en verwijder dit bestand na intrekking.\n", contract.Version)
+	docs := fmt.Sprintf("Leon Development Studio · Worker %s · Linux x86-64\n\nPak uit in een lege privémap met rechten 0700 van de workergebruiker.\nVergelijk de SHA-256 van lds-worker en de SHA-256-vingerafdruk van tls.crt langs een onafhankelijk kanaal.\nVoer sha256sum -c SHA256SUMS uit en controleer koppel.sh. Start dan met bash koppel.sh.\nDe code staat alleen in de Studio en verloopt na tien minuten. Neem hem over op de verborgen invoerregel.\nHerstart op dezelfde manier, zonder code. Bewaar identiteit afgeschermd en verwijder dit bestand na intrekking.\n", contract.WorkerVersion)
 	entries := []struct {
 		name       string
 		body       []byte

@@ -126,6 +126,7 @@ func (j *Job) Terminal() bool {
 func (j *Job) Live() bool { return j.State == "RUNNING" || j.State == "LEASED" }
 
 type Node struct {
+	Binary   string            `json:"worker_sha256,omitempty"`
 	Program  *contract.Program `json:"program,omitempty"`
 	Native   string            `json:"native,omitempty"`
 	ID       string            `json:"id"`

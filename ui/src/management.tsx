@@ -5,6 +5,7 @@ import { StageDecision } from './staging'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   Download,
+  ChevronRight,
   ArrowRight,
   Box,
   FileUp,
@@ -780,6 +781,129 @@ function revoke(w: Work, name: string, route: string, msg: string) {
     await api(route, route.endsWith('/action') ? { action: 'revoke', confirm: name } : { confirm: name })
   }, 'Toegang ingetrokken')
 }
+function WorkerUpgrade({ w, r }: Props & { r: Runner }) {
+  const [picked, setPicked] = useState(''),
+    [name, setName] = useState(''),
+    [verified, setVerified] = useState(false)
+  const kit = w.state.worker_kit,
+    s = w.state.studio,
+    old = s.nodes[r.node]
+  if (
+    !w.owner ||
+    !kit ||
+    !old ||
+    old.native ||
+    old.version === kit.worker_version ||
+    r.native ||
+    r.ephemeral ||
+    r.state !== 'PAUSED' ||
+    r.job
+  )
+    return null
+  const reserved = (id: string) =>
+    Object.values(s.runners).some(
+      (other) => other.id !== r.id && other.node === id && other.state !== 'REVOKED',
+    )
+  const candidates = Object.values(s.nodes).filter(
+    (n) =>
+      n.role === 'ci' &&
+      !n.native &&
+      n.state === 'READY' &&
+      n.project === r.project &&
+      n.worker_sha256 === kit.worker_sha256 &&
+      n.version === kit.worker_version &&
+      !reserved(n.id),
+  )
+  const next = candidates.find((n) => n.id === picked)
+  const canUpdate = !!next && verified && name === r.name && !reserved(old.id)
+  async function send(e: FormEvent) {
+    e.preventDefault()
+    if (!canUpdate || !next || !kit) return
+    await w.act(async () => {
+      await api('runners/' + r.id + '/upgrade', {
+        from: r.node,
+        to: next.id,
+        confirm: name,
+        worker_sha256: kit.worker_sha256,
+      })
+    }, 'Oude worker ingetrokken. De nieuwe worker bevestigt de capaciteit.')
+  }
+  return (
+    <details className="workerUpgrade">
+      <summary>
+        <ChevronRight size={14} />
+        Worker bijwerken naar v{kit.worker_version}
+      </summary>
+      {reserved(old.id) ? (
+        <Note kind="warn">
+          De huidige worker heeft nog andere reserveringen. Gebruik een eigen worker voor deze wissel.
+        </Note>
+      ) : candidates.length === 0 ? (
+        <div className="stack">
+          <p>
+            Koppel eerst een nieuwe worker met de rol Bouw, alleen voor {s.projects[r.project]?.name}.
+            Gebruik het actuele pakket uit Studio.
+          </p>
+          <button onClick={() => w.open('worker', r.project)}>
+            <Link2 size={15} />
+            Opvolger koppelen
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={send} className="stack">
+          <p>
+            De reservering en het gebruik blijven bewaard. De toegang van {old.name} (v{old.version})
+            vervalt direct na bevestiging.
+          </p>
+          <label>
+            Nieuwe projectworker
+            <select
+              required
+              value={next?.id || ''}
+              onChange={(e) => {
+                setPicked(e.target.value)
+                setName('')
+                setVerified(false)
+              }}
+            >
+              <option value="">Kies een gekoppelde worker</option>
+              {candidates.map((n) => (
+                <option key={n.id} value={n.id}>
+                  {n.name} · v{n.version} · {n.id.slice(0, 8)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {next && (
+            <>
+              <div>
+                <small>SHA-256 van het workerprogramma</small>
+                <pre className="command">{kit.worker_sha256}</pre>
+              </div>
+              <label className="tick">
+                <input type="checkbox" checked={verified} onChange={(e) => setVerified(e.target.checked)} />
+                <span>Ik heb het programma op de nieuwe worker gecontroleerd.</span>
+              </label>
+              <label>
+                Typ de runnernaam {r.name}
+                <input
+                  required
+                  maxLength={60}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  autoComplete="off"
+                />
+              </label>
+              <Submit busy={w.busy} disabled={!canUpdate}>
+                Bevestig wissel
+              </Submit>
+            </>
+          )}
+        </form>
+      )}
+    </details>
+  )
+}
 function RunnerCard({ w, r }: Props & { r: Runner }) {
   const s = w.state.studio
   const action = (act: string) =>
@@ -803,7 +927,7 @@ function RunnerCard({ w, r }: Props & { r: Runner }) {
         </span>
       </div>
       <small>
-        {r.profile} · {s.nodes[r.node]?.name}
+        {r.profile} · {s.nodes[r.node]?.name} {s.nodes[r.node]?.version && '· v' + s.nodes[r.node].version}
       </small>
       {r.native && (
         <div className="meta">
@@ -815,6 +939,7 @@ function RunnerCard({ w, r }: Props & { r: Runner }) {
         </div>
       )}
       {r.reason && <p>{r.reason}</p>}
+      <WorkerUpgrade key={r.node + ':' + r.state} w={w} r={r} />
       {w.owner && r.state !== 'REVOKED' && (
         <div className="actions">
           {r.state === 'PAUSED' ? (

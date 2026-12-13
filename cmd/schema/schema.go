@@ -123,7 +123,8 @@ func (c catalog) body(r route) M {
 	case "workers/pair", "workers/pulse":
 		fields["schema"] = M{"const": contract.Schema}
 		if r.path == "workers/pair" {
-			fields["version"] = M{"const": contract.Version}
+			fields["version"] = choice(contract.PreviousWorker, contract.WorkerVersion)
+			fields["worker_sha256"] = M{"type": "string", "pattern": "^[a-f0-9]{64}$"}
 			fields["role"] = choice("maker", "ci", "audit")
 		}
 	case "workers/invite":
@@ -135,6 +136,8 @@ func (c catalog) body(r route) M {
 		fields["cpu"] = M{"type": "integer", "minimum": 1, "maximum": 4}
 		fields["memory"] = M{"type": "integer", "minimum": 512, "maximum": 8192}
 		fields["confirm"] = M{"const": true}
+	case "runners/{id}/upgrade":
+		fields["worker_sha256"] = M{"type": "string", "pattern": "^[a-f0-9]{64}$"}
 	case "runners/{id}/action":
 		fields["action"] = choice("pause", "drain", "resume", "restart", "revoke", "update")
 	case "accounts":
@@ -178,7 +181,7 @@ func (c catalog) reply(r route) M {
 		case "usage":
 			return c.typ(reflect.TypeOf(studio.Usage{}))
 		case "state":
-			return M{"type": "object", "properties": M{"worker_kit": M{"oneOf": []M{{"type": "null"}, object(M{"worker_sha256": text(), "certificate_sha256": text()}, "worker_sha256 certificate_sha256")}}, "studio": c.typ(reflect.TypeOf(studio.Public{})), "revision": number(), "version": text(), "targets": array(c.typ(reflect.TypeOf(contract.Target{})))}, "required": []string{"studio", "version", "revision", "targets"}}
+			return M{"type": "object", "properties": M{"worker_kit": M{"oneOf": []M{{"type": "null"}, object(M{"worker_sha256": text(), "certificate_sha256": text(), "worker_version": text()}, "worker_sha256 certificate_sha256 worker_version")}}, "studio": c.typ(reflect.TypeOf(studio.Public{})), "revision": number(), "version": text(), "targets": array(c.typ(reflect.TypeOf(contract.Target{})))}, "required": []string{"studio", "version", "revision", "targets"}}
 		case "projects/{id}/source":
 			return object(M{"files": c.typ(reflect.TypeOf(artifact.Files{})), "commit": text()}, "files commit")
 		case "jobs/{id}":
@@ -205,7 +208,7 @@ func (c catalog) reply(r route) M {
 			return object(M{"claim": c.typ(reflect.TypeOf(contract.Claim{}))}, "")
 		case "workers/pair":
 			return c.typ(reflect.TypeOf(contract.Credential{}))
-		case "runners/provision", "issues", "jobs/{id}/pause", "jobs/{id}/resume":
+		case "runners/provision", "runners/{id}/upgrade", "issues", "jobs/{id}/pause", "jobs/{id}/resume":
 			return object(M{"id": text(), "state": text()}, "id state")
 		case "jobs/delegate":
 			return object(M{"job_id": text()}, "job_id")

@@ -3139,3 +3139,30 @@ dialog:has(.sourceEdit) {
     min-height: 40px;
   }
 }
+.resource .workerUpgrade {
+  padding: 10px 12px;
+  margin: 12px 0;
+  background: var(--paper, #f8fafc);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.workerUpgrade summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.workerUpgrade .stack {
+  margin-top: 12px;
+  min-width: 0;
+}
+.workerUpgrade .stack > *, .workerUpgrade select {
+  max-width: 100%;
+  min-width: 0;
+}
+.workerUpgrade .command {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

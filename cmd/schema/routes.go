@@ -77,6 +77,7 @@ var routes = []route{
 	{"workers/probe", "Start of volg de eenmalige registratieproef", "ci", empty{}, ""},
 	{"workers/{id}/revoke", "Trek de worker en gekoppelde runners in", "owner", confirm{}, "confirm"},
 	{"runners/provision", "Reserveer projectcapaciteit op een gekoppelde bouwwerker", "owner", studio.RunnerRequest{}, "project node profile name cpu memory confirm"},
+	{"runners/{id}/upgrade", "Zet een gepauzeerde runner over op de gecontroleerde nieuwe worker", "owner", studio.UpgradeWorker{}, "from to confirm worker_sha256"},
 	{"runners/{id}/action", "Pauzeer, hervat, hercontroleer of verwijder capaciteit", "owner", action{}, "action"},
 	{"runtime-checks", "Bewaar een gemeten programmaoverzicht zonder aanmeldgegevens", "owner", runtimecheck.Report{}, "schema provider version platform digest observed hints"},
 	{"runtime-checks/{id}/remove", "Verwijder een diagnose voor een aanbieder", "owner", removal{}, "confirm digest"},

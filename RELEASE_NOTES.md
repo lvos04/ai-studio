@@ -10,7 +10,7 @@ De Git-bundel bevat de geschiedenis vanaf de eerste haalbaarheidsproef. In de ZI
 |---|---|---|
 | 0 | Formulierproef met de officiële interface, eigen Forgejo, native testworkflow en afgeschermde rollen | Formulierrechten, aanvraag en effectieve containerrechten |
 | 1 | Eerste activering, TLS, toegangsrollen, lokaal Git, broninvoer, gesprek en bestandsbewerking | Webaanmelding, twee gebruikers, twee tabbladen, gelijktijdige bronwijziging |
-| 2 | Gekoppelde workers, projectrunners, reproduceerbaar webpakket en optionele Linux-container | Download en koppeling vanuit de browser, aparte VM en controle van de werkende download |
+| 2 | Wissel van worker 0.1.0 naar 0.1.1, projectrunners, reproduceerbaar webpakket en optionele Linux-container | Download en koppeling vanuit de browser, aparte VM en controle van de werkende download |
 | 3 | `/doel` en `/goal`, taakbord, planning, advies, beperkt tekstontwerp, herroeping en herstel | Aparte rollen, ongeldige invoer, uitval tijdens een schrijfactie en verlies van de Git-dienst |
 | 4 | Windows-proefprogramma, Android-voorbeelden, virtueel opstartdoel en afzonderlijk installatielab | PE-controle, browserbediening, emulatorupdate en virtuele terugval |
 | 5 | Eisenrapport, beoordeling, vrijgave, integriteitsbewijs, optionele handtekening, proefplaatsing en terugzetten | Gewijzigde gegevens en verlopen of gebruikte besluiten geweigerd. Koude kopie en migratie getoetst |

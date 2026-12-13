@@ -9,6 +9,7 @@ Deze lijst beschrijft de onderzochte omgeving van 12 en 13 december 2026. Beschi
 | Automatische browser | Playwright 1.66.0 met Chromium 160.0.8195.19, Firefox 162.0 en WebKit 27.2 | Desktop, tablet en smal scherm in emulatie. De volledige functiecollectie is voor Chromium. |
 | Lokale databases | PostgreSQL 16.15 in het proceslab en 18.7 in de container | Twee aparte testclusters. Geen overgang van een fysieke PostgreSQL 16-cluster naar 18. |
 | Containeromgeving | Docker Engine 29.1.3, Linux cgroup v2, PostgreSQL 18.7 op Debian trixie | Eigen netwerken en tijdelijke volumes op één machine |
+| Linux-worker | Voorganger 0.1.0 en opvolger 0.1.1 met programmameting | Overstap per project op een gepauzeerde, herbruikbare reservering. Het protocol blijft `lds.worker/v1`. |
 | Git en runner | Forgejo 15.0.13 en Forgejo Runner 12.13.3 | Ingebouwde privérepositories en een native proefworkflow op een afgezonderde worker |
 | Beoogde wizard | TrueNAS SCALE 25.10.8, ix-app 1.4.11, sjabloonbibliotheek 2.3.22 | Echte webinterface met nagebootste middleware en een apart containerexperiment |
 | Worker-VM | QEMU 10.2.1, Linux-generieke kernel 7.0.0-48, één CPU via softwarevirtualisatie en 512 MiB | Schijfloos, geen netwerkkaart. Eén virtuele poort naar de testdienst. |

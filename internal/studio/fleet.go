@@ -2,6 +2,7 @@ package studio
 
 import (
 	"crypto/subtle"
+	"regexp"
 	"slices"
 	"time"
 
@@ -46,8 +47,12 @@ func (m *change) Invite(in InviteRequest) (Result, error) {
 func same(a, b string) bool {
 	return len(a) > 0 && subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1
 }
+
+var workerDigest = regexp.MustCompile("^[0-9a-f]{64}$")
+
 func (m *change) Pair(in contract.Pair) (Result, error) {
-	if m.Stopped || in.Schema != contract.Schema || in.Version != contract.Version || in.Native != "" && (in.Role != "ci" || in.Native != contract.RunnerVersion || m.service.Forge == nil) {
+	compatible := in.Version == contract.PreviousWorker && in.Binary == "" || in.Version == contract.WorkerVersion && workerDigest.MatchString(in.Binary)
+	if m.Stopped || in.Schema != contract.Schema || !compatible || in.Native != "" && (in.Role != "ci" || in.Native != contract.RunnerVersion || m.service.Forge == nil) {
 		return nil, denied
 	}
 	for _, n := range m.Nodes {
@@ -62,6 +67,7 @@ func (m *change) Pair(in contract.Pair) (Result, error) {
 		n.LastSeen = m.now
 		n.Expires = m.now.Add(24 * time.Hour)
 		n.Version = in.Version
+		n.Binary = in.Binary
 		n.Native = in.Native
 		m.Keys[n.ID] = scopeHash("worker", token)
 		m.actor = n.ID
@@ -227,7 +233,7 @@ func (m *change) RunnerAction(id, action, confirm string) (Result, error) {
 			return nil, denied
 		}
 		if action == "update" {
-			return nil, conflict("Een andere getoetste workerversie ontbreekt")
+			return nil, conflict("Laat de runner leeglopen en bevestig de opvolger via Worker bijwerken")
 		}
 		r.State = "VERIFYING"
 	case "revoke":
