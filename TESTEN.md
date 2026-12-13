@@ -1,0 +1,76 @@
+# Tests herhalen
+
+Werk op een geïsoleerd Linux-testsysteem als gewone gebruiker met een nieuwe kloon van de Git-bundel. De basismeting gebruikt geen apparaten, Docker of providerprofielen. De uitgebreide meetreeks gebruikt eigen tijdelijke testinstanties en virtuele gasten. Gebruik alleen synthetische gegevens. Installeer geen software op een productieserver om deze meting uit te voeren.
+
+## Eerste browserroute
+
+De eerste stap staat ook in de [inleiding](README.md). Aanvullend zijn `unzip`, de Linux-systeembibliotheken voor de geteste browsers en het Python-pakket `jsonschema` met `referencing` nodig. De test start en stopt PostgreSQL en een eigen Git-dienst. Voer de volgende opdrachten uit vanuit de bronmap.
+
+```bash
+source scripts/omgeving.sh
+bash studio.sh voorbereiden
+python3 -c 'import jsonschema,referencing'
+node node_modules/playwright/cli.js install chromium --only-shell
+bash studio.sh testen
+```
+
+De basismeting bevat bouw, versies, statische controle, tekstprotocol, Go-tests, broninvoer, de volledige eerste gebruikersroute, aanvullende API-proeven en het normale opstartpad. De gebruikersroute maakt via HTTPS de eerste beheerder, downloadt drie workerpakketten, registreert de rollen, maakt een project en een runner, start een opdracht en bedient de gebouwde app. De proef beoordeelt en downloadt de proefversie en controleert afmelding, aanmelding en noodstop.
+
+Voor uitsluitend de start-tot-uitgaveroute op de actuele lokale bouw gebruik je `bash studio.sh testen browser`. Voor de overige reguliere schermen gebruik je `bash studio.sh testen functies`. Aanvullende scenario's zoals een tijdelijk defecte Git-dienst draaien afzonderlijk. De actuele keuzelijst staat onder `bash studio.sh testen --help`. Bij een bronwijziging is eerst `bash studio.sh bouwen` nodig.
+
+## Afzonderlijke controles
+
+| Onderwerp | Opdracht na voorbereiding | Benodigd |
+|---|---|---|
+| Go en gelijktijdigheid | `bash studio.sh testen go race` | GCC en ondersteuning voor de Go-racedetector |
+| OpenAPI | `bash studio.sh testen schema` | Extra validator volgens de opdrachten hieronder |
+| Aanmelding, eerste opdracht en API | `bash studio.sh testen browser aanroepen gebruik` | Chromium en Python-validatie |
+| Project, Git en gebruikersrechten | `bash studio.sh testen functies ondertekening import` | Tijdelijke gebruikers en sleutels worden binnen het lab gemaakt |
+| Fouten en herstel | `bash studio.sh testen incident gitstoring` | Alleen de eigen tijdelijke werkers en Git-dienst worden onderbroken |
+| Browserengines | `bash studio.sh testen chromium firefox webkit` | De drie geïnstalleerde browsers |
+| Virtuele worker | `bash studio.sh testen werkvm` | Kernel en QEMU uit de eigen ketenmap |
+| Webimage | `bash studio.sh testen webimage webdienst` | Docker en Skopeo. De tweede test gebruikt de download uit de eerste |
+| Beheercontainer | `bash studio.sh testen image software wizard afscherming herstel signaal` | Eigen tag, Docker, gecontroleerde formulieren en softwarelijsten |
+| Migratie | `bash studio.sh testen upgrade` | Zowel het getoetste image als de voorganger |
+| Aansluitingen | `bash studio.sh testen koppelingen cli-browser ontwerp` | Afgeschermd testimage, programma’s en lokale rekenkern |
+| Bron en geheimen | `bash studio.sh testen onderdelen geheimen` | Git-geschiedenis, Gitleaks en de vastgelegde bronpakketten |
+
+## Uitgebreid lab voorbereiden
+
+1. Gebruik dezelfde shell met `source scripts/omgeving.sh`. De scripts beperken het aantal gelijktijdige bouwtaken en bewaren de caches, profielen en tijdelijke gegevens in de ketenmap. De opdrachten met een stack of browser houden de gedeelde vergrendeling `LDS_STACK_LOCK` vast. Start deze opdrachten één voor één. Gebruik de volledige reeks alleen met een schone Git-werkmap.
+2. Installeer vooraf de hulpprogramma's in de [compatibiliteitslijst](COMPATIBILITY.md), inclusief Gitleaks, Docker met cgroup v2, Skopeo, Bubblewrap, squashfs-tools, dpkg-deb, GRUB voor EFI, xorriso, mtools, cpio, gzip, unzip, een JDK en de vereiste browserbibliotheken. De virtuele gasten gebruiken geen fysieke beeld- of opslagapparatuur. De Android-proef vereist toegang tot de virtualisatievoorziening KVM in een verder afgescheiden naamruimte.
+3. De volgende voorbereiding haalt publieke, versiegebonden programma’s, schema’s en installatiebestanden op. Houd rekening met meerdere gigabytes aan vrije ruimte. De formulierproef pakt de benodigde webinterface en bibliotheken uit een gecontroleerd uitgavebestand. Hij installeert geen NAS-besturingssysteem.
+
+```bash
+node node_modules/playwright/cli.js install firefox webkit chromium --only-shell
+python3 -m pip install --target "$KETEN/cache/openapi" 'openapi-spec-validator==0.7.2'
+python3 scripts/haal-gereedschap.py syft multica
+python3 scripts/software.py --ophalen
+python3 templates/os/pakketten.py
+flock "$LDS_STACK_LOCK" python3 tests/integratie/formulier.py --ophalen
+```
+
+4. Stel `ANDROID_HOME` in op een eigen al ingericht test-SDK met de vastgelegde versies, emulator en het x86-64-systeembeeld voor API 35. De proef draait in een aparte netwerknaamruimte zonder toegang tot USB. Gebruik geen bestaande gebruikers-AVD.
+5. Kies een unieke lokale Docker-tag voor deze proef. Maak de oudere versie alleen wanneer die tag nog niet voor deze proef bestaat. Er wordt geen externe release gepubliceerd.
+
+```bash
+export LDS_IMAGE=lds-eigen-proef:0.1.0
+export LDS_UPGRADE_FROM="$LDS_IMAGE-schema3"
+flock "$LDS_STACK_LOCK" python3 scripts/bouw-voorganger.py
+```
+
+6. Gebruik voor de programmametingen reguliere, vooraf geverifieerde Linux-bestanden op absolute paden. Stel `LDS_EXEC_MULTICA` in op `$KETEN/bin/multica`. Stel ook `LDS_EXEC_OPENAI`, `LDS_EXEC_OPENCODE`, `LDS_EXEC_ANTHROPIC`, `LDS_EXEC_ANTIGRAVITY`, `LDS_EXEC_CURSOR`, `LDS_EXEC_KIRO` en `LDS_EXEC_COPILOT` in. Geef uitsluitend het pad naar een uitvoerbaar bestand. Deel geen bestaande accountprofielen, tokens of wachtwoorden. Voor de offline tekstproef moeten de twee gebruikte programma’s eigendom van de tester zijn en mogen anderen ze niet kunnen wijzigen.
+7. Stel `LDS_ENGINE_DIR` in op de gecontroleerde lokale rekenkern en `LDS_MATERIAAL` op het gecontroleerde lokale gegevensbestand. Zie [PROVIDERS.md](PROVIDERS.md). De gegevens en externe programma’s worden niet meegeleverd. Ontbrekende vereisten laten de volledige meetreeks stoppen. Gebruik in dat geval alleen de beschikbare deelproeven en vermeld het ontbrekende bereik.
+8. Optioneel kan `LDS_PLAN_PATH` naar het lokale bouwplan verwijzen om het openen en bladeren in de PDF mee te nemen. Het document wordt in de browser geopend. De proef gebruikt een afzonderlijke fictieve eis voor het project.
+
+```bash
+bash studio.sh testen --alles
+```
+
+Bij de volledige reeks komen eerst de platformproeven. De gecontroleerde voorbeelden worden pas daarna in de webdienst opgenomen. De softwarelijsten worden gemeten op de nieuw gebouwde images. De lokale meting eindigt met een afzonderlijke bron- en geheimencontrole. De [beschrijving van het bewijs](EVIDENCE.md) legt uit wat elk resultaat wel en niet aantoont.
+
+## Diagnose en opruimen
+
+Bij een fout staat de meetmap boven in de terminal. Houd de ruwe bestanden van die proef privé. Herhaal eerst de kleinste relevante stap. Wijzig bij een visuele afwijking de referentie alleen na handmatige beoordeling van beide beelden. Een lege of afgebroken meting levert geen positief resultaat.
+
+De labs verwijderen hun eigen processen, tijdelijke volumes en containers. Alleen eigen lokale imagetags blijven beschikbaar voor herhaling. Controleer vóór handmatige verwijdering dat het unieke proefnamen van deze uitvoering zijn. Verwijder geen gedeelde lagen, volumes of globale caches. Bewaar bewijs en gewenste exports buiten de wegwerpmap.

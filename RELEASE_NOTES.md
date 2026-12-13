@@ -1,0 +1,56 @@
+# Uitgavenotities 0.1.0
+
+**Experimentele lokale uitgave voor Linux x86-64**
+
+De Git-bundel bevat de geschiedenis vanaf de eerste haalbaarheidsproef. In de ZIP staan de bron, instructies, lokale Linux-programma’s, bewijs per functie en een softwarelijst. De aparte containerexport is voor een afgeschermde lokale testomgeving. De [acceptatiematrix](REQUIREMENTS.md) en [bekende beperkingen](KNOWN_LIMITATIONS.md) bepalen het bereik. Er is geen publieke registerpublicatie of productieautorisatie.
+
+## Veranderingen per fase
+
+| Fase | In deze uitgave | Belangrijkste regressiecontrole |
+|---|---|---|
+| 0 | Formulierproef met de officiële interface, eigen Forgejo, native testworkflow en afgeschermde rollen | Formulierrechten, aanvraag en effectieve containerrechten |
+| 1 | Eerste activering, TLS, toegangsrollen, lokaal Git, broninvoer, gesprek en bestandsbewerking | Webaanmelding, twee gebruikers, twee tabbladen, gelijktijdige bronwijziging |
+| 2 | Gekoppelde workers, projectrunners, reproduceerbaar webpakket en optionele Linux-container | Download en koppeling vanuit de browser, aparte VM en controle van de werkende download |
+| 3 | `/doel` en `/goal`, taakbord, planning, advies, beperkt tekstontwerp, herroeping en herstel | Aparte rollen, ongeldige invoer, uitval tijdens een schrijfactie en verlies van de Git-dienst |
+| 4 | Windows-proefprogramma, Android-voorbeelden, virtueel opstartdoel en afzonderlijk installatielab | PE-controle, browserbediening, emulatorupdate en virtuele terugval |
+| 5 | Eisenrapport, beoordeling, vrijgave, integriteitsbewijs, optionele handtekening, proefplaatsing en terugzetten | Gewijzigde gegevens en verlopen of gebruikte besluiten geweigerd. Koude kopie en migratie getoetst |
+| 6 | Afzonderlijke programma- en platformprofielen, verbruiksmeting en mogelijkheden per omgeving | Afgeschermde CLI-meting en browsercontrole van de ingelezen resultaten |
+
+## Uitpakken en proberen
+
+Controleer eerst de externe controlesommen. Pak de ZIP alleen in een nieuwe map uit. Controleer binnen die map het tweede controlesombestand. Gebruik `bash Probeer.sh` voor een tijdelijke lokale installatie. Het script gebruikt de bijgeleverde Linux-programma’s en haalt zo nodig het gecontroleerde Forgejo-programma op. Git, PostgreSQL 16-servergereedschap, Python, GNU coreutils, Bash, util-linux en een geldig CA-pakket moeten al beschikbaar zijn. Om vanaf bron te bouwen volg je [README.md](README.md).
+
+Met Ctrl+C sluit de tijdelijke proef af en vervallen de labgegevens. Bewaar gewenste downloads vooraf. Voor een blijvende lokale proef is een eigen gegevensvolume nodig. Zie de [installatiehandleiding](INSTALL_TRUENAS.md) en [herstelprocedure](BACKUP_RESTORE.md).
+
+## Containerexport
+
+In het uitgiftemanifest staan de precieze tags, digests en de broncommit van de drie lokale images. Controleer dat de betreffende tags in het eigen geïsoleerde lab vrij zijn. Een bestaande tag kan anders naar een ander image gaan wijzen. Uitpakken en inspecteren vergt geen toegang tot een externe registry.
+
+```bash
+sha256sum --check SHA256SUMS
+docker image load --input Leon-Development-Studio-0.1.0-images.tar.gz
+```
+
+Gebruik de tag van de beheerlaag uit het manifest voor `LDS_IMAGE`. Controleer de image-identiteiten en het bronlabel voordat je verdergaat.
+
+```bash
+for tag in "$LDS_IMAGE" "$LDS_IMAGE-worker" "$LDS_IMAGE-proef"; do
+  docker image inspect "$tag" --format '{{.Id}} {{index .Config.Labels "org.opencontainers.image.revision"}}'
+done
+```
+
+Om zelf een lokale export te maken na `bash studio.sh image` gebruik je in de Git-kloon een nieuwe bestandsnaam in de eigen ketenmap.
+
+```bash
+source scripts/omgeving.sh
+set -o pipefail -C
+flock "$LDS_STACK_LOCK" docker image save "$LDS_IMAGE" "$LDS_IMAGE-worker" "$LDS_IMAGE-proef" \
+  | gzip -n -2 > "$KETEN/eigen-images.tar.gz"
+sha256sum "$KETEN/eigen-images.tar.gz"
+```
+
+Een lokaal geladen image op een andere machine maakt het nog niet bereikbaar voor een wizard. Die route vereist een eigen bereikbaar testregister met de juiste digest. Alleen het beheerimage hoort in de wizard. Geef geen enkele container toegang tot de beheersocket of bestaande hostbestanden.
+
+## Migreren
+
+Gebruik alleen een vooraf geteste koude kopie voor terugkeer. De oudere proefversie heeft drie migraties. De nieuwere versie voegt verbruik, gesprekken en programmakoppelingen toe. De oudere programmatuur hoort te stoppen tegen het nieuwere schema. Zet de oorspronkelijke koude kopie op een afzonderlijk leeg volume terug voordat je met de eerdere versie verdergaat. Testproeven met een gegevensvolume zijn geen toestemming om een bestaande installatie te wijzigen.

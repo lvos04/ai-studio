@@ -1,0 +1,63 @@
+# Leon Development Studio
+
+**0.1.0 · Experimentele lokale uitgave voor Linux x86-64**
+
+In Studio maak je een webproject, geef je een opdracht, volg je het werk op een taakbord en open je een werkende preview. De uitgave vermeldt de Git-versie, de eisen, de uitgevoerde controles en de SHA-256 van het downloadbare pakket. Je kunt op een telefoon beoordelen en op een desktop verder werken.
+
+De beheerlaag bestaat uit één webinterface met een Go-dienst, PostgreSQL en een eigen Forgejo. Drie afzonderlijke rollen halen werk op. In het tijdelijke lab worden die rollen automatisch gestart. Bij de containerinstallatie koppel je zelf de workers via de webinterface. Hiervoor kan een geïsoleerde Linux-VM op dezelfde machine worden gebruikt.
+
+**Gebruik alleen testgegevens.** Deze versie bouwt afgebakende statische webapps. De overige doelplatformen hebben afzonderlijke proeven en beperkingen. Er is geen live koppeling met betaalde accounts, productieapparaten of een NAS. Lees vóór installatie [wat is aangetoond en wat openstaat](KNOWN_LIMITATIONS.md).
+
+## Zelf uitproberen
+
+Gebruik een gewone gebruiker op een afzonderlijk Linux-testsysteem. Vereisten zijn Bash, Git, Python 3.12 of hoger met de standaardbibliotheek, Node.js 22.22 of nieuwer binnen de geteste hoofdlijn, npm, util-linux met `flock`, GNU coreutils, een pakket met CA-certificaten en de PostgreSQL 16-serverprogramma’s `initdb`, `pg_ctl` en `psql`. Een al draaiende PostgreSQL-server is overbodig. De eerste bouw vereist toegang tot de openbare downloadlocaties voor Go, Forgejo, de runner, Go-modules en npm-pakketten.
+
+De snelste route met de uitgepakte ZIP staat in de [uitgavenotities](RELEASE_NOTES.md). Voor de bouw vanaf bron open je in de ZIP de uitgepakte map `bron` met `studio.sh`. Voor de volledige geschiedenis kun je de Git-bundel klonen in een nieuwe map.
+
+```bash
+git clone Leon-Development-Studio-0.1.0.bundle leon-studio
+cd leon-studio
+bash studio.sh starten
+```
+
+1. De eerste keer verifieert het script drie vastgelegde downloads en bouwt het de programma’s. Alle verdere proefgegevens staan in een eigen ketenmap. Standaard is dat `.lds` in het project. Een vooraf ingestelde absolute `KETEN` met rechten 0700 heeft voorrang.
+2. Open de getoonde lokale HTTPS-URL. Vergelijk in de certificaatdetails de SHA-256 met de vingerafdruk in de terminal. Stop bij verschil. Het tijdelijke installatiecertificaat is zelfondertekend.
+3. Meld aan als `beheer` met het eenmalig voor dit lab gegenereerde wachtwoord. De terminal noemt het afgeschermde bestand waarin het staat. Voer het wachtwoord alleen op de gecontroleerde lokale pagina in.
+4. Houd de terminal open. **Bij Ctrl+C worden de labdatabases, de Git-dienst en alle tijdelijke projecten verwijderd.** Download eerst de gewenste bestanden. Voor opslag over een herstart heen is er het [containerprofiel met een eigen gegevensvolume](INSTALL_TRUENAS.md).
+
+## Van opdracht tot download
+
+1. Kies **Projecten → Nieuw project**. Vul bijvoorbeeld *Mijn takenlijst* in, bekijk het manifest, bevestig en kies **Project maken**. Wacht op **Gesynchroniseerd**.
+2. Kies **Runner maken**. Controleer het voorgestelde profiel, bevestig de reservering en kies **Runner aanmaken**. Controleer bij **Runners** of de runner beschikbaar is.
+3. Open je project. Kies het recept voor de takenlijst. Geef als opdracht `/goal Houd bij wat je deze week wilt doen.` Voeg eventueel de eis *Een taak toevoegen en afronden* toe door de tekst in een lokaal document te selecteren en **Eis toevoegen** te kiezen.
+4. Kies **Start opdracht**. Het bord toont bronanalyse, uitvoering, bouw, hercontrole en audit. De voortgang blijft zichtbaar als je een andere pagina opent. Bij een blokkade kun je de oorzaak en de betrokken taak opzoeken.
+5. Kies **Bekijk preview**. Voeg een taak toe, rond hem af en controleer of hij verdwijnt. Bij een verplichte tweede beoordeling legt een afzonderlijke projectbeoordelaar eerst vast wat er per eis is waargenomen.
+6. Kies **Beoordelen**. Leg de bevinding vast. Wijs bij afwijkingen af. Voor vrijgave controleer je de getoonde versie en bevestig je **Proefversie vrijgeven**. Download bij **Uitgaven** het webpakket en uitgiftebewijs. Controleer de SHA-256. Wacht ook op de terugleesbevestiging van Forgejo.
+
+Opdrachten blijven binnen de gekozen recepten voor een takenlijst, teller, informatiepagina of bestaande webbron. Opdrachttekst geeft geen toegang tot een shell. Bij geïmporteerde bron is het scriptgedrag van de preview beperkt. Voor de afzonderlijk in te schakelen lokale tekstbewerking gelden de voorwaarden in [PROVIDERS.md](PROVIDERS.md).
+
+## Zelf controleren
+
+```bash
+bash studio.sh hulp
+bash studio.sh bouwen
+bash studio.sh testen --help
+```
+
+`bouwen` gebruikt al aanwezige hulpmiddelen en de lockfiles. `voorbereiden` haalt eerst de vastgelegde hulpmiddelen op. `starten` hergebruikt de lokale programma’s. Voer na bronwijzigingen opnieuw `bouwen` uit. De opdracht `testen` verwacht een Git-checkout. Zie [TESTEN.md](TESTEN.md) voor de aanvullende browserinstallatie, afhankelijkheden, testgrenzen en lokale bewijsbestanden.
+
+## Wegwijzer
+
+| Doel | Document |
+|---|---|
+| Wizardvelden, eerste start en beheer | [Installatie](INSTALL_TRUENAS.md) |
+| Koppelen, testen, intrekken en een runner registreren | [Workers en runners](RUNNERS.md) |
+| Lokale programma’s, quota, gedelegeerd werk en Multica | [Providers](PROVIDERS.md) |
+| Processen, API, Git en opslag | [Architectuur](ARCHITECTURE.md) en [besluiten](docs/adr/README.md) |
+| Toegang, dreigingen en incidenten | [Beveiliging](SECURITY.md) en [dreigingsmodel](THREAT_MODEL.md) |
+| Behoud van gegevens en diagnose | [Herstel](BACKUP_RESTORE.md) en [problemen oplossen](TROUBLESHOOTING.md) |
+| Versies, randvoorwaarden en beschikbaarheid | [Compatibiliteit](COMPATIBILITY.md) en [beperkingen](KNOWN_LIMITATIONS.md) |
+| Acceptatie, tests en bewijsketen | [Eisen](REQUIREMENTS.md), [meetwijze](EVIDENCE.md) en [tests](TESTEN.md) |
+| Wijzigingen en distributie | [Uitgavenotities](RELEASE_NOTES.md) en [afhankelijkheden](DEPENDENCIES.md) |
+
+Het volledige testrapport en de controlesommen horen bij de uitgave. De bronboom bevat de programma’s waarmee je die metingen zelf kunt herhalen.
