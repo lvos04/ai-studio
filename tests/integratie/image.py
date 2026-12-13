@@ -233,7 +233,7 @@ def api(cid, route, payload=None, csrf=None):
     if csrf:
         cmd.extend(["-H", "X-LDS-CSRF: " + csrf])
     if payload is not None:
-        cmd.extend(["--data-binary", "@-"])
+        cmd.extend(["-H", "Origin: " + base, "--data-binary", "@-"])
     cmd.append(base + "/v1/" + route)
     r = json.loads(docker(*cmd, body=json.dumps(payload) if payload is not None else None))
     if "error" in r:

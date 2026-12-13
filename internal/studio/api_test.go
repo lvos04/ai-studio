@@ -35,6 +35,9 @@ func (b *browser) request(path string, data any, status int) Result {
 		b.t.Fatal(e)
 	}
 	req.Header.Set("Content-Type", "application/json")
+	if method == "POST" {
+		req.Header.Set("Origin", b.base)
+	}
 	req.Header.Set("X-LDS-CSRF", b.csrf)
 	req.Header.Set("Idempotency-Key", artifact.ID())
 	res, e := b.client.Do(req)
@@ -183,4 +186,69 @@ func TestEigenOnderhoudGeweigerd(t *testing.T) {
 	}
 	b.request("state", nil, 200)
 	t.Log("Zelfupdate 404, implementatie naar Studio of productie 403, andere workerversie 409, dubbelzinnige opdracht 400. Git, runner en sessie intact.")
+}
+
+func TestWebOriginLab(t *testing.T) {
+	s := startLab(t, false).s
+	b, _ := ownerBrowser(t, s)
+	for _, tc := range []struct {
+		path    string
+		origins []string
+		site    string
+	}{
+		{"integrations/key", nil, ""},
+		{"integrations/key", nil, "same-origin"},
+		{"integrations/key", []string{"null"}, ""},
+		{"integrations/key", []string{"https://vreemd.invalid"}, "same-origin"},
+		{"integrations/key", []string{b.base, b.base}, ""},
+		{"integrations/key", []string{b.base}, "same-site"},
+		{"integrations/key", []string{b.base}, "cross-site"},
+		{"workers/invite", nil, ""},
+		{"login", nil, ""},
+		{"bootstrap", nil, ""},
+	} {
+		req, err := http.NewRequest("POST", b.base+"/v1/"+tc.path, bytes.NewReader(artifact.JSON(KeyRequest{Action: "copy"})))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-LDS-CSRF", b.csrf)
+		req.Header.Set("X-API-Key", artifact.Random())
+		req.Header.Set("Authorization", "Bearer "+artifact.Random())
+		for _, origin := range tc.origins {
+			req.Header.Add("Origin", origin)
+		}
+		if tc.site != "" {
+			req.Header.Set("Sec-Fetch-Site", tc.site)
+		}
+		client := b.client
+		if tc.path == "login" || tc.path == "bootstrap" {
+			client = &http.Client{Transport: b.client.Transport}
+		}
+		res, err := client.Do(req)
+		if err != nil {
+			t.Fatal("geen TLS-antwoord")
+		}
+		res.Body.Close()
+		if res.StatusCode != 403 {
+			t.Errorf("%s met %d herkomstkoppen en site %q kreeg %d", tc.path, len(tc.origins), tc.site, res.StatusCode)
+		}
+	}
+	if b.request("integrations", nil, 200)["key_active"] != false {
+		t.Fatal("sleutel aangemaakt na geweigerde herkomst")
+	}
+	b.request("integrations/key", KeyRequest{Action: "copy"}, 200)
+}
+
+func TestHubLokaleOntkoppelingGeweigerdLab(t *testing.T) {
+	s := startLab(t, false).s
+	b, _ := ownerBrowser(t, s)
+	h := testHubLink(s.Now())
+	if err := s.saveLink(h, ""); err != nil {
+		t.Fatal(err)
+	}
+	b.request("integrations", IntegrationRequest{Action: "unlink"}, 403)
+	if b.request("integrations", nil, 200)["link"] != "gekoppeld" || startOffline(t, s.Data).platform.hub.Token != h.Token {
+		t.Fatal("lokale eigenaar kon de actieve koppeling wijzigen")
+	}
 }

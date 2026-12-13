@@ -56,6 +56,8 @@ def vraag(pad, data=None, verwacht=200, *, recht=None, sleutel=None):
         koppen["Idempotency-Key"] = sleutel or secrets.token_hex(18)
         if recht:
             koppen["Authorization"] = "Bearer " + recht
+        if recht is None:
+            koppen["Origin"] = basis
         if recht is None and csrf:
             koppen["X-LDS-CSRF"] = csrf
     opdracht = urllib.request.Request(

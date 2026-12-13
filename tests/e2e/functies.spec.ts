@@ -3161,7 +3161,7 @@ test('Taakbord, afhankelijke taken en ingrepen zonder verlies', async ({ page: p
         expect(j).toBeTruthy()
         const csrf = (await (await lezer.request.get('/v1/session')).json()).user.csrf
         const antwoord = await lezer.request.post('/v1/jobs/' + j.id + '/resume', {
-          headers: { 'X-LDS-CSRF': csrf, 'Idempotency-Key': randomBytes(16).toString('hex') },
+          headers: { Origin: origin, 'X-LDS-CSRF': csrf, 'Idempotency-Key': randomBytes(16).toString('hex') },
           data: {
             goal: j.goal,
             commit: state.goals[j.goal].sha,
@@ -5126,6 +5126,9 @@ test('Koppelingen blijven optioneel op smalle en brede schermen', async ({ page 
     const form = region.getByRole('form', { name })
     await expect(form.getByLabel('URL')).toBeVisible()
     await expect(form.getByLabel('API-key')).toHaveAttribute('type', 'password')
+    const pin = form.getByLabel('Hub-vingerafdruk')
+    if (name === 'Centrale Hub') await expect(pin).toHaveAttribute('required', '')
+    else await expect(pin).toHaveCount(0)
     await expect(btn(form, 'Verbinding testen en koppelen')).toBeEnabled()
   }
   // Houd de testsleutel in de testpagina, buiten het echte klembord en de uitvoer.

@@ -124,10 +124,9 @@ func TestHubMachtiging(t *testing.T) {
 	}
 }
 
-func TestPlatformLab(t *testing.T) {
-	l := startLab(t, false)
-	s := l.s
-	if err := s.Bootstrap(l.ctx); err != nil {
+func ownerBrowser(t *testing.T, s *Service) (*browser, Login) {
+	t.Helper()
+	if err := s.Bootstrap(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Mkdir(s.secrets(), 0700); err != nil {
@@ -135,11 +134,20 @@ func TestPlatformLab(t *testing.T) {
 	}
 	code, _ := ReadFile(filepath.Join(s.Data, "startcode"))
 	web := httptest.NewTLSServer(s.Handler(nil, ""))
-	defer web.Close()
+	t.Cleanup(web.Close)
 	jar, _ := cookiejar.New(nil)
 	b := browser{t: t, base: web.URL, client: &http.Client{Transport: web.Client().Transport, Jar: jar}}
-	b.request("bootstrap", Login{Login: "beheer", Password: artifact.Random(), Code: code}, 200)
+	login := Login{Login: "beheer", Password: artifact.Random(), Code: code}
+	b.request("bootstrap", login, 200)
 	b.session()
+	login.Code = ""
+	return &b, login
+}
+
+func TestPlatformLab(t *testing.T) {
+	l := startLab(t, false)
+	s := l.s
+	b, _ := ownerBrowser(t, s)
 	project := b.request("projects/import", ImportRequest{Name: "Spelproef", Target: "web", Confirm: true}, 202)["id"].(string)
 	q := LocalQuestion{Project: project, Commit: l.read().Projects[project].SHA, Text: "Welke kleur past bij de kop?"}
 	public, _, _ := ed25519.GenerateKey(rand.Reader)
@@ -221,7 +229,7 @@ func TestPlatformLab(t *testing.T) {
 	defer mock.Close()
 	s.platform.client = mock.Client()
 	s.platform.allowLoopback = true
-	enroll := IntegrationRequest{Action: "enroll", Address: mock.URL, Code: grant, Fingerprint: strings.Repeat("X", 19)}
+	enroll := IntegrationRequest{Action: "enroll", Address: mock.URL, Code: grant, Fingerprint: "XXXX-XXXX-XXXX-XXXX"}
 	b.request("integrations", enroll, 409)
 	enroll = IntegrationRequest{Action: "enroll", Address: mock.URL, APIKey: grant + "#" + pin}
 	out := b.request("integrations", enroll, 200)
@@ -252,8 +260,9 @@ func TestPlatformLab(t *testing.T) {
 	b.request("local-ai", q, 409)
 	b.request("integrations", IntegrationRequest{Action: "check"}, 200)
 	b.request("projects/import", ImportRequest{Name: "Zelfstandig", Target: "web", Confirm: true}, 202)
+	publicClient := &http.Client{Transport: b.client.Transport}
 	for _, path := range []string{"/readyz", "/healthz", "/lifecycle/v1/status"} {
-		res, err := web.Client().Get(web.URL + path)
+		res, err := publicClient.Get(b.base + path)
 		if err != nil {
 			t.Fatal("controle mislukt")
 		}
@@ -333,7 +342,7 @@ func TestHubOpslag(t *testing.T) {
 	if latest.Failure == nil || latest.Failure.Code != "koppelen_onderbroken" || latest.Pending != nil || latest.Token != h.Token || !latest.First.Equal(now) {
 		t.Fatal("oude registratie niet behouden na afgebroken poging")
 	}
-	if s.unlink("ontkoppeld") != nil {
+	if s.blockHub(latest, "ontkoppeld", true) != nil {
 		t.Fatal("ontkoppeling mislukt")
 	}
 	latest = start().platform.hub

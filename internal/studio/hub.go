@@ -53,7 +53,22 @@ type enrollment struct {
 
 var raw64 = base64.RawURLEncoding.Strict()
 var serviceToken = regexp.MustCompile(`^svc_[A-Za-z0-9_-]{43}$`)
+var enrollmentToken = regexp.MustCompile(`^enr_[a-zA-Z0-9_-]{43}$`)
+var hubInput = regexp.MustCompile(`^[a-zA-Z0-9 -]+$`)
+var crockford = strings.NewReplacer("-", "", " ", "", "O", "0", "I", "1", "L", "1")
 var uuid = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
+
+// Normaliseer alleen de door de gebruiker overgenomen tekst (§4.5).
+func hubDigits(value string, length, max int) string {
+	if len(value) > max || !hubInput.MatchString(value) {
+		return ""
+	}
+	digits := crockford.Replace(strings.ToUpper(value))
+	if len(digits) != length || strings.Contains(digits, "U") {
+		return ""
+	}
+	return digits
+}
 
 func (k hubKey) thumbprint() string {
 	key, err := raw64.DecodeString(k.X)
@@ -207,13 +222,6 @@ func (s *Service) blockHub(old link, state string, wait bool) error {
 	return s.flushBlock()
 }
 
-func (s *Service) unlink(state string) error {
-	s.platform.mu.Lock()
-	h := s.platform.hub
-	s.platform.mu.Unlock()
-	return s.blockHub(h, state, true)
-}
-
 func (s *Service) identity() (string, error) {
 	seed, err := privatefile.Random(filepath.Join(s.secrets(), "service.key"), ed25519.SeedSize)
 	if err != nil {
@@ -231,14 +239,23 @@ func (a *API) enroll(r *http.Request, in IntegrationRequest) error {
 		return conflict("Opnieuw koppelen kan alleen via de Hub of de TrueNAS-beheerder.")
 	}
 	if in.APIKey != "" {
-		if in.Code != "" || in.Fingerprint != "" {
-			return invalid("Gebruik één Hub-sleutel.")
+		key, pin, combined := strings.Cut(in.APIKey, "#")
+		if in.Code != "" || (combined && in.Fingerprint != "") {
+			return invalid("Geef de Hub-sleutel en de vingerafdruk elk één keer op.")
 		}
-		in.Code, in.Fingerprint, _ = strings.Cut(in.APIKey, "#")
+		in.Code = key
+		if combined {
+			in.Fingerprint = pin
+		}
 	}
-	token := regexp.MustCompile(`^enr_[a-zA-Z0-9_-]{43}$`).MatchString(in.Code)
-	if !validBase(in.Address, true, p.allowLoopback) || (len(in.Fingerprint) != 19 && !(token && in.APIKey != "" && in.Fingerprint == "")) || len(in.Code) > 47 {
+	expected := hubDigits(in.Fingerprint, 16, 64)
+	if expected == "" || len(in.Address) > 512 || !validBase(in.Address, true, p.allowLoopback) {
 		return invalid("Controleer het HTTPS-adres, de koppelcode en de vingerafdruk.")
+	}
+	token := enrollmentToken.MatchString(in.Code)
+	pairing := hubDigits(in.Code, 12, 32)
+	if !token && pairing == "" {
+		return invalid("Ongeldige koppelcode")
 	}
 	x, err := a.identity()
 	if err != nil {
@@ -250,18 +267,11 @@ func (a *API) enroll(r *http.Request, in IntegrationRequest) error {
 	}
 	kind := "token"
 	request := Result{"app_id": appID, "version": contract.Version, "base_url": portal, "public_key_jwk": Result{"kty": "OKP", "crv": "Ed25519", "x": x}}
-	switch {
-	case token:
+	if token {
 		request["enrollment_token"] = in.Code
-	case regexp.MustCompile(`^[a-zA-Z0-9 -]{12,32}$`).MatchString(in.Code):
+	} else {
 		kind = "koppelcode"
-		normalized := strings.NewReplacer("-", "", " ", "", "O", "0", "I", "1", "L", "1").Replace(strings.ToUpper(in.Code))
-		if !regexp.MustCompile(`^[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{12}$`).MatchString(normalized) {
-			return invalid("Ongeldige koppelcode")
-		}
-		request["pairing_code"] = normalized
-	default:
-		return invalid("Ongeldige koppelcode")
+		request["pairing_code"] = pairing
 	}
 	if !p.poll.TryLock() {
 		return conflict("Wacht tot de controle van de koppelingen klaar is.")
@@ -317,19 +327,15 @@ func (a *API) enroll(r *http.Request, in IntegrationRequest) error {
 		return denied
 	}
 	h := link{Via: kind, Schema: res.Schema, State: "gekoppeld", URL: in.Address, ID: res.ID, Token: res.Token, Keys: res.JWKS.Keys, Policy: res.Policy, Fingerprint: res.Fingerprint, Sequence: *res.Sequence, Linked: a.Now()}
-	if !h.valid() || (in.Fingerprint != "" && h.Fingerprint != strings.ToUpper(in.Fingerprint)) {
+	if !h.valid() || strings.ReplaceAll(h.Fingerprint, "-", "") != expected {
 		failure = "hub_vingerafdruk_onjuist"
 		return conflict("De sleutelcontrole is mislukt. Controleer de vingerafdruk via de Hub.")
-	}
-	if in.APIKey != "" {
-		if _, ok := a.confirm(ctx, h); !ok {
-			return conflict("De Hub heeft de dienst niet bevestigd. Controleer de API-key.")
-		}
-		h.Confirmed = a.Now()
 	}
 	if _, err = a.auth(r); err != nil {
 		return err
 	}
+	// Pas na deze atomaire opslag mag refresh het diensttoken voor het eerst
+	// gebruiken. Tot dat moment kan de Hub de inschrijving nog herhalen.
 	failure = ""
 	return a.saveLink(h, old.Token)
 }

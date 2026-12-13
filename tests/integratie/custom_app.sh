@@ -79,7 +79,7 @@ wacht
 activeer() {
   printf '{"login":"beheer","password":"%s","code":"%s"}' "$wachtzin" "$1" |
     docker exec -i "$cid" curl -qsS --noproxy '*' --cacert /appdata/lds/studio/tls.crt \
-      --max-time 5 -H 'Content-Type: application/json' --data-binary @- \
+      --max-time 5 -H 'Content-Type: application/json' -H 'Origin: https://localhost:8443' --data-binary @- \
       -o /dev/null -w '%{http_code}' https://localhost:8443/v1/bootstrap
 }
 wachtzin=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
@@ -89,7 +89,7 @@ wachtzin=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
 # Gevoelige waarden blijven in geheugen en gaan via standaardinvoer naar curl.
 aanroep() {
   docker exec -i "$cid" curl -qfsS --noproxy '*' --cacert /appdata/lds/studio/tls.crt \
-    --max-time 8 -K - "https://localhost:8443/v1/$1"
+    --max-time 8 -H 'Origin: https://localhost:8443' -K - "https://localhost:8443/v1/$1"
 }
 sleutelactie() {
   {
@@ -108,7 +108,7 @@ sleuteltest() {
 }
 cookie=$(printf '{"login":"beheer","password":"%s"}' "$wachtzin" |
   docker exec -i "$cid" curl -qfsS --noproxy '*' --cacert /appdata/lds/studio/tls.crt \
-    --max-time 8 -H 'Content-Type: application/json' --data-binary @- -c - -o /dev/null \
+    --max-time 8 -H 'Content-Type: application/json' -H 'Origin: https://localhost:8443' --data-binary @- -c - -o /dev/null \
     https://localhost:8443/v1/login | awk '$6=="__Host-lds" {print $6 "=" $7}')
 [[ -n $cookie ]]
 csrf=$(printf 'header = "Cookie: %s"\n' "$cookie" | aanroep session | python3 -c 'import json,sys; print(json.load(sys.stdin)["user"]["csrf"])')
@@ -150,7 +150,7 @@ unset nieuw
 [[ $(docker exec -e LDS_DATA=/appdata/lds/studio "$cid" lds-studio vingerafdruk | awk 'NR==1 {print $2}') == "$cert" ]]
 printf '{"login":"beheer","password":"%s"}' "$wachtzin" |
   docker exec -i "$cid" curl -qfsS --noproxy '*' --cacert /appdata/lds/studio/tls.crt \
-    --max-time 5 -H 'Content-Type: application/json' --data-binary @- \
+    --max-time 5 -H 'Content-Type: application/json' -H 'Origin: https://localhost:8443' --data-binary @- \
     -o /dev/null https://localhost:8443/v1/login
 stop
 echo "UID/GID 568, opslagwachtlus, TLS, eenmalige activering, API-key (200/401), rotatie, herstart en koud herstel gecontroleerd"

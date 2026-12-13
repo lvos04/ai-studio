@@ -58,15 +58,19 @@ func startOffline(t *testing.T, data string) *Service {
 	return s
 }
 
-func activeHub(t *testing.T) (*Service, link) {
-	s := startOffline(t, t.TempDir())
+func testHubLink(now time.Time) link {
 	key := func(id string) hubKey {
 		pub, _, _ := ed25519.GenerateKey(rand.Reader)
 		return testKey(id, raw64.EncodeToString(pub))
 	}
-	now := s.Now()
 	h := link{State: "gekoppeld", Schema: "1.3", Via: "token", ID: traceID(), First: now, Linked: now, Confirmed: now, Token: "svc_" + artifact.Random(), URL: "https://hub.invalid", Keys: []hubKey{key("j")}, Policy: key("p")}
 	h.Fingerprint = fingerprint(h.Keys, h.Policy)
+	return h
+}
+
+func activeHub(t *testing.T) (*Service, link) {
+	s := startOffline(t, t.TempDir())
+	h := testHubLink(s.Now())
 	if err := s.saveLink(h, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +179,7 @@ func testCancel(t *testing.T, s *Service, h link, path string) {
 		t.Fatal("geen Hub-controle")
 	}
 	done := make(chan error, 1)
-	go func() { done <- s.unlink("ontkoppeld") }()
+	go func() { done <- s.blockHub(h, "ontkoppeld", true) }()
 	select {
 	case <-cancelled:
 	case <-time.After(2 * time.Second):
@@ -207,7 +211,7 @@ func TestHubHerkoppelenGeweigerd(t *testing.T) {
 	a := API{Service: s}
 	for _, state := range []string{"gekoppeld", "ontkoppeld", "ingetrokken", "nooit_gekoppeld"} {
 		s.platform.hub = link{First: h.First, State: state}
-		in := IntegrationRequest{Action: "enroll", Address: h.URL, APIKey: "enr_" + artifact.Random()}
+		in := IntegrationRequest{Action: "enroll", Address: h.URL, APIKey: "enr_" + artifact.Random(), Fingerprint: h.Fingerprint}
 		if _, err := a.configure(httptest.NewRequest("POST", "/", nil), artifact.JSON(in)); err == nil || s.integrationStatus()["first_allowed"] != false {
 			t.Fatal(state)
 		}
@@ -288,5 +292,116 @@ func TestOnveiligeIntegratiebestanden(t *testing.T) {
 		if err == nil {
 			t.Fatal(name)
 		}
+	}
+}
+
+func TestHubVingerafdrukVerplicht(t *testing.T) {
+	s := startOffline(t, t.TempDir())
+	a := API{Service: s}
+	s.platform.client = &http.Client{Transport: testRoundTrip(func(*http.Request) (*http.Response, error) {
+		t.Fatal("Hub bereikt met ongeldige invoer")
+		return nil, denied
+	})}
+	grant := "enr_" + artifact.Random()
+	const pin = "MEGG-8GFG-2E4Y-K2RQ"
+	for _, in := range []IntegrationRequest{
+		{Code: grant}, {APIKey: grant}, {APIKey: grant + "#"}, {Code: "XXXX-XXXX-XXXX"},
+		{APIKey: grant, Fingerprint: strings.Repeat("X", 19)},
+		{APIKey: grant, Fingerprint: "UUUU-UUUU-UUUU-UUUU"},
+		{APIKey: grant, Fingerprint: pin + strings.Repeat(" ", 46)},
+		{APIKey: grant + "#" + pin, Fingerprint: pin},
+		{APIKey: grant, Code: grant, Fingerprint: pin},
+	} {
+		in.Address = "https://hub.invalid"
+		err := a.enroll(httptest.NewRequest("POST", "/", nil), in)
+		var fault *Fault
+		if !errors.As(err, &fault) || fault.Code != 400 {
+			t.Fatal("ongeldige inschrijving niet als invoerfout geweigerd")
+		}
+	}
+	if _, err := os.Stat(filepath.Join(s.secrets(), "service.key")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("inschrijving gestart zonder geldige invoer")
+	}
+}
+
+func TestHubInschrijvingLab(t *testing.T) {
+	s := startLab(t, false).s
+	b, login := ownerBrowser(t, s)
+	h := testHubLink(s.Now())
+	in := IntegrationRequest{Action: "enroll", Address: h.URL, APIKey: "enr_" + artifact.Random(), Fingerprint: strings.ToLower(h.Fingerprint)}
+	dir, err := privatefile.Open(s.secrets())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dir.Close()
+	locked := make(chan *os.File, 1)
+	var enrolls, confirms, reports atomic.Int32
+	s.platform.client = &http.Client{Transport: testRoundTrip(func(r *http.Request) (*http.Response, error) {
+		w := httptest.NewRecorder()
+		switch r.URL.Path {
+		case "/api/v1/services/enroll":
+			n := enrolls.Add(1)
+			switch n {
+			case 1:
+				// De poging staat op schijf, het antwoord kan niet meer worden opgeslagen.
+				lock, err := dir.Lock("hub-link.lock")
+				if err != nil {
+					t.Error(err)
+				}
+				locked <- lock
+			case 2:
+				if _, err := s.DB.Exec(r.Context(), "DELETE FROM sessions"); err != nil {
+					t.Error(err)
+				}
+			}
+			writeJSON(w, 200, Result{"app_id": appID, "schema_version": h.Schema, "service_id": h.ID, "service_token": h.Token,
+				"hub_issuer": "hub", "token_type": "Bearer", "keyset_fingerprint": h.Fingerprint, "jwks": Result{"keys": h.Keys},
+				"policy_public_key": h.Policy, "rotation_sequence": 0, "jwks_url": "/api/v1/auth/jwks",
+				"events_inbox_url": "/api/v1/events/inbox", "key_rotation_url": "/api/v1/auth/key-rotations", "enrollment_replayed": n > 1})
+		case "/api/v1/services/self":
+			stored := startOffline(t, s.Data).platform.hub
+			if stored.Token != h.Token || stored.ID != h.ID || stored.Fingerprint != h.Fingerprint || stored.Pending != nil || stored.First.IsZero() {
+				t.Error("bevestiging vóór duurzame opslag van de koppeling")
+			}
+			if confirms.Add(1) == 1 {
+				w.WriteHeader(503)
+			} else {
+				writeJSON(w, 200, Result{"app_id": appID, "service_id": h.ID, "status": "active", "keyset_fingerprint": h.Fingerprint})
+			}
+		case "/api/v1/monitoring/heartbeat":
+			reports.Add(1)
+			writeJSON(w, 202, Result{"status": "accepted"})
+		default:
+			t.Error("onverwachte Hub-aanroep")
+			return nil, denied
+		}
+		return w.Result(), nil
+	})}
+	b.request("integrations", in, 500)
+	select {
+	case lock := <-locked:
+		lock.Close()
+	default:
+		t.Fatal("opslagfout niet op het bedoelde moment opgewekt")
+	}
+	b.request("integrations", in, 401)
+	b.request("login", login, 200)
+	b.session()
+	wrong := in
+	wrong.Fingerprint = "XXXX-XXXX-XXXX-XXXX"
+	b.request("integrations", wrong, 409)
+	if confirms.Load() != 0 || reports.Load() != 0 || !startOffline(t, s.Data).platform.hub.firstAllowed() {
+		t.Fatal("inschrijving verbruikt na opslagfout, sessieverlies of verkeerde vingerafdruk")
+	}
+	b.request("integrations", in, 409)
+	if confirms.Load() != 1 || reports.Load() != 0 || s.integrationStatus()["first_allowed"] != false {
+		t.Fatal("onbevestigde registratie niet behouden")
+	}
+	b.request("integrations", IntegrationRequest{Action: "unlink"}, 403)
+	restart := startOffline(t, s.Data)
+	restart.platform.client, restart.DB = s.platform.client, s.DB
+	restart.refresh(t.Context(), "check")
+	if enrolls.Load() != 4 || confirms.Load() != 2 || reports.Load() != 1 || restart.platform.hub.Confirmed.IsZero() {
+		t.Fatal("na herstart moet alleen de bevestiging worden herhaald")
 	}
 }

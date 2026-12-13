@@ -249,7 +249,10 @@ func (a *API) configure(r *http.Request, b []byte) (Result, error) {
 	if in.Action != "enroll" && (in.Fingerprint != "" || in.Code != "") {
 		return nil, invalid("Onverwachte koppelgegevens")
 	}
-	if (in.Action == "check" || in.Action == "unlink") && in.Address != "" {
+	if in.Action == "unlink" {
+		return nil, &Fault{http.StatusForbidden, "Ontkoppelen kan alleen via de Centrale Hub."}
+	}
+	if in.Action == "check" && in.Address != "" {
 		return nil, invalid("Onverwacht adres")
 	}
 	p := &a.platform
@@ -270,10 +273,6 @@ func (a *API) configure(r *http.Request, b []byte) (Result, error) {
 	switch in.Action {
 	case "enroll":
 		if err := a.enroll(r, in); err != nil {
-			return nil, err
-		}
-	case "unlink":
-		if err := a.unlink("ontkoppeld"); err != nil {
 			return nil, err
 		}
 	case "proxy", "engine", "manager":
@@ -326,6 +325,14 @@ func (a *API) configure(r *http.Request, b []byte) (Result, error) {
 	}
 	if in.Action == "enroll" || in.Action == "manager" {
 		a.refresh(r.Context(), in.Action)
+	}
+	if in.Action == "enroll" {
+		p.mu.Lock()
+		confirmed := !p.hub.Confirmed.IsZero()
+		p.mu.Unlock()
+		if !confirmed {
+			return nil, conflict("De Hub heeft de koppeling nog niet bevestigd. Controleer de status bij Koppelingen.")
+		}
 	}
 	return a.integrationStatus(), nil
 }

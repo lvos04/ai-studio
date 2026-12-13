@@ -2,7 +2,7 @@
 
 Kies als eigenaar **Integraties → Koppelingen**. Laat alle velden leeg voor een zelfstandige installatie. Sla per kaart één wijziging op. **Nu controleren** ververst de metingen. Studio controleert ingestelde diensten ook elke minuut op de achtergrond. Een meting ouder dan drie minuten geldt bij het ophalen als onbekend. De datum naast de status is het meetmoment. Een fout bij een optionele dienst blokkeert geen webrecept of lokale aanmelding.
 
-De instellingen vereisen de lokale eigenaarssessie en CSRF-controle. Gebruik uitsluitend bekende lokale diensten. Studio controleert de bestemming opnieuw bij het verbinden, weigert publieke bestemmingen en doorverwijzingen en gebruikt geen omgevingsproxy. Gebruik DNS-namen, een basisadres zonder pad en voor HTTPS een vertrouwde certificaatketen. Plak geen toegangsgegevens in een adres. Beperk uitgaand verkeer ook op netwerkniveau. Een lokale dienst kan zelf externe verbindingen maken.
+De instellingen vereisen een lokale eigenaarssessie. Bij wijzigingen controleert Studio het CSRF-token en moet `Origin` exact overeenkomen met de HTTPS-naam en poort van het verzoek. Gebruik uitsluitend bekende lokale diensten. Studio controleert de bestemming opnieuw bij het verbinden, weigert publieke bestemmingen en doorverwijzingen en gebruikt geen omgevingsproxy. Gebruik DNS-namen, een basisadres zonder pad en voor HTTPS een vertrouwde certificaatketen. Plak geen toegangsgegevens in een adres. Beperk uitgaand verkeer ook op netwerkniveau. Een lokale dienst kan zelf externe verbindingen maken.
 
 ## Eigen API-key
 
@@ -13,8 +13,9 @@ Met **Vernieuwen** vervang je na bevestiging de sleutel direct. Kopieer hem daar
 ## Centrale Hub
 
 1. Maak voor `ai-studio` een eenmalige API-key in de Centrale Hub aan. Gebruik de inschrijfsleutel met het voorvoegsel `enr_`. Gebruik geen beheerderssleutel.
-2. Vul **URL** en **API-key** in en kies **Verbinding testen en koppelen**. Studio controleert de TLS-keten, berekent de sleutelsetvingerafdruk en controleert de registratie bij de Hub. Vergelijk ook de getoonde vingerafdruk met die in je vertrouwde Hub-sessie. Je kunt de verwachte vingerafdruk vooraf achter de sleutel plakken, gescheiden door `#`. Bij een korte koppelcode is dit verplicht. Een afwijking blokkeert de koppeling.
-3. Het formulier verschijnt uitsluitend vóór de eerste koppeling. Na intrekking of ontkoppeling blijft de eerste koppeldatum bewaard. Gebruik voor verder beheer de Hub of de TrueNAS-beheerder. Studio ondersteunt geen lokale vervanging van het Hub-vertrouwen.
+2. Vul **URL** en **API-key** in. Neem de verplichte **Hub-vingerafdruk** over uit je vertrouwde Hub-sessie en kies **Verbinding testen en koppelen**. Studio controleert de TLS-keten en vergelijkt de berekende vingerafdruk met je invoer. Bij een afwijking weigert Studio de koppeling.
+3. Studio slaat de koppeling eerst atomair op en vraagt daarna de Hub om bevestiging. Blijft de bevestiging uit, dan probeert Studio het opnieuw met het opgeslagen diensttoken. Met **Nu controleren** kun je dit ook zelf starten.
+4. Het formulier verschijnt uitsluitend vóór de eerste koppeling. Ontkoppelen, intrekken en opnieuw koppelen gaan via de Centrale Hub. De eerste koppeldatum blijft bewaard.
 
 ### Contractgrens
 

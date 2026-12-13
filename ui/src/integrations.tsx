@@ -134,7 +134,7 @@ export function PlatformSettings() {
                   url ? <Reading sample={data.engine}/> : <p>Uitgeschakeld</p>}
                 {hub && !data.first_allowed ? <>
                   {data.link === 'gekoppeld' && <><Reading sample={data.heartbeat}/><p>Vingerafdruk {data.fingerprint}</p></>}
-                  <p>Ontkoppelen of opnieuw koppelen gaat via de Hub of de TrueNAS-beheerder.</p>
+                  <p>Ontkoppelen of opnieuw koppelen gaat via de Centrale Hub.</p>
                 </> : <>
                   <label>URL
                     <input name="address" type="url" required autoComplete="off" defaultValue={url}
@@ -143,6 +143,11 @@ export function PlatformSettings() {
                   <label>API-key
                     <input name="api_key" type="password" required maxLength={512} autoComplete="off" spellCheck={false}/>
                   </label>
+                  {hub && <label>Hub-vingerafdruk
+                    <input name="fingerprint" required maxLength={64} autoComplete="off" spellCheck={false}
+                      placeholder="XXXX-XXXX-XXXX-XXXX"/>
+                    Neem de vingerafdruk over uit je vertrouwde Hub-sessie.
+                  </label>}
                   <button disabled={busy}>Verbinding testen en koppelen</button>
                   {!hub && url && <button className="secondary" type="button" disabled={busy} onClick={() => change('engine')}>Teksthulp ontkoppelen</button>}
                 </>}

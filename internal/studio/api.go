@@ -80,10 +80,23 @@ func strict(b []byte, out any) error {
 	}
 	return nil
 }
+func validPostOrigin(r *http.Request, path string) bool {
+	if origins := r.Header.Values("Origin"); len(origins) != 0 {
+		return len(origins) == 1 && origins[0] == "https://"+r.Host
+	}
+	// Alleen deze machineaanroepen gebruiken een eigen machtiging zonder
+	// websessie. Een extra sleutelheader maakt een webroute geen machineaanroep.
+	switch path {
+	case "tools/call", "workers/probe", "workers/pair", "workers/pulse", "workers/claim", "workers/result", "jobs/delegate":
+		return len(r.Header.Values("Cookie")) == 0
+	}
+	return false
+}
+
 func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Referrer-Policy", "same-origin")
 	w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'self'; base-uri 'none'; connect-src 'self'; img-src 'self' data:")
 	w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), usb=()")
 	w.Header().Set("Strict-Transport-Security", "max-age=31536000")
@@ -136,7 +149,7 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == "POST" {
-		if origin := r.Header.Get("Origin"); origin != "" && origin != "https://"+r.Host {
+		if !validPostOrigin(r, path) {
 			fail(w, denied)
 			return
 		}

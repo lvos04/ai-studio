@@ -89,7 +89,7 @@ def main():
             request = urllib.request.Request(
                 url + "/v1/" + path,
                 data=json.dumps(body).encode() if body is not None else None,
-                headers={"Content-Type": "application/json", "X-LDS-CSRF": csrf},
+                headers={"Content-Type": "application/json", "X-LDS-CSRF": csrf, "Origin": url},
             )
             with opener.open(request, timeout=8) as response:
                 return json.load(response)
