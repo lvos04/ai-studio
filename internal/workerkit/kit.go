@@ -60,6 +60,10 @@ func (k *Kit) Archive(id, role string) ([]byte, error) {
 		return nil, errors.New("ongeldige uitnodiging voor dit workerpakket")
 	}
 	docs := fmt.Sprintf("Leon Development Studio · Worker %s · Linux x86-64\n\nPak uit in een lege privémap met rechten 0700 van de workergebruiker.\nVergelijk de SHA-256 van lds-worker en de SHA-256-vingerafdruk van tls.crt langs een onafhankelijk kanaal.\nVoer sha256sum -c SHA256SUMS uit en controleer koppel.sh. Start dan met bash koppel.sh.\nDe code staat alleen in de Studio en verloopt na tien minuten. Neem hem over op de verborgen invoerregel.\nHerstart op dezelfde manier, zonder code. Bewaar identiteit afgeschermd en verwijder dit bestand na intrekking.\n", contract.WorkerVersion)
+	if role == "audit" {
+		docs += "\nOptioneel browserprofiel voor vaste webrecepten\n"
+		docs += "Gebruik een afgescheiden Linux-omgeving met Bubblewrap en Node. Geef bij het koppelen en bij elke herstart de absolute mappen LDS_BROWSERMAP en LDS_PLAYWRIGHTMAP op. De eerste bevat chrome-headless-shell, de tweede is de vastgelegde map playwright-core. Zie RUNNERS.md voor de versies.\n"
+	}
 	entries := []struct {
 		name       string
 		body       []byte

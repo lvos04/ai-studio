@@ -13,6 +13,8 @@ afbeeldingen = {
     "werkvm": ("logs/werkvm", 12),
     "workerwissel": ("logs/workerwissel", 2),
     "functies": ("logs/functies", 20),
+    "browserworker": ("logs/browserworker", 2),
+    "browserjob": ("logs/browserjob", 3),
     "ondertekening": ("logs/ondertekening", 1),
     "import": ("logs/import", 3),
     "incident": ("logs/incident", 3),
@@ -38,7 +40,11 @@ bestanden = {
     "afscherming": ["logs/grenzen.json"],
     "schermdekking": ["logs/schermdekking.json", "logs/SCHERMDEKKING.md"],
     "herstel": ["logs/herstelvm.json"],
-    "functies": ["logs/functies/projectrapport.html", "logs/functies/projectrapport.pdf"],
+    "browserjob": ["logs/browserjob/bewijs.json"],
+    "functies": [
+        "logs/functies/projectrapport.html",
+        "logs/functies/projectrapport.pdf",
+    ],
     "toegang": [
         "logs/toegang/toegang.json",
         "logs/toegang/functies.json",
@@ -82,6 +88,7 @@ bestanden = {
 for proef in (
     "workerwissel",
     "functies",
+    "browserjob",
     "ondertekening",
     "import",
     "incident",

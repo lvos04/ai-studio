@@ -219,7 +219,7 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 			return conflict("Afwijkende digest")
 		}
 		typ := "application/json"
-		if kind == "scherm.png" {
+		if kind == "scherm.png" || kind == "browser-breed.png" || kind == "browser-smal.png" {
 			typ = "image/png"
 		}
 		if kind == "web.zip" {
@@ -335,6 +335,9 @@ func (s *State) previewAllowed(g *Goal) bool {
 		if j == nil || j.Project != g.Project || j.Goal != g.ID || j.Kind != plan[i].kind || j.State != "SUCCEEDED" || j.Evidence == "" || (i > 0 && j.SHA != g.SHA) {
 			return false
 		}
+	}
+	if g.BrowserContract != "" && !g.hasBrowserProof() {
+		return false
 	}
 	reviewer := s.Jobs[g.Plan[4]].Worker
 	return reviewer != "" && reviewer != s.Jobs[g.Plan[1]].Worker && reviewer != s.Jobs[g.Plan[2]].Worker

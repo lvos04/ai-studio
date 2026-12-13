@@ -32,14 +32,14 @@ De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per ui
 | W-02 | LOKAAL | go, race, incident, upgrade, gitstoring | F73–F74, F99–F100 en F115. Procesuitval na Git en vóór databasecommit. Na herstart dezelfde taakversie, één synchronisatie en één uitgave. Geen fysieke stroomonderbreking. |
 | W-03 | LOKAAL | go, functies | F27–F35, F141–F142 en F145. Defect na de eerste bouw gevonden, afwijzing, herstel en afzonderlijke beoordelingsrol. |
 | W-04 | LOKAAL | go, functies | F29–F31 en F84–F85. Afzonderlijke Git-indexen, twee tabbladen, conflicten en terughalen van een concept zonder stil overschrijven. |
-| W-05 | LOKAAL | functies, ontwerp | F32–F35, F82 en F146–F148. Procedure, verwachte uitkomst, waarneming, technische controle, commit en eigen bewijshash in een afdrukbaar rapport per beoordeelde eis. |
+| W-05 | LOKAAL | functies, ontwerp, browserjob | F32–F35, F82, F146–F148 en F152–F156. Procedure, verwachte uitkomst, waarneming, technische controle, commit en eigen bewijshash in een afdrukbaar rapport per beoordeelde eis. |
 
 ## Platformen, veiligheid en beheer
 
 | ID | Oordeel | Meetstap | Aangetoond en resterende grens |
 |---|---|---|---|
 | B-01 | LOKAAL | image, webimage, webdienst, software | Linux-image, eigen web-OCI, onafhankelijke herbouw, laagcontrole, SBOM en starten van de feitelijke download. F59–F62. |
-| B-02 | LOKAAL | browser, functies, chromium, firefox, webkit, toegang | F138–F140, F143 en F144. Versiekeuze zonder plaatsing, herstel na uitval, visuele afwijking, aanmeldreferentie, toetsenbord en 33 toegankelijkheidscontroles op schermen en toestanden. F14, F17, F86–F88 en F132–F133. |
+| B-02 | LOKAAL | browser, functies, chromium, firefox, webkit, toegang, browserworker, browserjob | F138–F140, F143–F144 en F149–F160. Verplichte proef per opdracht bij ingebouwde webrecepten, schermafbeeldingen, foutdetectie en vervanging van de controleworker. Versiekeuze zonder plaatsing, herstel na uitval, visuele afwijking, aanmeldreferentie, toetsenbord en 33 toegankelijkheidscontroles op schermen en toestanden. F14, F17, F86–F88 en F132–F133. |
 | B-03 | DEELS | windows, media, vensters, functies | F66–F70 en F134–F137. EXE, installatie en verwijdering in Wine, gebruik, hervatten en downloadcontrole. Installatie en bediening onder native Windows ontbreken. |
 | B-04 | LOKAAL | opstartbeeld | Synthetisch UEFI-voorbeeld met grafische uitvoer, browserbediening en terugval van B naar A. Dit is alleen de virtuele doelproef. |
 | B-05 | DEELS | wizard, herstel, upgrade | Applicatieformulier, lokale containerstart, migratie en terugkeer. De echte TrueNAS-installatie, systeemupgrade en verwijdering in de interface ontbreken. |

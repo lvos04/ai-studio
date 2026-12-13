@@ -82,6 +82,8 @@ groepen = {
     "werkvm": "Worker in een VM",
     "workerwissel": "Worker bijwerken",
     "functies": "Studio bedienen",
+    "browserworker": "Webrecepten en afwijkingen",
+    "browserjob": "Browserproef per opdracht",
     "toegang": "Toetsenbord en toegankelijkheid",
     "schermdekking": "Bereik in Chromium",
     "ondertekening": "Handtekeningen",
@@ -180,7 +182,14 @@ def controleer(meting, commit):
             eis(
                 info["schema"] == "lds.schermdekking/v1"
                 and info["sha256"] == sha(Path("ui/web/assets/app.js"))
-                and {"browser", "functies", "toegang", "werkvm", "ontwerp"}
+                and {
+                    "browser",
+                    "functies",
+                    "toegang",
+                    "werkvm",
+                    "ontwerp",
+                    "browserjob",
+                }
                 <= info["bezoeken"].keys(),
                 "De browsertelling hoort niet bij deze bouw of mist een hoofdroute",
             )
@@ -215,7 +224,7 @@ def functies(data):
             )
             f["stappen"].append(naam)
     gesorteerd = sorted(gevonden.values(), key=lambda entry: int(entry["id"][1:]))
-    verwacht = {f"F{i:02}" for i in range(1, 149)}
+    verwacht = {f"F{i:02}" for i in range(1, 161)}
     eis(
         gevonden.keys() == verwacht,
         "Onverwachte functienummers " + ", ".join(sorted(gevonden.keys() ^ verwacht)),
@@ -500,6 +509,8 @@ def maak_html(root, data, n, rijen, proeven, api):
     volgorde = [
         "browser",
         "functies",
+        "browserworker",
+        "browserjob",
         "ondertekening",
         "workerwissel",
         "werkvm",

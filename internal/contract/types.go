@@ -62,6 +62,7 @@ type Probe struct {
 }
 
 type Pair struct {
+	Browser    string   `json:"browser_contract,omitempty"`
 	Binary     string   `json:"worker_sha256,omitempty"`
 	Invitation string   `json:"invitation,omitempty"`
 	Program    *Program `json:"program,omitempty"`
@@ -92,6 +93,7 @@ type Image struct {
 	Version string `json:"template"`
 }
 type Claim struct {
+	Browser      string         `json:"browser_contract,omitempty"`
 	Program      *Program       `json:"program,omitempty"`
 	Design       *Design        `json:"design,omitempty"`
 	Requirements []string       `json:"requirements,omitempty"`
@@ -121,8 +123,9 @@ type Lease struct {
 	Until time.Time `json:"until"`
 }
 type Result struct {
-	Local *LocalResult `json:"local,omitempty"`
-	Image *Image       `json:"image,omitempty"`
+	Browser *BrowserProof `json:"browser,omitempty"`
+	Local   *LocalResult  `json:"local,omitempty"`
+	Image   *Image        `json:"image,omitempty"`
 	Lease
 	Files      artifact.Files `json:"files,omitempty"`
 	Artifact   []byte         `json:"artifact,omitempty"`

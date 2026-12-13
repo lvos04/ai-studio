@@ -31,6 +31,27 @@ openssl x509 -in tls.crt -noout -fingerprint -sha256
 
 In het tijdelijke lab van `bash studio.sh starten` zijn deze drie rollen al gekoppeld als aparte lokale processen. Ze delen daar dezelfde systeemgebruiker. Deze gemaksroute is alleen geschikt voor de synthetische proef.
 
+## Een controleworker met browserprofiel
+
+Voor de optionele Playwright-proef heb je een aparte Linux-worker nodig met de rol **Controleur**, Node in `/usr/bin/node`, Bubblewrap in `/usr/bin/bwrap`, ondersteuning voor gebruikersnaamruimten en de Linux-bibliotheken van de geteste Chromium-versie. De browser en de Playwright-kern worden apart geïnstalleerd. Het standaardpakket kan ook zonder deze onderdelen werken.
+
+1. Bereid in een eigen bronkloon de eerste browserroute uit [TESTEN.md](TESTEN.md) voor. De vastgezette Playwright-versie is 1.66.0. De onderdelen staan in `node_modules/playwright-core` en in de Playwright-cache onder `chromium_headless_shell-1259`. Beide mappen moeten uitsluitend gewone bestanden en mappen bevatten en mogen alleen door de eigen gebruiker beschrijfbaar zijn.
+2. Maak in **Runners → Worker koppelen** een uitnodiging met de rol **Controleur**. Beperk de toegang waar mogelijk tot één project. Download het pakket, controleer de onafhankelijke vingerafdrukken en pak het uit in de eigen afgeschermde map.
+3. Bewaar in de shell van de bronkloon de absolute paden. Geef bij het koppelen en bij elke herstart dezelfde twee omgevingsvariabelen mee.
+
+```bash
+source scripts/omgeving.sh
+export LDS_BROWSERMAP="$PLAYWRIGHT_BROWSERS_PATH/chromium_headless_shell-1259/chrome-headless-shell-linux64"
+export LDS_PLAYWRIGHTMAP="$PWD/node_modules/playwright-core"
+# Ga daarna naar de afgeschermde map met het gecontroleerde workerpakket.
+cd "$WORKERMAP"
+bash koppel.sh
+```
+
+Stel `WORKERMAP` vooraf in op de uitgepakte privémap. De worker controleert vóór koppeling en vóór elke meting de inhoud van beide programmamappen. Bij afwijkingen is een nieuwe, gecontroleerde installatie nodig. In het lokale bronlab volstaat na voorbereiding `LDS_BROWSERPROEF=1 bash studio.sh proberen`. De optionele proef staat uit bij de gewone start.
+
+Bij **Beschikbaar** staat nu *Browserproef met Playwright*. De controleworker mag de aangeleverde webpagina pas openen als de pakketcontrole en de vergelijking met het ingebouwde recept kloppen. De werkruimte laat de uitslag per breedte en de eerste afwijking zien. Bij een uitgevallen worker blijft een al gekozen proef verplicht. Na intrekken moet je een nieuwe, geschikte controleworker koppelen om de proef te hervatten. Bij een definitief mislukte proef begin je na herstel een nieuwe opdracht.
+
 ## Een projectrunner
 
 Ga naar **Runners → Nieuwe runner** of **Runner maken** in het project. Kies een vrije werker met rol Bouw, een unieke naam, 1–4 cores en 512–8192 MiB. Dit zijn planningswaarden. De limieten van de VM of container blijven bepalend. Bevestig het projectbereik en kies **Runner aanmaken**.

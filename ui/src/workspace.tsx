@@ -5,6 +5,7 @@ import { Repository } from './repository'
 import { Signature } from './signature'
 import { StageActions } from './staging'
 import { Requirements } from './requirements'
+import { BrowserEvidence, browserMatches } from './browser'
 import { Sources } from './editor'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
@@ -619,11 +620,22 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
     [limit, setLimit] = useState(16),
     [advice, setAdvice] = useState(false),
     [buildImage, setBuildImage] = useState(false),
+    [browser, setBrowser] = useState(false),
     [manual, setManual] = useState(false),
     [designer, setDesigner] = useState('')
   const [proposal, setProposal] = useState<Proposed & { input: string }>()
   const [viewPlan, setViewPlan] = useState(false)
   const emptyCommand = /^\/(doel|goal)$/.test(prompt.trim())
+  const browserRecept = p.target === 'web' && p.source === 'nieuw' && recipe !== 'bestaand'
+  const browserWorker =
+    browserRecept &&
+    Object.values(w.state.studio.nodes).some(
+      (n) =>
+        n.role === 'audit' &&
+        !!n.browser_contract &&
+        n.state === 'READY' &&
+        (!n.project || n.project === p.id),
+    )
   const profiles = Object.values(w.state.local_programs || {})
   const members = Object.values(w.state.studio.nodes).filter(
     (n) => n.project === p.id && n.state === 'READY' && n.program,
@@ -653,6 +665,7 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
     require_review: manual || !!duo,
     duo,
     build_image: buildImage,
+    browser,
     advice,
     minutes,
     max_requests: limit,
@@ -665,6 +678,7 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
     !prompt.trim() ||
     emptyCommand ||
     (!!designer && !duo) ||
+    (browser && !browserWorker) ||
     pending ||
     w.state.studio.stopped ||
     ['BLOCKED', 'DIVERGED'].includes(p.git)
@@ -855,6 +869,26 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
             zeven taakpogingen nodig.
           </p>
         )}
+        {browserRecept && (
+          <>
+            <label className="tick">
+              <input
+                type="checkbox"
+                checked={browser}
+                disabled={!browserWorker && !browser}
+                onChange={(e) => setBrowser(e.target.checked)}
+              />
+              <span>Automatische browserproef vereisen</span>
+            </label>
+            <p className="fine">
+              {browserWorker
+                ? 'De controleworker bedient het webrecept met Playwright op twee breedtes. Zonder beide metingen en schermbeelden blijft de uitgifte geblokkeerd.'
+                : browser
+                  ? 'De browserworker is weggevallen. Herstel de verbinding of schakel de proef uit om het plan aan te passen.'
+                  : 'Koppel voor deze proef een controleworker met het browserprofiel.'}
+            </p>
+          </>
+        )}
         {target?.id === 'web' && w.state.image_available && (
           <label className="tick">
             <input type="checkbox" checked={buildImage} onChange={(e) => setBuildImage(e.target.checked)} />
@@ -984,6 +1018,7 @@ function Pipeline({
       (n) =>
         n.role === current.role &&
         n.program?.id === current.program?.id &&
+        (current.kind !== 'review' || !g.browser_contract || n.browser_contract === g.browser_contract) &&
         n.state === 'READY' &&
         (!n.project || n.project === g.project),
     )
@@ -1022,6 +1057,7 @@ function Pipeline({
         </div>
       )}
       <Requirements w={w} g={g} />
+      {g.browser_contract && <BrowserEvidence key={g.id} goal={g} />}
       <div className="pipeSteps">
         {jobs
           .flatMap((j) => withAdvice(j))
@@ -1073,6 +1109,7 @@ function hasPreview(w: Work, g: Goal) {
     s.stopped ||
     !g.artifact ||
     !g.digest ||
+    (g.browser_contract && !browserMatches(g)) ||
     g.plan?.length !== 5 ||
     !['WAITING_REVIEW', 'WAITING_APPROVAL', 'SUCCEEDED'].includes(g.state)
   )

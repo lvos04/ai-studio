@@ -26,30 +26,31 @@ type PlannedStep struct {
 }
 
 type Proposal struct {
-	Schema        string             `json:"schema"`
-	Project       string             `json:"project"`
-	Name          string             `json:"name"`
-	Target        string             `json:"target"`
-	Manifest      *artifact.Manifest `json:"manifest,omitempty"`
-	Profile       string             `json:"profile"`
-	Source        string             `json:"source"`
-	Base          string             `json:"commit"`
-	Goal          string             `json:"goal"`
-	Requirements  []string           `json:"requirements"`
-	Recipe        string             `json:"recipe"`
-	Minutes       int                `json:"minutes"`
-	MaxRequests   int                `json:"max_requests"`
-	Budget        int                `json:"budget"`
-	BuildImage    bool               `json:"build_image"`
-	Advice        bool               `json:"advice"`
-	RequireReview bool               `json:"require_review"`
-	Risk          string             `json:"risk"`
-	Blocked       string             `json:"blocked,omitempty"`
-	Steps         []PlannedStep      `json:"steps"`
-	Tests         []string           `json:"tests"`
-	Assumptions   []string           `json:"assumptions"`
-	Outputs       []string           `json:"outputs"`
-	Excluded      []string           `json:"excluded"`
+	BrowserContract string             `json:"browser_contract,omitempty"`
+	Schema          string             `json:"schema"`
+	Project         string             `json:"project"`
+	Name            string             `json:"name"`
+	Target          string             `json:"target"`
+	Manifest        *artifact.Manifest `json:"manifest,omitempty"`
+	Profile         string             `json:"profile"`
+	Source          string             `json:"source"`
+	Base            string             `json:"commit"`
+	Goal            string             `json:"goal"`
+	Requirements    []string           `json:"requirements"`
+	Recipe          string             `json:"recipe"`
+	Minutes         int                `json:"minutes"`
+	MaxRequests     int                `json:"max_requests"`
+	Budget          int                `json:"budget"`
+	BuildImage      bool               `json:"build_image"`
+	Advice          bool               `json:"advice"`
+	RequireReview   bool               `json:"require_review"`
+	Risk            string             `json:"risk"`
+	Blocked         string             `json:"blocked,omitempty"`
+	Steps           []PlannedStep      `json:"steps"`
+	Tests           []string           `json:"tests"`
+	Assumptions     []string           `json:"assumptions"`
+	Outputs         []string           `json:"outputs"`
+	Excluded        []string           `json:"excluded"`
 }
 
 // Gebruik dezelfde geplande afhankelijkheden, programma's en taakrollen als de
@@ -103,6 +104,13 @@ func (m *change) proposal(p *Project, g *Goal) Proposal {
 		doc.Outputs = append(doc.Outputs, "Linux-image voor amd64 met eigen softwarelijst")
 		doc.Excluded = append(doc.Excluded, "Starten van het image op een doelmachine")
 	}
+	if g.BrowserContract != "" {
+		doc.BrowserContract = g.BrowserContract
+		doc.Tests = append(doc.Tests, "Bedien het webpakket met Playwright op 1280 × 800 en 390 × 844 pixels")
+		doc.Outputs = append(doc.Outputs, "Browserbewijs met twee schermafbeeldingen en hun SHA-256")
+	} else {
+		doc.Excluded = append(doc.Excluded, "Automatische bediening op een browserworker")
+	}
 	if g.RequireReview {
 		doc.Risk = "Extra controle"
 		doc.Tests = append(doc.Tests, "Laat een andere projectgebruiker per eis de proef, waarneming en uitkomst vastleggen")
@@ -127,7 +135,7 @@ func (m *change) checkedPlan(g *Goal) (*Proposal, error) {
 		!slices.Equal(doc.Requirements, g.Requirements) || doc.MaxRequests != g.MaxRequests ||
 		doc.Minutes != int(g.Deadline.Sub(g.Created)/time.Minute) || doc.Budget != 0 || doc.Blocked != "" ||
 		doc.Target != m.Projects[g.Project].Target || doc.Recipe != g.Recipe || doc.BuildImage != g.BuildImage ||
-		doc.RequireReview != g.RequireReview || doc.Advice != g.Advice {
+		doc.RequireReview != g.RequireReview || doc.Advice != g.Advice || doc.BrowserContract != g.BrowserContract {
 		return nil, conflict("Het bewaarde uitvoeringsplan hoort niet bij deze opdracht")
 	}
 	return &doc, nil

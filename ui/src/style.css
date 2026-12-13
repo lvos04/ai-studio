@@ -3338,3 +3338,48 @@ dialog:has(.proposal) {
   .proposalGrid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .proposalActions > * { width: 100%; justify-content: center; }
 }
+
+.browserProof {
+  margin: 14px 0;
+  padding: 14px 16px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.browserProof .pair {
+  flex-wrap: wrap;
+  gap: 5px 12px;
+}
+.screenResult {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.screenResult p,
+.browserProof small {
+  margin: 4px 0;
+  color: var(--muted);
+  font-size: 0.79rem;
+  line-height: 1.55;
+}
+.screenResult p.redText {
+  color: var(--danger);
+}
+.screenPicture {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.screenPicture img {
+  display: block;
+  max-width: 100%;
+  max-height: 56vh;
+  margin: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+@supports selector(dialog:has(img)) {
+  dialog:has(.screenPicture) {
+    width: min(940px, calc(100vw - 32px));
+  }
+}

@@ -126,6 +126,7 @@ func (c catalog) body(r route) M {
 	case "workers/pair", "workers/pulse":
 		fields["schema"] = M{"const": contract.Schema}
 		if r.path == "workers/pair" {
+			fields["browser_contract"] = M{"const": contract.BrowserContract()}
 			fields["version"] = choice(contract.PreviousWorker, contract.WorkerVersion)
 			fields["worker_sha256"] = M{"type": "string", "pattern": "^[a-f0-9]{64}$"}
 			fields["role"] = choice("maker", "ci", "audit")

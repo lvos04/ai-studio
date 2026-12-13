@@ -25,6 +25,7 @@ import (
 
 	"studio.local/lds/internal/artifact"
 	"studio.local/lds/internal/broker"
+	"studio.local/lds/internal/browserprobe"
 	"studio.local/lds/internal/contract"
 	"studio.local/lds/internal/worker"
 )
@@ -45,6 +46,8 @@ func executableHash() (string, error) {
 }
 
 type client struct {
+	browser    *browserprobe.Engine
+	contractID string
 	invitation string
 	native     string
 	probe      func(context.Context, *client) error
@@ -84,6 +87,7 @@ func (c *client) post(ctx context.Context, path string, v, out any) error {
 }
 
 type saved struct {
+	Browser    string              `json:"browser_contract,omitempty"`
 	URL        string              `json:"url"`
 	Role       string              `json:"role"`
 	Credential contract.Credential `json:"credential"`
@@ -99,7 +103,7 @@ func (c *client) pair(ctx context.Context, state, code string) error {
 			return errors.New("identiteit onleesbaar")
 		}
 		var prev saved
-		if json.Unmarshal(b, &prev) != nil || prev.URL != c.base || prev.Role != c.role || prev.Credential.Token == "" || c.invitation != "" && c.invitation != prev.Credential.ID {
+		if json.Unmarshal(b, &prev) != nil || prev.URL != c.base || prev.Browser != c.contractID || prev.Role != c.role || prev.Credential.Token == "" || c.invitation != "" && c.invitation != prev.Credential.ID {
 			return errors.New("identiteit hoort bij een andere verbinding of rol")
 		}
 		c.cred = prev.Credential
@@ -131,7 +135,7 @@ func (c *client) pair(ctx context.Context, state, code string) error {
 		return e
 	}
 	defer f.Close()
-	pair := contract.Pair{Binary: sha, Invitation: c.invitation, Native: c.native, Code: strings.TrimSpace(string(body)), Role: c.role, Schema: contract.Schema, Version: contract.WorkerVersion}
+	pair := contract.Pair{Browser: c.contractID, Binary: sha, Invitation: c.invitation, Native: c.native, Code: strings.TrimSpace(string(body)), Role: c.role, Schema: contract.Schema, Version: contract.WorkerVersion}
 	if e = c.post(ctx, "pair", pair, &c.cred); e != nil {
 		os.Remove(state)
 		return e
@@ -140,7 +144,7 @@ func (c *client) pair(ctx context.Context, state, code string) error {
 		os.Remove(state)
 		return errors.New("onverwachte workeridentiteit")
 	}
-	if _, e = f.Write(artifact.JSON(saved{c.base, c.role, c.cred})); e != nil {
+	if _, e = f.Write(artifact.JSON(saved{URL: c.base, Role: c.role, Credential: c.cred, Browser: c.contractID})); e != nil {
 		return e
 	}
 	if e = f.Sync(); e != nil {
@@ -175,6 +179,28 @@ func (c *client) execute(ctx context.Context, in contract.Claim) error {
 		return e
 	}
 	result := worker.Run(in)
+	if in.Browser != "" && result.Fault == "" {
+		if c.browser == nil || in.Kind != "review" || in.Browser != c.contractID {
+			return revoked
+		}
+		b, err := c.browser.Inspect(job, in)
+		if err != nil {
+			result.Summary = "Browserproef niet uitgevoerd. Controleer de bestanden en de afscherming van de worker."
+			result.Fault = "TEST_FAILED"
+			result.Checks = append(result.Checks, contract.Check{Name: "playwright", Status: "BLOCKED", Detail: result.Summary})
+		} else {
+			check, ok := b.Summary()
+			if !ok {
+				return revoked
+			}
+			result.Browser = b
+			result.Checks = append(result.Checks, check)
+			result.Summary = check.Detail
+			if check.Status != "PASS" {
+				result.Fault = "TEST_FAILED"
+			}
+		}
+	}
 	if job.Err() != nil {
 		return job.Err()
 	}
@@ -241,6 +267,8 @@ func run() error {
 	invitation := flag.String("invitation", "", "Beperk een koppeling tot deze uitnodiging")
 	code := flag.String("code-file", "", "Afgeschermd codebestand of - voor standaardinvoer")
 	role := flag.String("role", "", "maker, ci of audit")
+	chrome := flag.String("browsermap", "", "Afzonderlijke Chromium-map voor de rol audit")
+	core := flag.String("playwrightmap", "", "Map met de bijbehorende Playwright-kern")
 	flag.Parse()
 	u, e := url.Parse(*base)
 	if e != nil || u.Scheme != "https" || u.Hostname() == "" || u.Path != "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || *state == "" || !slices.Contains([]string{"maker", "ci", "audit"}, *role) {
@@ -271,6 +299,23 @@ func run() error {
 	}
 	if _, err = worker.Inspect(files); err != nil {
 		return err
+	}
+	if *chrome != "" || *core != "" {
+		if *role != "audit" || *chrome == "" || *core == "" {
+			return errors.New("browsercontrole vereist de rol audit en beide programmamappen")
+		}
+		dir, err := filepath.Abs(filepath.Dir(*state))
+		if err != nil {
+			return err
+		}
+		if err = os.MkdirAll(dir, 0700); err != nil {
+			return err
+		}
+		c.browser, err = browserprobe.New(*chrome, *core, dir)
+		if err != nil {
+			return err
+		}
+		c.contractID = contract.BrowserContract()
 	}
 	cleanup, err := initProbe(&c)
 	if err != nil {

@@ -100,6 +100,10 @@ def main():
             code.write_text(api("workers/invite", {"name": name, "role": role})["code"])
             proef = role == "maker" and os.environ.get("LDS_TEST_INCIDENT") == "1"
             worker = ["python3", "scripts/incidentlab.py"] if proef else ["lds-worker"]
+            if role == "audit" and (os.environ.get("LDS_TEST_BROWSERJOB") == "1" or os.environ.get("LDS_BROWSERPROEF") == "1"):
+                standaard = Path(os.environ["KETEN"]) / "cache/browsers/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell"
+                chrome = Path(os.environ.get("LDS_CHROMIUM") or standaard).resolve()
+                worker += ["-browsermap", chrome.parent, "-playwrightmap", Path("node_modules/playwright-core").resolve()]
             spawn(
                 role,
                 [

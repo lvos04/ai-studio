@@ -124,6 +124,80 @@
         },
         "type": "object"
       },
+      "BrowserProof": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "type": "string"
+          },
+          "contract_sha256": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "playwright": {
+            "type": "string"
+          },
+          "recipe": {
+            "type": "string"
+          },
+          "screens": {
+            "items": {
+              "$ref": "#/components/schemas/BrowserScreen"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BrowserScreen": {
+        "additionalProperties": false,
+        "properties": {
+          "checks": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "denied": {
+            "type": "integer"
+          },
+          "errors": {
+            "type": "integer"
+          },
+          "failed": {
+            "type": "string"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "png": {
+            "contentEncoding": "base64",
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "width": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "Capacity": {
         "additionalProperties": false,
         "properties": {
@@ -162,6 +236,9 @@
         "properties": {
           "artifact": {
             "contentEncoding": "base64",
+            "type": "string"
+          },
+          "browser_contract": {
             "type": "string"
           },
           "build_image": {
@@ -478,6 +555,12 @@
             "type": "string"
           },
           "base": {
+            "type": "string"
+          },
+          "browser": {
+            "$ref": "#/components/schemas/BrowserProof"
+          },
+          "browser_contract": {
             "type": "string"
           },
           "build_image": {
@@ -802,6 +885,9 @@
       "Node": {
         "additionalProperties": false,
         "properties": {
+          "browser_contract": {
+            "type": "string"
+          },
           "expires": {
             "format": "date-time",
             "type": "string"
@@ -1022,6 +1108,9 @@
             ]
           },
           "blocked": {
+            "type": "string"
+          },
+          "browser_contract": {
             "type": "string"
           },
           "budget": {
@@ -2047,6 +2136,9 @@
                   "advice": {
                     "type": "boolean"
                   },
+                  "browser": {
+                    "type": "boolean"
+                  },
                   "budget": {
                     "const": 0
                   },
@@ -2646,6 +2738,9 @@
                   "advice": {
                     "type": "boolean"
                   },
+                  "browser": {
+                    "type": "boolean"
+                  },
                   "budget": {
                     "const": 0
                   },
@@ -2786,6 +2881,9 @@
                 "additionalProperties": false,
                 "properties": {
                   "advice": {
+                    "type": "boolean"
+                  },
+                  "browser": {
                     "type": "boolean"
                   },
                   "budget": {
@@ -6641,6 +6739,9 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "browser_contract": {
+                    "const": "439fefe2e845f8d7b49ad7d6fcbda8bd77d4c236d4d715c406979b7957e6c269"
+                  },
                   "code": {
                     "type": "string",
                     "writeOnly": true
@@ -6834,6 +6935,9 @@
                   "artifact": {
                     "contentEncoding": "base64",
                     "type": "string"
+                  },
+                  "browser": {
+                    "$ref": "#/components/schemas/BrowserProof"
                   },
                   "checks": {
                     "items": {

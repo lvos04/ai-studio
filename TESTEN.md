@@ -38,6 +38,12 @@ Voor uitsluitend de start-tot-uitgaveroute op de actuele lokale bouw gebruik je 
 | Aansluitingen | `bash studio.sh testen koppelingen cli-browser ontwerp` | Afgeschermd testimage, programma’s en lokale rekenkern |
 | Bron en geheimen | `bash studio.sh testen onderdelen geheimen` | Git-geschiedenis, Gitleaks en de vastgelegde bronpakketten |
 
+## Automatische browserproef bij een opdracht
+
+Voer na de eerste voorbereiding `bash studio.sh testen bouwen browserworker browserjob` uit. Zie [de werkereisen](RUNNERS.md#een-controleworker-met-browserprofiel) voor de aanvullende onderdelen. De losse proef bestuurt de drie ingebouwde webrecepten met Chromium op 1280 × 800 en 390 × 844. Een opzettelijk defect aan de teller wordt op beide breedtes gezocht. Een afwijkend bestand en een geïmporteerd script worden vóór uitvoering geweigerd. De twee bewaarde beelden bij F149 horen bij de verwachte negatieve proef.
+
+De tweede proef bedient Studio via HTTPS. Zij opent het plan, schakelt de controle in, vergelijkt de twee schermafbeeldingen met de gedownloade PNG-bestanden en controleert het projectrapport en het uitgiftebewijs. Twee tabbladen simuleren intrekking tijdens het plannen. Vervolgens start de proef de gedownloade worker voor één project en verwijdert een bestand uitsluitend uit diens tijdelijke testkopie. De opdracht zonder werkende browser mag geen vrijgave krijgen.
+
 ## Toetsenbord en toegankelijkheid
 
 De aparte route `toegang` bedient de aanmelding, de inhoudslink, navigatie, de zoeker en modale schermen. Tab en Shift+Tab doorlopen het actieve venster en Escape geeft de focus terug. Ook de smalle weergave krijgt een toetsenbordproef. In Chromium controleert [axe-core](https://github.com/dequelabs/axe-core/blob/develop/doc/API.md) de gekozen regels voor WCAG A en AA en aanvullende adviezen. De afhankelijkheid is uitsluitend bestemd voor het testproces.

@@ -194,6 +194,9 @@ func (m *change) available(n *Node, j *Job) bool {
 	}
 	g := m.Goals[j.Goal]
 	p := m.Projects[j.Project]
+	if g == nil || j.Kind == "review" && g.BrowserContract != "" && n.Browser != g.BrowserContract {
+		return false
+	}
 	if p == nil || p.Git != "SYNCED" && p.Git != "LOCAL" || g.State != "RUNNING" && g.State != "QUEUED" {
 		return false
 	}
@@ -326,6 +329,11 @@ func (m *change) Claim(key string) (Result, error) {
 			claim.BuildImage = true
 			claim.Image = g.Image
 		}
+		if j.Kind == "review" && g.BrowserContract != "" {
+			claim.Browser = g.BrowserContract
+			claim.Prompt = g.Prompt
+			claim.Design = g.Design
+		}
 		if j.Kind == "verificatie" || j.Kind == "review" {
 			claim.Digest = g.Digest
 			claim.Artifact, err = m.blob(p.ID, g.Artifact)
@@ -366,6 +374,19 @@ func (m *change) Finish(key string, r contract.Result) (Result, error) {
 		return nil, e
 	}
 	g := m.Goals[j.Goal]
+	if r.Browser != nil && (j.Kind != "review" || g.BrowserContract == "" || n.Browser != g.BrowserContract || r.Fault != "" && r.Fault != "TEST_FAILED") {
+		return nil, denied
+	}
+	found := false
+	for _, c := range r.Checks {
+		if c.Name == "playwright" {
+			if found || j.Kind != "review" || g.BrowserContract == "" || n.Browser != g.BrowserContract ||
+				r.Browser == nil && (r.Fault != "TEST_FAILED" || c.Status != "BLOCKED") {
+				return nil, denied
+			}
+			found = true
+		}
+	}
 	if r.Fault != "" {
 		j.LastFault = r.Fault
 	}
@@ -419,7 +440,14 @@ func (m *change) Finish(key string, r contract.Result) (Result, error) {
 				}
 			}
 		}
-		j.Evidence = m.put(j.Project, j.ID, j.SHA, "failure.json", artifact.JSON(Result{"commit": j.SHA, "checks": j.Checks, "message": msg, "worker": n.ID, "recorded_at": m.now}))
+		proof := Result{"commit": j.SHA, "checks": j.Checks, "message": msg, "worker": n.ID, "recorded_at": m.now}
+		if r.Browser != nil {
+			if err := m.captureBrowser(j, g, r, false); err != nil {
+				return nil, err
+			}
+			proof["browser"] = g.Browser
+		}
+		j.Evidence = m.put(j.Project, j.ID, j.SHA, "failure.json", artifact.JSON(proof))
 		m.stopPath(j, "FAILED", msg)
 	default:
 		return nil, invalid("Onbekende foutcategorie")

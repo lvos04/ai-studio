@@ -36,6 +36,8 @@ bash studio.sh starten
 
 Onder **Eisen → Uitvoeringsplan** kun je het plan teruglezen en als JSON downloaden. De hash van dat bestand staat in het uitgiftebewijs. Na een aanpassing kies je **Voorstel bijwerken** of laat je de koppeling met het eerdere voorstel bewust los.
 
+Voor de ingebouwde webrecepten kun je onder **Grenzen en eisen** de optie **Automatische browserproef vereisen** inschakelen. Daarvoor moet een [controleworker met browserprofiel](RUNNERS.md#een-controleworker-met-browserprofiel) beschikbaar zijn. In het testresultaat open je **Desktop bekijken** of **Telefoon bekijken** om de meting te controleren en de PNG te downloaden. De proef bedient vaste functies. Controleer zelf of de uitkomst aan je eigen eisen voldoet.
+
 De knop **Projectrapport** downloadt één afdrukbaar HTML-bestand. Open het zonder netwerk en gebruik desgewenst de afdrukfunctie van de browser om een PDF te bewaren. Je ziet de bewaarde plannen, taakstatussen, uitgevoerde proeven, oordelen en bestandscontroles per proefuitgave. Onder **Rapport als JSON** staat de projecttoestand voor verdere verwerking. Deel beide alleen met leden van het project.
 
 Kies **Preview** om te wisselen tussen de versies die de technische controles en de afzonderlijke regelcontrole hebben doorlopen. **Bekijk deze versie** opent de gekozen oudere uitgave. De testomgeving verandert pas na een afzonderlijk plaatsingsbesluit.

@@ -47,7 +47,28 @@ export type Program = {
 }
 export const programName = (id: string) =>
   id === 'openai' ? 'OpenAI' : id === 'opencode' ? 'OpenCode' : id
+export type BrowserScreen = {
+  width: number
+  height: number
+  checks: string[] | null
+  failed?: string
+  denied: number
+  errors: number
+  id: string
+  sha256: string
+}
+export type BrowserProof = {
+  commit: string
+  digest: string
+  recipe: string
+  contract_sha256: string
+  version: string
+  playwright: string
+  screens: BrowserScreen[]
+}
 export type Goal = Entry & {
+  browser_contract?: string
+  browser?: BrowserProof
   proposal?: { id: string; sha256: string; previewed: boolean }
   duo?: { designer: string; editor: string }
   design?: { title: string; intro: string; accent: string }
@@ -113,6 +134,7 @@ export type Job = Entry & {
   sha?: string
 }
 export type Node = {
+  browser_contract?: string
   worker_sha256?: string
   program?: Program
   native?: string
@@ -347,6 +369,11 @@ export const title: Record<string, string> = {
   reviewer: 'Beoordelaar',
 }
 export const label = (s: string) => title[s] ?? s
+export async function sha256(data: ArrayBuffer) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('')
+}
 export function href(id: string) {
   return '/v1/artifacts/' + id + '/download'
 }

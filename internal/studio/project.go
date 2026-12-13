@@ -115,6 +115,7 @@ func (m *change) RetrySync(id string) (Result, error) {
 }
 
 type GoalRequest struct {
+	Browser       bool     `json:"browser"`
 	PlanSHA       string   `json:"plan_sha256,omitempty"`
 	Duo           *Duo     `json:"duo,omitempty"`
 	BuildImage    bool     `json:"build_image"`
@@ -236,6 +237,15 @@ func (m *change) planGoal(in GoalRequest, preview bool) (Result, error) {
 		return nil, conflict("Limiet van deze werkplaats bereikt")
 	}
 	g := &Goal{BuildImage: in.BuildImage, Advice: in.Advice, RequireReview: in.RequireReview, Author: m.actor, ID: artifact.ID(), Project: p.ID, Prompt: in.Prompt, Recipe: in.Recipe, Requirements: in.Requirements, Base: p.SHA, SHA: p.SHA, State: "QUEUED", Created: m.now, Deadline: m.now.Add(time.Duration(in.Minutes) * time.Minute), MaxRequests: in.MaxRequests}
+	if in.Browser {
+		if p.Target != "web" || p.Source != "nieuw" || contract.BrowserSteps(g.Recipe) == nil {
+			return nil, invalid("De browserproef vereist een ingebouwd webrecept")
+		}
+		g.BrowserContract = contract.BrowserContract()
+		if !m.browserAvailable(p.ID, g.BrowserContract) {
+			return nil, conflict("Koppel een controleworker met het actuele browserprofiel")
+		}
+	}
 	m.Goals[g.ID] = g
 	target, _ := contract.LookupTarget(p.Target)
 	if in.Duo != nil && p.Target != "web" {
@@ -451,6 +461,9 @@ func (m *change) approvalHash(ap *Approval, g *Goal) string {
 	if g.Duo != nil {
 		args = append(args, "lokale-redactie", artifact.Hash(artifact.JSON([]any{g.Duo, g.Extra, g.Design, g.Editing})))
 	}
+	if g.BrowserContract != "" {
+		args = append(args, "browserproef", g.BrowserContract, artifact.Hash(artifact.JSON(g.Browser)))
+	}
 	if g.BuildImage || g.Image != nil {
 		args = append(args, "web-oci", g.Runtime, string(artifact.JSON(g.Image)))
 	}
@@ -576,6 +589,15 @@ func (m *change) Publish(in PublishRequest) (Result, error) {
 		}
 		evidence["proposal"] = g.Proposal
 	}
+	if g.BrowserContract != "" {
+		if e := m.checkedBrowser(g); e != nil {
+			return nil, e
+		}
+		evidence["browser"] = g.Browser
+	} else {
+		unknown = append(unknown, "automatische browserproef op de controleworker")
+		evidence["niet_gecontroleerd"] = unknown
+	}
 	if g.Duo != nil {
 		dossier, e := m.localProof(g)
 		if e != nil {
@@ -631,8 +653,16 @@ func (m *change) processSuccess(j *Job, g *Goal, r contract.Result) error {
 		}
 		return e
 	}
+	if j.Kind == "review" && g.BrowserContract != "" {
+		if err := m.captureBrowser(j, g, r, true); err != nil {
+			return err
+		}
+	}
 	j.Checks = r.Checks
 	proof := Result{"schema": "lds.evidence/v1", "worker": j.Worker, "version": m.Nodes[j.Worker].Version, "goal": j.Goal, "project": j.Project, "job": j.ID, "kind": j.Kind, "commit": j.SHA, "digest": g.Digest, "checks": r.Checks, "attempt": j.Attempts, "recorded_at": m.now}
+	if g.Browser != nil && j.Kind == "review" {
+		proof["browser"] = g.Browser
+	}
 	if r.Image != nil {
 		proof["image"] = r.Image
 	}

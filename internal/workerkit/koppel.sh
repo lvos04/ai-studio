@@ -15,6 +15,11 @@ sha256sum --strict -c SHA256SUMS
 { read -r adres; read -r rol; read -r uitnodiging; } < doel
 export GOMAXPROCS=1
 opties=(-url "$adres" -role "$rol" -ca tls.crt -invitation "$uitnodiging" -state identiteit)
+if [[ -n ${LDS_BROWSERMAP:-} || -n ${LDS_PLAYWRIGHTMAP:-} ]]; then
+    [[ $rol == audit && ${LDS_BROWSERMAP:-} == /* && ${LDS_PLAYWRIGHTMAP:-} == /* ]] ||
+        { echo "Geef voor de controleworker beide absolute browserpaden op." >&2; exit 1; }
+    opties+=(-browsermap "$LDS_BROWSERMAP" -playwrightmap "$LDS_PLAYWRIGHTMAP")
+fi
 if [[ -f identiteit && ! -L identiteit ]]; then
     exec ./lds-worker "${opties[@]}"
 fi

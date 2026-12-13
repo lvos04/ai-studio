@@ -51,6 +51,9 @@ func same(a, b string) bool {
 var workerDigest = regexp.MustCompile("^[0-9a-f]{64}$")
 
 func (m *change) Pair(in contract.Pair) (Result, error) {
+	if in.Browser != "" && (in.Role != "audit" || in.Program != nil || in.Version != contract.WorkerVersion || in.Browser != contract.BrowserContract() || !same(m.service.WorkerKit.Info()["worker_sha256"], in.Binary)) {
+		return nil, denied
+	}
 	compatible := in.Version == contract.PreviousWorker && in.Binary == "" || in.Version == contract.WorkerVersion && workerDigest.MatchString(in.Binary)
 	if m.Stopped || in.Schema != contract.Schema || !compatible || in.Native != "" && (in.Role != "ci" || in.Native != contract.RunnerVersion || m.service.Forge == nil) {
 		return nil, denied
@@ -67,6 +70,7 @@ func (m *change) Pair(in contract.Pair) (Result, error) {
 		n.LastSeen = m.now
 		n.Expires = m.now.Add(24 * time.Hour)
 		n.Version = in.Version
+		n.Browser = in.Browser
 		n.Binary = in.Binary
 		n.Native = in.Native
 		m.Keys[n.ID] = scopeHash("worker", token)

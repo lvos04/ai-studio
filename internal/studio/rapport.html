@@ -99,6 +99,20 @@ footer{padding:12px 2px}
 {{with .Excluded}}<div><h4>Buiten de opdracht</h4><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
 </div>{{end}}
 {{else}}<p>Bij deze opdracht is geen afzonderlijk plan bewaard.</p>{{end}}
+{{if .BrowserContract}}
+<h4>Automatische browserproef</h4>
+<p class="sub">Testprofiel · SHA-256</p><code class="hash">{{.BrowserContract}}</code>
+{{with .Browser}}
+<p>Playwright {{.Playwright}} · Chromium {{.Version}} · vaste interacties van het webrecept</p>
+{{range .Screens}}
+<div class="proof">
+<p><b>{{.Width}} × {{.Height}}</b> · {{len .Checks}} controles uitgevoerd · {{.Errors}} fouten · {{.Denied}} geweigerde verzoeken</p>
+{{with .Checks}}<p>{{lijst .}}</p>{{end}}
+{{with .Failed}}<p class="warn">Afwijking bij {{.}}</p>{{end}}
+<p class="sub">Schermafbeelding {{.ID}} · SHA-256</p><code class="hash">{{.Digest}}</code>
+</div>{{end}}
+{{else}}<p class="warn">Er is geen volledige meting met twee schermafbeeldingen vastgelegd.</p>{{end}}
+{{end}}
 <h4>Eisen en functionele beoordeling</h4>
 {{range .Findings}}<div class="item eis">
 <p><b>{{.ID}}</b> · {{.Text}}</p>

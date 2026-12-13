@@ -29,6 +29,12 @@ Bronbestanden zijn onbetrouwbare invoer. De standaardimport is beperkt tot 128 g
 
 De preview gebruikt een apart ingeperkt document. Externe verbindingen, insluiten door derden, formulieren en toegang tot de Studio-sessie zijn begrensd. Alleen de bekende ingebouwde recepten krijgen de voor bediening noodzakelijke scripts. Gedownloade inhoud verlaat deze browsergrens. Open een onbekend pakket alleen in een eigen wegwerpomgeving. Controleer SHA-256 en de herkomst van de bijbehorende bewijsbestanden.
 
+## Browserbewijs
+
+De optionele browserworker is onderdeel van de vertrouwde testomgeving. De server controleert rol, project, versie, gemelde programmavingerafdruk, opdrachthash en taaklease. De worker vergelijkt de bestanden van Chromium en Playwright met de vastgelegde inhoud. Dit bewijst de uitvoering op een beheerde worker binnen het lab. Een overgenomen worker kan een meetreeks verzinnen. Er is geen externe hardwareattestatie.
+
+Alleen het opnieuw berekende ingebouwde recept mag in de proef draaien. De browser ontvangt één lokale pagina via onderschepping in een afzonderlijke Bubblewrap-omgeving. De werkomgeving bevat geen aanmeldgegevens, hostnetwerk of projectmap. Verzoeken buiten de ene navigatie tellen als fout. Projecttekst kan zichtbaar zijn op de screenshots. De server controleert de stapvolgorde, afmetingen en pakketbinding, codeert de PNG opnieuw en bewaart de vingerafdruk. Downloads vallen onder dezelfde projectrechten als het andere opdrachtbewijs. De PNG en het rapport kunnen projecttekst bevatten. Deel ze uitsluitend binnen de afgesproken kring.
+
 ## Besluiten en uitgaven
 
 Een besluit voor een kandidaat is normaal 30 minuten geldig. Een korter gevraagd venster kan eerder eindigen. De lokale plaatsing, terugzetting of verwijdering vraagt een afzonderlijk besluit van 15 minuten. Een verlopen of al verbruikt besluit, gewijzigde bron, foutieve digest of andere bestemming geeft geen toestemming. Een weigering blijft zichtbaar. Een nieuwe inhoudelijke poging vereist actuele controles.

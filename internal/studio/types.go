@@ -60,36 +60,38 @@ type Intent struct {
 	Until time.Time `json:"until"`
 }
 type Goal struct {
-	Proposal      *PlanRef           `json:"proposal,omitempty"`
-	Duo           *Duo               `json:"duo,omitempty"`
-	Design        *contract.Design   `json:"design,omitempty"`
-	Editing       *contract.Editing  `json:"editing,omitempty"`
-	Extra         []string           `json:"extra,omitempty"`
-	BuildImage    bool               `json:"build_image,omitempty"`
-	Image         *contract.Image    `json:"image,omitempty"`
-	Runtime       string             `json:"runtime_object,omitempty"`
-	Advice        bool               `json:"advice"`
-	Intent        *Intent            `json:"intent,omitempty"`
-	RequireReview bool               `json:"require_review"`
-	Author        string             `json:"author"`
-	Reviews       map[string]Finding `json:"reviews,omitempty"`
-	ID            string             `json:"id"`
-	Project       string             `json:"project"`
-	Prompt        string             `json:"prompt"`
-	Recipe        string             `json:"recipe"`
-	Requirements  []string           `json:"requirements"`
-	Plan          []string           `json:"plan"`
-	State         string             `json:"state"`
-	Reason        string             `json:"reason,omitempty"`
-	Base          string             `json:"base"`
-	SHA           string             `json:"sha"`
-	Created       time.Time          `json:"created"`
-	Deadline      time.Time          `json:"deadline"`
-	MaxRequests   int                `json:"max_requests"`
-	Used          int                `json:"used"`
-	Artifact      string             `json:"artifact,omitempty"`
-	Digest        string             `json:"digest,omitempty"`
-	Approval      string             `json:"approval,omitempty"`
+	BrowserContract string                 `json:"browser_contract,omitempty"`
+	Browser         *contract.BrowserProof `json:"browser,omitempty"`
+	Proposal        *PlanRef               `json:"proposal,omitempty"`
+	Duo             *Duo                   `json:"duo,omitempty"`
+	Design          *contract.Design       `json:"design,omitempty"`
+	Editing         *contract.Editing      `json:"editing,omitempty"`
+	Extra           []string               `json:"extra,omitempty"`
+	BuildImage      bool                   `json:"build_image,omitempty"`
+	Image           *contract.Image        `json:"image,omitempty"`
+	Runtime         string                 `json:"runtime_object,omitempty"`
+	Advice          bool                   `json:"advice"`
+	Intent          *Intent                `json:"intent,omitempty"`
+	RequireReview   bool                   `json:"require_review"`
+	Author          string                 `json:"author"`
+	Reviews         map[string]Finding     `json:"reviews,omitempty"`
+	ID              string                 `json:"id"`
+	Project         string                 `json:"project"`
+	Prompt          string                 `json:"prompt"`
+	Recipe          string                 `json:"recipe"`
+	Requirements    []string               `json:"requirements"`
+	Plan            []string               `json:"plan"`
+	State           string                 `json:"state"`
+	Reason          string                 `json:"reason,omitempty"`
+	Base            string                 `json:"base"`
+	SHA             string                 `json:"sha"`
+	Created         time.Time              `json:"created"`
+	Deadline        time.Time              `json:"deadline"`
+	MaxRequests     int                    `json:"max_requests"`
+	Used            int                    `json:"used"`
+	Artifact        string                 `json:"artifact,omitempty"`
+	Digest          string                 `json:"digest,omitempty"`
+	Approval        string                 `json:"approval,omitempty"`
 }
 type Job struct {
 	Program     *contract.Program `json:"program,omitempty"`
@@ -127,6 +129,7 @@ func (j *Job) Terminal() bool {
 func (j *Job) Live() bool { return j.State == "RUNNING" || j.State == "LEASED" }
 
 type Node struct {
+	Browser  string            `json:"browser_contract,omitempty"`
 	Binary   string            `json:"worker_sha256,omitempty"`
 	Program  *contract.Program `json:"program,omitempty"`
 	Native   string            `json:"native,omitempty"`

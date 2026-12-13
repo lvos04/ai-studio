@@ -3,8 +3,8 @@ import { session, engine } from './scenario'
 import { test, observe } from './contract'
 import { expect, type Page, type Locator } from '@playwright/test'
 import { createHmac, randomBytes, createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { spawn, type ChildProcess, execFileSync } from 'node:child_process'
 const keten = process.env.KETEN!,
@@ -3465,6 +3465,296 @@ test('Onderbroken aanvragen, verversen en snel wisselen van project', async ({ p
   )
   safe()
 })
+
+if (process.env.LDS_TEST_BROWSERJOB === '1')
+  test('Automatische browserproef bij een opdracht en een uitgave', async ({ page: p }) => {
+    test.setTimeout(155000)
+    const safe = await boundary(p)
+    const name = 'Inloopmiddag'
+    const box = dialog(p)
+    const evidence = p.getByRole('region', { name: 'Browserbewijs' })
+    const fingerprint = (data: Buffer) => createHash('sha256').update(data).digest('hex')
+    let plan = ''
+    let desktop = ''
+    let phone = ''
+    await login(p)
+    await makeProject(p, name)
+    await makeRunner(p, 'Webproef')
+    await check(
+      'F152',
+      'Controleworker herkennen, de browserproef verplicht stellen en het bijbehorende plan starten',
+      async () => {
+        await expect(resource(p, 'Controle 01')).toContainText('Browserproef met Playwright')
+        await openProject(p, name)
+        await p.getByLabel('Opdracht', { exact: true }).fill('Tel de bezoekers van de inloopmiddag')
+        await p.getByLabel('Bouwrecept').selectOption('teller')
+        await p.locator('.compose details > summary').click()
+        const option = p.getByLabel('Automatische browserproef vereisen')
+        await expect(option).not.toBeChecked()
+        await option.check()
+        const pending = p.waitForResponse(
+          (r) => r.url().endsWith('/v1/goals/proposal') && r.status() === 200,
+        )
+        await btn(p, 'Bekijk voorstel').click()
+        const preview = await (await pending).json()
+        expect(preview.plan.browser_contract).toMatch(/^[a-f0-9]{64}$/)
+        plan = preview.plan.browser_contract
+        await expect(box).toContainText('Browserproef op twee breedtes')
+        await expect(box).toContainText('1280 × 800 en 390 × 844')
+        await btn(box, 'Start volgens plan').click()
+        await expect(p.locator('.pipeline')).toHaveCount(1)
+        await expect(evidence).toBeVisible({ timeout: 58000 })
+        await expect(evidence).toContainText('1280 × 800 · 7 controles')
+        await expect(evidence).toContainText('390 × 844 · 7 controles')
+        for (const screen of await evidence.locator('.screenResult').all()) {
+          await expect(screen).toContainText(
+            'basis · nul · verhogen · verlagen · herstellen · breedte · meldingen',
+          )
+        }
+        await shot(p, '152-beide-breedtes')
+      },
+    )
+    await check(
+      'F153',
+      'Afwijkende afbeeldingsbytes weigeren, opnieuw laden en het getoetste desktopbeeld vergelijken',
+      async () => {
+        await p.route(
+          '**/v1/artifacts/*/download',
+          (r) =>
+            r.fulfill({
+              status: 200,
+              contentType: 'image/png',
+              headers: { 'content-disposition': 'attachment' },
+              body: Buffer.from('gewijzigd'),
+            }),
+          { times: 1 },
+        )
+        await btn(evidence, 'Desktop bekijken').click()
+        await expect(box).toContainText('De afbeelding ontbreekt of wijkt af')
+        await expect(box.locator('img')).toHaveCount(0)
+        await btn(box, 'Afbeelding opnieuw laden').click()
+        const pic = box.locator('img')
+        await expect(pic).toBeVisible()
+        await expect
+          .poll(() => pic.evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight]))
+          .toEqual([1280, 800])
+        const img = await download(p, 'PNG downloaden')
+        desktop = fingerprint(img)
+        await expect(box.locator('.digest')).toContainText(desktop)
+        await shot(p, '153-desktopbeeld')
+        await p.keyboard.press('Escape')
+        await expect(box).toHaveCount(0)
+        await expect(btn(evidence, 'Desktop bekijken')).toBeFocused()
+      },
+    )
+    await check(
+      'F154',
+      'Mobiele weergave opnieuw openen en de volledige afbeelding van 390 bij 844 pixels opslaan',
+      async () => {
+        await p.setViewportSize({ width: 390, height: 844 })
+        await herlaad(p)
+        await head(p, name)
+        await btn(evidence, 'Telefoon bekijken').click()
+        await expect(box).toContainText('Telefoonbreedte')
+        const pic = box.locator('img')
+        await expect(pic).toBeVisible()
+        await expect
+          .poll(() => pic.evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight]))
+          .toEqual([390, 844])
+        await noOverflow(p)
+        phone = fingerprint(await download(p, 'PNG downloaden'))
+        expect(phone).not.toBe(desktop)
+        await expect(box.locator('.digest')).toContainText(phone)
+        await shot(p, '154-telefoonbeeld')
+        await btn(box, 'Sluiten').click()
+        await p.setViewportSize({ width: 1440, height: 960 })
+      },
+    )
+    await check(
+      'F155',
+      'Het projectrapport vergelijken met de twee PNG-bestanden en de teller in de preview bedienen',
+      async () => {
+        const report = (await download(p, 'Projectrapport')).toString()
+        for (const value of [plan, desktop, phone, 'Automatische browserproef', '1280 × 800', '390 × 844'])
+          expect(report).toContain(value)
+        await btn(p, 'Bekijk preview').click()
+        const frame = p.frameLocator('iframe')
+        await frame.getByRole('button', { name: 'Verhoog' }).click()
+        await expect(frame.locator('output')).toHaveText('1')
+      },
+    )
+    await check(
+      'F156',
+      'De veertien uitgevoerde stappen beoordelen en de vastgelegde versie en schermbeelden in het uitgiftebewijs narekenen',
+      async () => {
+        await btn(p, 'Beoordelen').click({ timeout: 18000 })
+        await expect(box).toContainText('14 controles op twee breedtes')
+        await box.locator('[name=reason]').fill('Beide screenshots vergeleken en de teller zelf bediend.')
+        for (const c of await box.getByRole('checkbox').all()) await c.check()
+        await btn(box, 'Proefversie vrijgeven').click()
+        await head(p, 'Uitgaven')
+        const bytes = await download(p, 'Uitgiftebewijs')
+        const release = JSON.parse(bytes.toString())
+        expect(release.browser).toMatchObject({
+          commit: release.commit,
+          digest: release.digest,
+          recipe: 'teller',
+          contract_sha256: plan,
+        })
+        expect(release.browser.screens).toHaveLength(2)
+        for (const [i, s] of release.browser.screens.entries()) {
+          expect(s).toMatchObject({
+            sha256: i ? phone : desktop,
+            errors: 0,
+            denied: 0,
+            width: i ? 390 : 1280,
+          })
+          expect(s.checks).toHaveLength(7)
+          expect(s).not.toHaveProperty('png')
+          expect(s).not.toHaveProperty('failed')
+        }
+        writeFileSync(join(output, 'bewijs.json'), bytes)
+      },
+    )
+    const admin = await extraPagina(p.context())
+    const title = 'Browser bij inloopmiddag'
+    const cwd = join(lab, 'controle-website')
+    const core = join(cwd, 'playwright-core')
+    const options = {
+      env: {
+        PATH: '/usr/bin:/bin',
+        HOME: cwd,
+        TMPDIR: cwd,
+        GOMAXPROCS: '1',
+        LDS_BROWSERMAP: dirname(
+          process.env.LDS_CHROMIUM ||
+            join(
+              keten,
+              'cache/browsers/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell',
+            ),
+        ),
+        LDS_PLAYWRIGHTMAP: core,
+      },
+      cwd,
+    }
+    let child: ChildProcess | undefined
+    const option = p.getByLabel('Automatische browserproef vereisen')
+    try {
+      await check(
+        'F157',
+        'Tijdens het plannen de browserworker intrekken en een stille verlaging van de testeis voorkomen',
+        async () => {
+          await openProject(p, name)
+          await p.getByLabel('Opdracht', { exact: true }).fill('Leg uit waar de ontvangst is')
+          await p.getByLabel('Bouwrecept').selectOption('pagina')
+          await p.locator('.compose details > summary').click()
+          await option.check()
+          await expect(btn(p, 'Start opdracht')).toBeEnabled()
+          await admin.goto(p.url())
+          await nav(admin, 'Runners')
+          const previous = resource(admin, 'Controle 01')
+          await confirm(admin, btn(previous, 'Koppeling intrekken'), 'Controle 01')
+          await expect(previous).toContainText('Ingetrokken')
+          await expect(p.locator('.compose')).toContainText('De browserworker is weggevallen')
+          await expect(option).toBeChecked()
+          await expect(btn(p, 'Start opdracht')).toBeDisabled()
+          await expect(btn(p, 'Bekijk voorstel')).toBeDisabled()
+          await option.uncheck()
+          await expect(option).toBeDisabled()
+          await expect(btn(p, 'Start opdracht')).toBeEnabled()
+        },
+      )
+      await check(
+        'F158',
+        'Een gedownloade controleworker aan één project koppelen en een afwijkende programmamap vóór de koppeling weigeren',
+        async () => {
+          mkdirSync(cwd, { mode: 0o700 })
+          await btn(admin, 'Worker koppelen').click()
+          const d = dialog(admin)
+          await d.locator('[name=name]').fill(title)
+          await d.locator('[name=role]').selectOption('audit')
+          await d.locator('[name=project]').selectOption({ label: name })
+          await btn(d, 'Eenmalige code maken').click()
+          const code = await d.locator('.digest code').innerText()
+          const zip = await download(admin, 'Download Linux-worker')
+          expect(zip.includes(Buffer.from(code))).toBeFalsy()
+          writeFileSync(join(cwd, 'worker.zip'), zip)
+          execFileSync('unzip', ['-q', 'worker.zip'], options)
+          await d.getByText('Vingerafdrukken controleren').click()
+          expect(await d.getByTestId('worker-hash').innerText()).toBe(
+            fingerprint(readFileSync(join(cwd, 'lds-worker'))),
+          )
+          expect(readFileSync(join(cwd, 'LEESMIJ.txt'), 'utf8')).toContain('LDS_BROWSERMAP')
+          await d.getByRole('button', { name: 'Sluiten', exact: true }).last().click()
+          mkdirSync(core, { mode: 0o700 })
+          const invalid = spawn('bash', ['koppel.sh'], { ...options, stdio: ['pipe', 'ignore', 'pipe'] })
+          let rejected = false
+          invalid.stderr.on('data', (data) => {
+            if (data.toString().includes('bestanden wijken af')) rejected = true
+          })
+          invalid.stdin.end(code + '\n')
+          await expect.poll(() => invalid.exitCode).toBe(1)
+          expect(rejected).toBe(true)
+          expect(existsSync(join(cwd, 'identiteit'))).toBeFalsy()
+          await expect(resource(admin, title)).toContainText('Te koppelen')
+          cpSync(resolve('node_modules/playwright-core'), core, { recursive: true })
+          const proc = spawn('bash', ['koppel.sh'], { ...options, stdio: ['pipe', 'ignore', 'ignore'] })
+          child = proc
+          proc.stdin.end(code + '\n')
+          await expect(resource(admin, title)).toContainText('Beschikbaar')
+          await expect(resource(admin, title)).toContainText('Browserproef met Playwright')
+          await expect(option).toBeEnabled()
+        },
+      )
+      await check(
+        'F159',
+        'De vervangende projectworker de informatiepagina laten openen en sluiten op twee schermformaten',
+        async () => {
+          await option.check()
+          await btn(p, 'Start opdracht').click()
+          await expect(evidence).toHaveCount(2, { timeout: 49000 })
+          await expect(evidence.first()).toContainText('390 × 844 · 6 controles')
+          await expect(evidence.first()).toContainText('ingeklapt · openen · sluiten')
+          const latest = p.locator('.pipeline').first()
+          await btn(latest, 'Beoordelen').click({ timeout: 18000 })
+          await expect(box).toContainText('12 controles op twee breedtes')
+          await btn(box, 'Weigeren').click()
+          await box.locator('[name=reason]').fill('Alleen een proef van de nieuwe controleworker.')
+          await btn(box, 'Weigering bevestigen').click()
+          await head(p, 'Goedkeuringen')
+          await openProject(p, name)
+          await p.locator('.compose details > summary').click()
+          await option.check()
+        },
+      )
+      await check(
+        'F160',
+        'Een ontbrekend browseronderdeel bij uitvoering tonen en voor deze versie preview en vrijgave verhinderen',
+        async () => {
+          renameSync(join(core, 'package.json'), join(cwd, 'verwijderd.json'))
+          await expect(option).toBeChecked()
+          await start(p, 'taken', 'Verzamel aandachtspunten na de inloop')
+          const latest = p.locator('.pipeline').first()
+          await expect(latest).toContainText('Browserproef niet uitgevoerd', { timeout: 44000 })
+          await expect(latest).toContainText('nog geen meting vastgelegd')
+          await expect(btn(latest, 'Beoordelen')).toHaveCount(0)
+          await expect(btn(latest, 'Bekijk preview')).toHaveCount(0)
+          await expect(evidence).toHaveCount(2)
+          await shot(p, '160-workeronderdeel-ontbreekt')
+          await confirm(admin, btn(resource(admin, title), 'Koppeling intrekken'), title)
+          await expect.poll(() => child?.exitCode).toBe(1)
+        },
+      )
+    } finally {
+      if (child && child.exitCode === null && child.signalCode === null) {
+        const exited = new Promise<void>((ok) => child!.once('exit', () => ok()))
+        child.kill('SIGTERM')
+        await exited
+      }
+      await sluit(admin)
+    }
+    safe()
+  })
 
 test('Afgewezen code, tweede factor en noodstop', async ({ page: p }) => {
   const safe = await boundary(p)

@@ -59,6 +59,11 @@ func (s *State) verslagBasis(p *Project, revision int64, now time.Time) (*projec
 		if ref := g.Proposal; ref != nil {
 			refs[ref.ID] = bewijsRef{g.ID, g.Base, "plan.json", ref.SHA256}
 		}
+		if g.Browser != nil && len(g.Plan) == len(plan) && len(g.Browser.Screens) == len(browserNames) {
+			for i, shot := range g.Browser.Screens {
+				refs[shot.ID] = bewijsRef{g.Plan[4], g.SHA, browserNames[i], shot.Digest}
+			}
+		}
 		for i, text := range g.Requirements {
 			id := fmt.Sprintf("E%d", i+1)
 			row := eisVerslag{ID: id, Text: text}
@@ -120,7 +125,7 @@ func (s *Service) projectReport(ctx context.Context, state *State, p *Project, r
 	// De objecten zijn onveranderlijk. Vraag alleen de verwijzingen van deze
 	// revisie op en controleer de hash ook bij de productie van dit verslag.
 	rows, err := s.DB.Query(ctx, `SELECT id,job,sha,kind,digest,
- digest=encode(sha256(content),'hex'), CASE WHEN kind IN ('plan.json','review.json') THEN content END
+ digest=encode(sha256(content),'hex'), CASE WHEN kind IN ('plan.json','review.json','checks.json','failure.json') THEN content END
  FROM objects WHERE project=$1 AND id=ANY($2::text[])`, p.ID, ids)
 	if err != nil {
 		return nil, err
@@ -153,10 +158,19 @@ func (s *Service) projectReport(ctx context.Context, state *State, p *Project, r
 		g := run.Goal
 		if ref := g.Proposal; ref != nil {
 			var plan Proposal
-			if json.Unmarshal(docs[ref.ID], &plan) != nil || plan.Schema != "lds.plan/v1" || plan.Project != p.ID || plan.Base != g.Base || plan.Goal != g.Prompt || !slices.Equal(plan.Requirements, g.Requirements) {
+			if json.Unmarshal(docs[ref.ID], &plan) != nil || plan.Schema != "lds.plan/v1" || plan.Project != p.ID || plan.Base != g.Base || plan.Goal != g.Prompt || plan.BrowserContract != g.BrowserContract || !slices.Equal(plan.Requirements, g.Requirements) {
 				return nil, conflict("Het opgeslagen plan wijkt af van de opdracht")
 			}
 			run.ProposalDoc = &plan
+		}
+		if g.Browser != nil {
+			if len(g.Plan) != len(plan) || state.Jobs[g.Plan[4]] == nil {
+				return nil, conflict("De controle bij de browserproef ontbreekt")
+			}
+			j := state.Jobs[g.Plan[4]]
+			if !g.browserProofMatches(j.State == "SUCCEEDED") || !g.browserReportMatches(docs[j.Evidence]) {
+				return nil, conflict("De browserproef hoort niet bij het getoonde taakbewijs")
+			}
 		}
 		for i, row := range run.Findings {
 			if f := row.Review; f != nil && (len(g.Plan) != len(plan) || state.Jobs[g.Plan[4]] == nil || !state.matchesReview(g, i, *f, docs[f.Evidence])) {

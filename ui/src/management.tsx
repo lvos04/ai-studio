@@ -537,6 +537,15 @@ function Review({ w, id, error, close }: FormProps) {
               <Badge state="ACCEPTED" />
             </div>
           )}
+          {g.browser && (
+            <div className="pair">
+              <span>
+                Browserproef · {g.browser.screens.reduce((n, shot) => n + (shot.checks?.length || 0), 0)}{' '}
+                controles op twee breedtes
+              </span>
+              <Badge state="PASS" />
+            </div>
+          )}
           {g.plan?.map((job) => (
             <div key={job} className="pair">
               <span>{s.jobs[job].label}</span>
@@ -1054,6 +1063,7 @@ export function Runners({ w }: Props) {
                 <small>
                   Heartbeat {fmt(n.last_seen)}
                   {n.version && ' · v' + n.version}
+                  {n.browser_contract && ' · Browserproef met Playwright'}
                 </small>
                 {w.owner && n.state !== 'REVOKED' && (
                   <button

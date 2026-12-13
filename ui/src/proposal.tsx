@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { ArrowRight, CircleCheck, Download, FileCheck2, GitBranch, X } from 'lucide-react'
 import { Commit, Modal, Note } from './common'
-import { href, label, programName, short } from './model'
+import { href, label, programName, short, sha256 as sha256Of } from './model'
 
 type Step = {
   kind: string
@@ -19,6 +19,7 @@ export type Proposal = {
   target: string
   profile: string
   recipe: string
+  browser_contract?: string
   budget: number
   minutes: number
   max_requests: number
@@ -39,9 +40,7 @@ export async function savedPlan(ref: { id: string; sha256: string }, project: st
   const result = await fetch(href(ref.id), { credentials: 'same-origin', cache: 'no-store' })
   if (!result.ok) throw Error('Het uitvoeringsplan is niet beschikbaar.')
   const data = await result.arrayBuffer()
-  const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)), (byte) =>
-    byte.toString(16).padStart(2, '0'),
-  ).join('')
+  const digest = await sha256Of(data)
   if (digest !== ref.sha256) throw Error('Het opgeslagen plan wijkt af van de getoetste versie.')
   const plan = JSON.parse(new TextDecoder().decode(data)) as Proposal
   if (plan.schema !== 'lds.plan/v1' || plan.project !== project)
@@ -88,6 +87,7 @@ export function ProposalDialog({
           <p>{p.goal}</p>
           <div className="meta">
             <span>{p.target === 'web' ? label(p.recipe) : p.profile}</span>
+            {p.browser_contract && <span>Browserproef op twee breedtes</span>}
             <span>{p.minutes} min</span>
             <span>{p.max_requests} pogingen</span>
             <span>€ {p.budget}</span>

@@ -84,6 +84,11 @@ add(
 )
 add("browser", demo + "npm run test:e2e", "browser")
 add("functies", browser, "functies", 900)
+add(
+    "browserworker",
+    lock + "go test -p 2 -count=1 -tags browserproef -v ./internal/browserprobe",
+)
+functies("browserjob", "LDS_TEST_BROWSERJOB=1", "Automatische browserproef")
 functies("toegang", "LDS_TEST_TOEGANG=1", "Toetsenbord en toegankelijke bediening")
 functies("ondertekening", "LDS_TEST_SIGN=1", "Losse ondertekening")
 functies("import", "LDS_TEST_IMPORT=1", "Bestaande repositories")
@@ -162,6 +167,8 @@ uitgebreid = [
     "workerwissel",
     "pakket",
     "functies",
+    "browserworker",
+    "browserjob",
     "toegang",
     "ondertekening",
     "import",
