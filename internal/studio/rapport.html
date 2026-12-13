@@ -91,6 +91,7 @@ footer{padding:12px 2px}
 <p>{{.ProposalDoc.Risk}} · {{.ProposalDoc.Minutes}} minuten · kostenlimiet {{.ProposalDoc.Budget}} cent</p>
 <p class="sub">{{if .Proposal.Previewed}}Vooraf bekeken{{else}}Bij de start vastgelegd{{end}} · SHA-256</p><code class="hash">{{.Proposal.SHA256}}</code>
 {{with .ProposalDoc}}
+{{with .Fields}}<h4>Velden in het formulier</h4><ol>{{range .}}<li>{{.Label}} · {{naam .Kind}}</li>{{end}}</ol>{{end}}
 {{with .Steps}}<ol>{{range .}}<li>{{.Label}} · {{naam .Role}}{{if .Needs}} · na {{lijst .Needs}}{{end}}</li>{{end}}</ol>{{end}}
 <div class="grid">
 {{with .Assumptions}}<div><h4>Uitgangspunten</h4><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}

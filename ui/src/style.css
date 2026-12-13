@@ -3592,3 +3592,32 @@ dialog:has(.proposal) {
     font-size: 16px;
   }
 }
+
+/* De veldnamen en het type blijven naast elkaar op een telefoon. */
+.projectMode {flex-wrap:wrap}
+.projectMode button {min-width:100px}
+.formFields,.formPreview,.proposalFields {
+  border:1px solid var(--line);border-radius:11px;padding:13px;
+  min-width:0;background:#f8faf9;display:grid;gap:10px;overflow-wrap:anywhere
+}
+.formFields{margin:0 0 15px;container-type:inline-size}
+.formFields legend{font-size:14px;font-weight:650;padding:0 6px}
+.formFields p,.formPreview p,.proposalFields h3{margin:0}
+.formFields .pair .muted{white-space:nowrap;font-size:12px}
+.formPreview p{font-size:13px;color:var(--green)}
+.formLine{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(124px,1fr) 36px;gap:7px;align-items:center}
+.formLine input,.formLine select{font-size:14px;min-width:0;width:100%;padding:8px 9px}
+.formLine button{padding:7px}
+.proposalFields div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:13px}
+.proposalFields b{font-weight:550;white-space:nowrap;color:var(--green)}
+@media(max-width:540px){
+  .projectMode button{flex-basis:40%}
+  .formFields{padding:8px}
+  .formLine{grid-template-columns:minmax(0,1fr) minmax(112px,1fr) 30px;gap:4px}
+  .formLine input,.formLine select{padding:8px 5px}
+}
+@container(max-width:235px){
+  .formLine{grid-template-columns:minmax(0,1fr) 36px;padding:4px 0}
+  .formLine input{grid-column:1/-1}
+  .formFields .pair{flex-wrap:wrap}
+}

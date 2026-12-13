@@ -100,3 +100,61 @@ func TestDrieReceptenEnGebrokenKnop(t *testing.T) {
 	}
 	fmt.Println("F151 PASS Takenlijst, teller en informatiepagina werkelijk bedienen op twee schermformaten zonder extern netwerk")
 }
+
+func TestCatalogusEnVrijeVelden(t *testing.T) {
+	d := os.Getenv("KETEN")
+	chrome := os.Getenv("LDS_CHROMIUM")
+	if chrome == "" {
+		chrome = filepath.Join(d, "cache/browsers/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell")
+	}
+	core, err := filepath.Abs("../../node_modules/playwright-core")
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, err := New(filepath.Dir(chrome), core, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range contract.Starters() {
+		in := contract.Claim{Schema: contract.Schema, Kind: "review", Name: s.Name, Prompt: s.Goal, Fields: s.Fields, Recipe: s.Recipe, Files: artifact.Files{"lds.project.json": string(artifact.JSON(artifact.Recipe()))}, SHA: strings.Repeat("a", 40)}
+		in.Files, err = worker.Generate(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c := worker.Audit(in.Files); c.Status != "PASS" {
+			t.Fatal(c)
+		}
+		in.Artifact, err = worker.Build(in.Files)
+		if err != nil {
+			t.Fatal(err)
+		}
+		in.Digest = artifact.Hash(in.Artifact)
+		proof, err := e.Inspect(t.Context(), in)
+		if err != nil {
+			t.Fatal(s.ID, err)
+		}
+		c, ok := proof.Summary()
+		if !ok || c.Status != "PASS" || proof.Digest != in.Digest || proof.Commit != in.SHA || len(proof.Screens) != 2 {
+			t.Fatal("Ongeldige sjabloonproef", s.ID, c)
+		}
+		for _, shot := range proof.Screens {
+			cfg, err := png.DecodeConfig(bytes.NewReader(shot.PNG))
+			if err != nil || cfg.Width != shot.Width || cfg.Height != shot.Height || len(shot.Checks) != 13 {
+				t.Fatal("Onvolledige schermproef", s.ID)
+			}
+		}
+		plek := filepath.Join(d, "logs", "browserworker")
+		if err := os.MkdirAll(plek, 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(plek, s.ID+".html"), []byte(in.Files["index.html"]), 0600); err != nil {
+			t.Fatal(err)
+		}
+		in.Fields[0].Label = "Afwijkend"
+		if _, err = e.Inspect(t.Context(), in); err == nil {
+			t.Fatal("Vreemde invoervelden bij ongewijzigd pakket")
+		}
+		fmt.Println(s.ID, c.Detail)
+	}
+	fmt.Println("F187 PASS Elk sjabloon op twee breedtes bedienen en een afwijkende velddefinitie vóór het openen weigeren")
+}

@@ -52,6 +52,8 @@ func BrowserSteps(recipe string) []string {
 		actions = []string{"lege-invoer", "toevoegen", "enter", "afronden"}
 	case "teller":
 		actions = []string{"nul", "verhogen", "verlagen", "herstellen"}
+	case "register":
+		actions = []string{"verplicht", "toevoegen", "totalen", "zoeken", "annuleren", "wijzigen", "kopie", "weigeren", "verwijderen", "terugzetten"}
 	case "pagina":
 		actions = []string{"ingeklapt", "openen", "sluiten"}
 	default:

@@ -106,7 +106,11 @@ add(
 add("functies", browser, "functies", 900)
 add(
     "browserworker",
-    lock + "go test -p 2 -count=1 -tags browserproef -v ./internal/browserprobe",
+    lock
+    + "bash -ec 'go test -p 2 -count=1 -tags browserproef -v ./internal/browserprobe && node tests/e2e/lijsten.mjs'",
+)
+functies(
+    "sjablonen", "LDS_TEST_SJABLOON=1 LDS_BROWSERPROEF=1", "Projectsjablonen en de zelf"
 )
 functies("browserjob", "LDS_TEST_BROWSERJOB=1", "Automatische browserproef")
 functies("toegang", "LDS_TEST_TOEGANG=1", "Toetsenbord en toegankelijke bediening")
@@ -130,7 +134,7 @@ functies(
 )
 functies(
     "projectvraag",
-    'LDS_TEST_OFFLINE=1 LDS_TEST_VRAAG=1 LDS_MATERIAAL="${LDS_GESPREKSMATERIAAL:-$LDS_MATERIAAL}"',
+    "LDS_TEST_OFFLINE=1 LDS_TEST_VRAAG=1",
     "Projectgesprek met twee lokale programma",
     timeout=1950,
 )
@@ -204,6 +208,7 @@ uitgebreid = [
     "bewaren",
     "functies",
     "browserworker",
+    "sjablonen",
     "browserjob",
     "rondleiding",
     "toegang",

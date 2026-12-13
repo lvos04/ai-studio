@@ -17,6 +17,7 @@ import (
 )
 
 type ImportRequest struct {
+	Starter  string         `json:"starter,omitempty"`
 	SourceID string         `json:"source_id"`
 	Commit   string         `json:"commit"`
 	Name     string         `json:"name"`
@@ -39,6 +40,13 @@ func (m *change) Import(in ImportRequest) (Result, error) {
 	}
 	if !in.Confirm {
 		return nil, invalid("Bevestig het voorgestelde manifest")
+	}
+	var starter *contract.Starter
+	if in.Starter != "" {
+		starter = contract.LookupStarter(in.Starter)
+		if starter == nil || in.Target != "web" || in.Files != nil || len(in.Archive) > 0 || in.SourceID != "" {
+			return nil, invalid("Kies één bekend sjabloon voor een nieuw webproject")
+		}
 	}
 	f := in.Files
 	source := "nieuw"
@@ -79,7 +87,14 @@ func (m *change) Import(in ImportRequest) (Result, error) {
 	if e := f.Validate(); e != nil {
 		return nil, invalid(e.Error())
 	}
-	p := &Project{ID: artifact.ID(), Name: in.Name, Target: t.ID, Source: source, Created: m.now, Updated: m.now, Branch: "main", Files: f.Names(), Digest: f.Digest()}
+	if starter != nil {
+		f["sjabloon.json"] = string(artifact.JSON(starter)) + "\n"
+		f["README.md"] = fmt.Sprintf("# %s\n\n%s\n\n## Opzet\n\n%s, versie %s. Voor statisch web op het profiel %s.\n\nOpen de werkruimte, pas de velden aan en start de opdracht. Na de bouw open je index.html. Voeg een regel toe, zoek op de eerste veldnaam en controleer de totalen. Wijzig daarna de regel en probeer een gegevenskopie. Gegevens blijven alleen in het venster. Bewaar een kopie voordat je het sluit.\n\nGebruik alleen testgegevens. Er is geen licentie voor verdere verspreiding vastgesteld.\n", in.Name, starter.Goal, starter.Name, starter.Version, starter.Profile)
+		if e := f.Validate(); e != nil {
+			return nil, invalid(e.Error())
+		}
+	}
+	p := &Project{Starter: starter, ID: artifact.ID(), Name: in.Name, Target: t.ID, Source: source, Created: m.now, Updated: m.now, Branch: "main", Files: f.Names(), Digest: f.Digest()}
 	if e := m.service.Git.Init(m.ctx, p.ID); e != nil {
 		return nil, e
 	}
@@ -115,21 +130,22 @@ func (m *change) RetrySync(id string) (Result, error) {
 }
 
 type GoalRequest struct {
-	Browser       bool     `json:"browser"`
-	PlanSHA       string   `json:"plan_sha256,omitempty"`
-	Duo           *Duo     `json:"duo,omitempty"`
-	BuildImage    bool     `json:"build_image"`
-	Advice        bool     `json:"advice"`
-	RequireReview bool     `json:"require_review"`
-	Project       string   `json:"project"`
-	Prompt        string   `json:"goal"`
-	Recipe        string   `json:"recipe"`
-	Budget        int      `json:"budget"`
-	MaxRequests   int      `json:"max_requests"`
-	Minutes       int      `json:"minutes"`
-	Provider      string   `json:"provider"`
-	Base          string   `json:"commit"`
-	Requirements  []string `json:"requirements"`
+	Fields        []contract.Field `json:"fields,omitempty"`
+	Browser       bool             `json:"browser"`
+	PlanSHA       string           `json:"plan_sha256,omitempty"`
+	Duo           *Duo             `json:"duo,omitempty"`
+	BuildImage    bool             `json:"build_image"`
+	Advice        bool             `json:"advice"`
+	RequireReview bool             `json:"require_review"`
+	Project       string           `json:"project"`
+	Prompt        string           `json:"goal"`
+	Recipe        string           `json:"recipe"`
+	Budget        int              `json:"budget"`
+	MaxRequests   int              `json:"max_requests"`
+	Minutes       int              `json:"minutes"`
+	Provider      string           `json:"provider"`
+	Base          string           `json:"commit"`
+	Requirements  []string         `json:"requirements"`
 }
 type phase struct {
 	kind, label, role string
@@ -214,6 +230,8 @@ func (m *change) planGoal(in GoalRequest, preview bool) (Result, error) {
 		switch {
 		case p.Source != "nieuw":
 			in.Recipe = "bestaand"
+		case len(in.Fields) > 0:
+			in.Recipe = "register"
 		case strings.Contains(msg, "teller"):
 			in.Recipe = "teller"
 		case strings.Contains(msg, "taken"):
@@ -222,8 +240,14 @@ func (m *change) planGoal(in GoalRequest, preview bool) (Result, error) {
 			in.Recipe = "pagina"
 		}
 	}
-	if !slices.Contains([]string{"bestaand", "pagina", "taken", "teller"}, in.Recipe) {
+	if !slices.Contains([]string{"bestaand", "pagina", "taken", "teller", "register"}, in.Recipe) {
 		return nil, invalid("Onbekend bouwrecept")
+	}
+	if err := contract.CheckFields(in.Recipe, in.Fields); err != nil {
+		return nil, invalid(err.Error())
+	}
+	if in.Recipe == "register" && p.Target != "web" {
+		return nil, invalid("Formulier en lijst vereist een nieuw webproject")
 	}
 	if p.Source != "nieuw" && in.Recipe != "bestaand" {
 		return nil, invalid("Gebruik voor import een ongewijzigde bron")
@@ -236,7 +260,7 @@ func (m *change) planGoal(in GoalRequest, preview bool) (Result, error) {
 	if len(m.Goals) >= 500 {
 		return nil, conflict("Limiet van deze werkplaats bereikt")
 	}
-	g := &Goal{BuildImage: in.BuildImage, Advice: in.Advice, RequireReview: in.RequireReview, Author: m.actor, ID: artifact.ID(), Project: p.ID, Prompt: in.Prompt, Recipe: in.Recipe, Requirements: in.Requirements, Base: p.SHA, SHA: p.SHA, State: "QUEUED", Created: m.now, Deadline: m.now.Add(time.Duration(in.Minutes) * time.Minute), MaxRequests: in.MaxRequests}
+	g := &Goal{Fields: slices.Clone(in.Fields), BuildImage: in.BuildImage, Advice: in.Advice, RequireReview: in.RequireReview, Author: m.actor, ID: artifact.ID(), Project: p.ID, Prompt: in.Prompt, Recipe: in.Recipe, Requirements: in.Requirements, Base: p.SHA, SHA: p.SHA, State: "QUEUED", Created: m.now, Deadline: m.now.Add(time.Duration(in.Minutes) * time.Minute), MaxRequests: in.MaxRequests}
 	if in.Browser {
 		if p.Target != "web" || p.Source != "nieuw" || contract.BrowserSteps(g.Recipe) == nil {
 			return nil, invalid("De browserproef vereist een ingebouwd webrecept")
@@ -287,6 +311,12 @@ func (m *change) planGoal(in GoalRequest, preview bool) (Result, error) {
 	m.emit(p.ID, g.ID, "goal.created", fmt.Sprintf("Plan aangemaakt met %d taken en een menselijke uitgiftecontrole", len(g.Plan)+len(g.Extra)))
 	return Result{"id": g.ID, "job_id": g.Plan[0], "state": g.State}, nil
 }
+
+// Alleen een bytegelijk resultaat van dit recept mag als beheerde webapp worden
+// opgenomen en later als interactieve preview worden geopend.
+func (g *Goal) regenerate(p *Project, f artifact.Files) (artifact.Files, error) {
+	return worker.Generate(contract.Claim{Fields: g.Fields, Design: g.Design, Name: p.Name, Prompt: g.Prompt, Recipe: g.Recipe, Files: f})
+}
 func (m *change) implement(j *Job, g *Goal, in contract.Result) error {
 	p := m.Projects[g.Project]
 	if p.SHA != g.Base {
@@ -300,7 +330,7 @@ func (m *change) implement(j *Job, g *Goal, in contract.Result) error {
 		return e
 	}
 	// Ook een gecompromitteerde maker mag de voorgeschreven uitvoer niet vervangen.
-	expected, err := worker.Generate(contract.Claim{Design: g.Design, Name: p.Name, Prompt: g.Prompt, Recipe: g.Recipe, Files: f})
+	expected, err := g.regenerate(p, f)
 	if err != nil || !maps.Equal(expected, in.Files) || in.Files["index.html"] == "" || in.Files.CheckManifest() != nil {
 		return denied
 	}
@@ -455,6 +485,9 @@ func (m *change) approveRequest(g *Goal) {
 }
 func (m *change) approvalHash(ap *Approval, g *Goal) string {
 	args := []string{ap.Operation, ap.Project, g.ID, ap.Target, g.SHA, g.Artifact, g.Digest, g.Recipe, artifact.Hash(artifact.JSON(m.Trace(g))), ap.Expires.UTC().Format(time.RFC3339Nano), m.Nonces[ap.ID]}
+	if g.Fields != nil {
+		args = append(args, "formulier", artifact.Hash(artifact.JSON(g.Fields)))
+	}
 	if g.Proposal != nil {
 		args = append(args, "uitvoeringsplan", artifact.Hash(artifact.JSON(g.Proposal)))
 	}
@@ -588,6 +621,9 @@ func (m *change) Publish(in PublishRequest) (Result, error) {
 			return nil, e
 		}
 		evidence["proposal"] = g.Proposal
+		if g.Fields != nil {
+			evidence["fields"] = g.Fields
+		}
 	}
 	if g.BrowserContract != "" {
 		if e := m.checkedBrowser(g); e != nil {

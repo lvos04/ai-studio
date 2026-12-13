@@ -366,6 +366,9 @@ func (m *change) Claim(key string) (Result, error) {
 			claim.BuildImage = true
 			claim.Image = g.Image
 		}
+		if j.Kind == "implementatie" || (j.Kind == "review" && g.BrowserContract != "") {
+			claim.Fields = slices.Clone(g.Fields)
+		}
 		if j.Kind == "review" && g.BrowserContract != "" {
 			claim.Browser = g.BrowserContract
 			claim.Prompt = g.Prompt

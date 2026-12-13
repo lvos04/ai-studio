@@ -46,7 +46,9 @@ Playwright opent in iedere fase een schone browser. De eerste sessie maakt het p
 
 ## Automatische browserproef bij een opdracht
 
-Voer na de eerste voorbereiding `bash studio.sh testen bouwen browserworker browserjob` uit. Zie [de werkereisen](RUNNERS.md#een-controleworker-met-browserprofiel) voor de aanvullende onderdelen. De losse proef bestuurt de drie ingebouwde webrecepten met Chromium op 1280 × 800 en 390 × 844. Een opzettelijk defect aan de teller wordt op beide breedtes gezocht. Een afwijkend bestand en een geïmporteerd script worden vóór uitvoering geweigerd. De twee bewaarde beelden bij F149 horen bij de verwachte negatieve proef.
+Voer na de eerste voorbereiding `bash studio.sh testen bouwen browserworker browserjob sjablonen` uit. Zie [de werkereisen](RUNNERS.md#een-controleworker-met-browserprofiel) voor de aanvullende onderdelen. De losse proef bestuurt alle vier ingebouwde webrecepten met Chromium op 1280 × 800 en 390 × 844. Een opzettelijk defect aan de teller wordt op beide breedtes gezocht. Een afwijkend bestand en een geïmporteerd script worden vóór uitvoering geweigerd. De twee bewaarde beelden bij F149 horen bij de verwachte negatieve proef.
+
+De stap `sjablonen` start een nieuw lab en kiest de velden in de echte projectwizard. F188–F195 volgen dezelfde ingedeelde app van voorstel tot download. F187, F196 en F197 lezen de [sjablooncatalogus](internal/contract/starters.json) en controleren alle startindelingen op de browserworker en in drie browserengines. Een eigen gegevenskopie voor een ander formulier wordt geweigerd. De geautomatiseerde toegankelijkheidsmeting van deze voorbeeldapps staat los van de 41 toestanden van Studio zelf.
 
 De tweede proef bedient Studio via HTTPS. Zij opent het plan, schakelt de controle in, vergelijkt de twee schermafbeeldingen met de gedownloade PNG-bestanden en controleert het projectrapport en het uitgiftebewijs. Twee tabbladen simuleren intrekking tijdens het plannen. Vervolgens start de proef de gedownloade worker voor één project en verwijdert een bestand uitsluitend uit diens tijdelijke testkopie. De opdracht zonder werkende browser mag geen vrijgave krijgen.
 
@@ -94,7 +96,7 @@ flock "$LDS_STACK_LOCK" python3 scripts/bouw-voorganger.py
 ```
 
 6. Gebruik voor de programmametingen reguliere, vooraf geverifieerde Linux-bestanden op absolute paden. Stel `LDS_EXEC_MULTICA` in op `$KETEN/bin/multica`. Stel ook `LDS_EXEC_OPENAI`, `LDS_EXEC_OPENCODE`, `LDS_EXEC_ANTHROPIC`, `LDS_EXEC_ANTIGRAVITY`, `LDS_EXEC_CURSOR`, `LDS_EXEC_KIRO` en `LDS_EXEC_COPILOT` in. Geef uitsluitend het pad naar een uitvoerbaar bestand. Deel geen bestaande accountprofielen, tokens of wachtwoorden. Voor de offline tekstproef moeten de twee gebruikte programma’s eigendom van de tester zijn en mogen anderen ze niet kunnen wijzigen.
-7. Stel `LDS_ENGINE_DIR` in op de gecontroleerde lokale rekenkern en `LDS_MATERIAAL` op het gecontroleerde lokale gegevensbestand. Zie [PROVIDERS.md](PROVIDERS.md). De gegevens en externe programma’s worden niet meegeleverd. Ontbrekende vereisten laten de volledige meetreeks stoppen. Gebruik in dat geval alleen de beschikbare deelproeven en vermeld het ontbrekende bereik.
+7. Stel `LDS_ENGINE_DIR` in op de gecontroleerde lokale rekenkern, `LDS_MATERIAAL` op het gecontroleerde lokale ontwerpbestand en `LDS_GESPREKSMATERIAAL` op het afzonderlijke bestand voor projectvragen. Voor de volledige meetreeks moeten deze twee bestanden inhoudelijk verschillen. Zie [PROVIDERS.md](PROVIDERS.md). De gegevens en externe programma’s worden niet meegeleverd. Ontbrekende vereisten laten de volledige meetreeks stoppen. Gebruik in dat geval alleen de beschikbare deelproeven en vermeld het ontbrekende bereik.
 8. Optioneel kan `LDS_PLAN_PATH` naar het lokale bouwplan verwijzen om het openen en bladeren in de PDF mee te nemen. Het document wordt in de browser geopend. De proef gebruikt een afzonderlijke fictieve eis voor het project.
 
 ```bash

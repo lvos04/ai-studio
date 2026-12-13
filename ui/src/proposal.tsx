@@ -1,3 +1,4 @@
+import type { Field } from './model'
 import type { ReactNode } from 'react'
 import { ArrowRight, CircleCheck, Download, FileCheck2, GitBranch, X } from 'lucide-react'
 import { Commit, Modal, Note } from './common'
@@ -19,6 +20,7 @@ export type Proposal = {
   target: string
   profile: string
   recipe: string
+  fields?: Field[]
   browser_contract?: string
   budget: number
   minutes: number
@@ -93,6 +95,17 @@ export function ProposalDialog({
             <span>€ {p.budget}</span>
           </div>
         </div>
+        {p.fields && (
+          <section className="proposalFields">
+            <h3>Velden in het formulier</h3>
+            {p.fields.map((f) => (
+              <div key={f.label}>
+                <span>{f.label}</span>
+                <b>{label(f.kind)}</b>
+              </div>
+            ))}
+          </section>
+        )}
         {p.blocked && <Note kind="warn">{p.blocked}</Note>}
         <div className="proposalGrid">
           <div>

@@ -187,7 +187,7 @@ var rapportHTML string
 var vertaling = map[string]string{
 	"QUEUED": "In wachtrij", "LEASED": "Toegewezen", "RUNNING": "Bezig", "WAITING_APPROVAL": "Akkoord nodig", "WAITING_REVIEW": "Functieproef nodig", "WAITING_CHILD": "Wacht op deeltaak", "WAITING_QUOTA": "Wacht op quotum", "PAUSED": "Gepauzeerd",
 	"FAILED": "Mislukt", "CANCELED": "Gestopt", "SUCCEEDED": "Voltooid", "BLOCKED": "Geblokkeerd", "DIVERGED": "Afwijkende Git-versie", "SYNCED": "Gesynchroniseerd", "LOCAL": "Lokaal", "APPROVED": "Akkoord", "ACCEPTED": "Aanvaard", "REJECTED": "Afgewezen", "PENDING": "In afwachting", "DENIED": "Geweigerd", "EXPIRED": "Verlopen", "USED": "Gebruikt", "REVOKED": "Ingetrokken",
-	"PASS": "Voldoet", "FAIL": "Voldoet niet", "SKIP": "Overgeslagen", "maker": "Maker", "ci": "Bouw", "audit": "Controle", "teller": "Teller", "pagina": "Informatiepagina", "bestaand": "Bestaande bron", "taken": "Takenlijst", "install": "Geplaatst", "rollback": "Teruggezet", "remove": "Verwijderd",
+	"PASS": "Voldoet", "FAIL": "Voldoet niet", "SKIP": "Overgeslagen", "maker": "Maker", "ci": "Bouw", "audit": "Controle", "register": "Formulier en lijst", "tekst": "Tekst", "aantal": "Aantal", "keuze": "Ja of nee", "bedrag": "Bedrag in euro", "datum": "Datum", "teller": "Teller", "pagina": "Informatiepagina", "bestaand": "Bestaande bron", "taken": "Takenlijst", "install": "Geplaatst", "rollback": "Teruggezet", "remove": "Verwijderd",
 }
 var verslagSjabloon = template.Must(template.New("project").Funcs(template.FuncMap{
 	"naam": func(s string) string {

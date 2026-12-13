@@ -36,23 +36,24 @@ func (a Actor) Owner() bool        { return a.Role == "owner" }
 func (a Actor) Can(id string) bool { return a.Owner() || id != "" && a.Project == id }
 
 type Project struct {
-	LastPush     time.Time       `json:"last_push"`
-	OriginID     string          `json:"origin_id,omitempty"`
-	OriginCommit string          `json:"origin_commit,omitempty"`
-	Staging      string          `json:"staging,omitempty"`
-	Versions     []SourceVersion `json:"versions,omitempty"`
-	ID           string          `json:"id"`
-	Name         string          `json:"name"`
-	Target       string          `json:"target"`
-	Source       string          `json:"source"`
-	Base         string          `json:"base"`
-	SHA          string          `json:"sha"`
-	Branch       string          `json:"branch"`
-	Git          string          `json:"git"`
-	Digest       string          `json:"digest"`
-	Created      time.Time       `json:"created"`
-	Updated      time.Time       `json:"updated"`
-	Files        []string        `json:"files"`
+	Starter      *contract.Starter `json:"starter,omitempty"`
+	LastPush     time.Time         `json:"last_push"`
+	OriginID     string            `json:"origin_id,omitempty"`
+	OriginCommit string            `json:"origin_commit,omitempty"`
+	Staging      string            `json:"staging,omitempty"`
+	Versions     []SourceVersion   `json:"versions,omitempty"`
+	ID           string            `json:"id"`
+	Name         string            `json:"name"`
+	Target       string            `json:"target"`
+	Source       string            `json:"source"`
+	Base         string            `json:"base"`
+	SHA          string            `json:"sha"`
+	Branch       string            `json:"branch"`
+	Git          string            `json:"git"`
+	Digest       string            `json:"digest"`
+	Created      time.Time         `json:"created"`
+	Updated      time.Time         `json:"updated"`
+	Files        []string          `json:"files"`
 }
 type Intent struct {
 	ID    string    `json:"id"`
@@ -60,6 +61,7 @@ type Intent struct {
 	Until time.Time `json:"until"`
 }
 type Goal struct {
+	Fields          []contract.Field       `json:"fields,omitempty"`
 	BrowserContract string                 `json:"browser_contract,omitempty"`
 	Browser         *contract.BrowserProof `json:"browser,omitempty"`
 	Proposal        *PlanRef               `json:"proposal,omitempty"`

@@ -10,6 +10,7 @@ import {
   Box,
   FileUp,
   FolderPlus,
+  LayoutList,
   KeyRound,
   Link2,
   Pause,
@@ -54,6 +55,8 @@ function New({ w, close, error }: FormProps) {
   const [mode, setMode] = useState('nieuw'),
     [target, setTarget] = useState('web'),
     [file, setFile] = useState<File | null>(null)
+  const [template, setTemplate] = useState(w.state.starters[0].id)
+  const preset = w.state.starters.find((s) => s.id === template)!
   const options = (w.state.imports ?? []).filter((s) => !s.disabled)
   const [selected, choose] = useState(options[0]?.id || ''),
     [commit, setCommit] = useState(''),
@@ -81,6 +84,7 @@ function New({ w, close, error }: FormProps) {
         name: data.get('name'),
         target,
         confirm: true,
+        starter: mode === 'voorbeeld' ? template : undefined,
         source_id: mode === 'repository' ? selected : undefined,
         commit: mode === 'repository' ? commit : undefined,
         archive: mode === 'zip' && file ? await archive(file) : undefined,
@@ -95,10 +99,21 @@ function New({ w, close, error }: FormProps) {
   return (
     <Modal title="Nieuw project" close={close} subtitle="Begin met een eigen repository in de werkplaats.">
       <form className="stack" onSubmit={send}>
-        <div className="seg">
+        <div className="seg projectMode">
           <button type="button" aria-pressed={mode === 'nieuw'} onClick={() => setMode('nieuw')}>
             <FolderPlus size={17} />
             Leeg project
+          </button>
+          <button
+            type="button"
+            aria-pressed={mode === 'voorbeeld'}
+            onClick={() => {
+              setMode('voorbeeld')
+              setTarget('web')
+            }}
+          >
+            <LayoutList size={17} />
+            Sjabloon
           </button>
           <button type="button" aria-pressed={mode === 'zip'} onClick={() => setMode('zip')}>
             <FileUp size={17} />
@@ -119,6 +134,28 @@ function New({ w, close, error }: FormProps) {
           Projectnaam
           <input autoFocus name="name" required maxLength={70} placeholder="Bijvoorbeeld Mijn takenlijst" />
         </label>
+        {mode === 'voorbeeld' && (
+          <>
+            <label>
+              Projectsjabloon
+              <select value={template} onChange={(e) => setTemplate(e.target.value)}>
+                {w.state.starters.map((v) => (
+                  <option value={v.id} key={v.id}>
+                    {v.name} · v{v.version}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="formPreview">
+              <b>{preset.goal}</b>
+              <p>{preset.fields.map((f) => f.label).join(' · ')}</p>
+              <small>
+                Na het aanmaken kun je de velden wijzigen. Webapp met een lichte Linux-runner. Alleen
+                proefgebruik, geen vastgestelde verspreidingslicentie.
+              </small>
+            </div>
+          </>
+        )}
         {mode === 'repository' && (
           <>
             <label>
@@ -173,7 +210,11 @@ function New({ w, close, error }: FormProps) {
         )}
         <label>
           Doelplatform
-          <select value={target} onChange={(e) => setTarget(e.target.value)}>
+          <select
+            disabled={mode === 'voorbeeld'}
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+          >
             {w.state.targets.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
@@ -377,7 +418,7 @@ function RunnerForm({ w, close, error, id }: FormProps) {
         confirm: true,
       })
       close()
-    }, 'Runner ingepland. De volgende heartbeat bevestigt de capaciteit.')
+    }, 'Runner ingepland. De worker bevestigt zo hoeveel ruimte er is.')
   }
   return (
     <Modal
@@ -1156,7 +1197,7 @@ export function Integrations({ w }: Props) {
       )
         ? 'READY'
         : 'OFFLINE',
-      'Takenlijst, teller en informatiepagina. Geen externe modelaanroep.',
+      'Takenlijst, teller, informatiepagina of een eigen formulier. De ingebouwde recepten werken lokaal.',
     ],
     ['Multica', 'BLOCKED', 'Aanmelding en koppeling met een eigen server vereisen een aparte runtime.'],
     [

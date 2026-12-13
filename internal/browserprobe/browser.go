@@ -1,4 +1,4 @@
-// Package browserprobe bedient uitsluitend de drie ingebouwde webrecepten.
+// Package browserprobe bedient uitsluitend de ingebouwde webrecepten.
 // Het testproces heeft geen toegang tot de workeridentiteit of de beheer-API.
 package browserprobe
 

@@ -34,6 +34,40 @@ class Protocol(unittest.TestCase):
             "observation": "Titel wijkt af · Inleiding past · Kleur past",
         }
 
+    def test_gegevens_per_taak(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as td:
+            a, b = (Path(td) / x for x in ("ontwerp", "gesprek"))
+            a.write_text("bron voor het ontwerp")
+            b.write_text("andere bron voor gesprek")
+            a.chmod(0o600)
+            b.chmod(0o600)
+            meting = {"data_sha256": profiel.sha(a), "id": "voorbeeld"}
+            env = {"LDS_MATERIAAL": str(a), "LDS_GESPREKSMATERIAAL": str(b)}
+            with (
+                patch.dict(os.environ, env),
+                patch.object(profiel, "lokaal", return_value=dict(meting)),
+            ):
+                info = profiel.inventariseer("voorbeeld")
+                for soort in ("ontwerp", "tegenlezen", "gesprek"):
+                    taak = {"profiel": info, "taak": {"soort": soort}}
+                    gast, apart = profiel.profiel_voor_gast(taak)
+                    self.assertEqual(apart, soort == "gesprek")
+                    self.assertEqual(
+                        gast["profiel"]["data_sha256"],
+                        profiel.sha(profiel.gegevensbestand(apart)),
+                    )
+                    self.assertNotIn("dialog_sha256", gast["profiel"])
+                    self.assertEqual(info["dialog_sha256"], profiel.sha(b))
+                    self.assertEqual(info["data_sha256"], profiel.sha(a))
+                oud = {"profiel": meting, "taak": {"soort": "gesprek"}}
+                self.assertEqual(profiel.profiel_voor_gast(oud), (oud, False))
+                b.write_text("vervangen na registratie")
+                self.assertNotEqual(
+                    profiel.sha(profiel.gegevensbestand(True)), info["dialog_sha256"]
+                )
+
     def test_definitief_antwoord(self):
         tussen = {
             "type": "item.completed",

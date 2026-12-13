@@ -2177,6 +2177,7 @@ if (process.env.LDS_TEST_OFFLINE === '1') {
             LDS_EXEC_OPENCODE: process.env.LDS_EXEC_OPENCODE,
             LDS_ENGINE_DIR: process.env.LDS_ENGINE_DIR,
             LDS_MATERIAAL: process.env.LDS_MATERIAAL,
+            LDS_GESPREKSMATERIAAL: process.env.LDS_GESPREKSMATERIAAL,
           },
         },
       )
@@ -2283,6 +2284,10 @@ if (process.env.LDS_TEST_OFFLINE === '1') {
             expect(meet.network).toBe('loopback')
             expect(meet.project).toBe(pid)
             expect(meet.result.program.id).toBe(dienst)
+            if (process.env.LDS_GESPREKSMATERIAAL) {
+              expect(meet.result.program.dialog_sha256).toMatch(/^[a-f0-9]{64}$/)
+              expect(meet.result.program.data_sha256).not.toBe(meet.result.program.dialog_sha256)
+            }
             expect(meet.result.duration_ms).toBeGreaterThan(0)
             expect(meet.checks[0].status).toBe('PASS')
             const sha = createHash('sha256').update(bewijs).digest('hex')
@@ -2420,6 +2425,12 @@ if (process.env.LDS_TEST_OFFLINE === '1') {
       else if (id === 'openai') writeFileSync(join(output, 'tweede.json'), b)
       else writeFileSync(join(output, a.previous ? 'vervolg.json' : 'vraag.json'), b)
       expect(a).toMatchObject({ schema: 'lds.antwoord/v1', project: pid, status, program: { id } })
+      expect(a.data_sha256).toMatch(/^[a-f0-9]{64}$/)
+      expect(a.data_sha256).toBe(a.program.dialog_sha256 || a.program.data_sha256)
+      if (process.env.LDS_GESPREKSMATERIAAL) {
+        expect(a.program.dialog_sha256).toBe(a.data_sha256)
+        expect(a.program.data_sha256).not.toBe(a.data_sha256)
+      }
       await expect(laatst).toHaveAttribute('id', 'bericht-' + a.question)
       await expect(laatst.locator('.chatHash')).toContainText(createHash('sha256').update(b).digest('hex'))
       expect(a.question_sha256).toBe(
@@ -3531,6 +3542,9 @@ if (process.env.LDS_TEST_TOEGANG === '1') {
     await btn(p, 'Nieuw project').focus()
     await p.keyboard.press('Enter')
     await scan('Nieuw project')
+    await btn(box, 'Sjabloon').click()
+    await scan('Nieuw project uit een sjabloon')
+    await btn(box, 'Leeg project').click()
     for (let i = 0; i < 15; i++) {
       await p.keyboard.press('Tab')
       expect(await box.evaluate((e) => e.contains(document.activeElement))).toBe(true)
@@ -3546,6 +3560,20 @@ if (process.env.LDS_TEST_TOEGANG === '1') {
     await openProject(p, name)
     await scan('Werkruimte')
     await p.getByLabel('Opdracht', { exact: true }).fill('Houd de activiteiten bij')
+    await p.getByLabel('Bouwrecept').selectOption('register')
+    await scan('Velden in de webapp')
+    await p.setViewportSize({ width: 360, height: 800 })
+    await btn(p, 'Veld toevoegen').click()
+    await scan('Veldfout op telefoon')
+    await p.getByLabel('Naam van veld 3').fill('Datum')
+    await p.getByLabel('Soort veld 3').selectOption('datum')
+    await btn(p, 'Bekijk voorstel').click()
+    await expect(box).toContainText('Velden in het formulier')
+    await scan('Veldindeling in het plan')
+    await btn(box, 'Aanpassen').click()
+    await btn(p, 'Voorstel loslaten').click()
+    await p.setViewportSize({ width: 1440, height: 960 })
+    await p.getByLabel('Bouwrecept').selectOption('taken')
     await p.locator('.compose details > summary').click()
     await scan('Grenzen')
     await btn(p, 'Bekijk voorstel').click()
@@ -3624,7 +3652,7 @@ if (process.env.LDS_TEST_TOEGANG === '1') {
       'F132',
       'Toetsenbord gebruiken voor aanmelding, inhoudslink, zoeker, projectvenster en focusterugkeer',
       async () => {
-        expect(results.length).toBeGreaterThanOrEqual(37)
+        expect(results.length).toBeGreaterThanOrEqual(41)
         safe()
       },
     )
@@ -3731,6 +3759,280 @@ test('Onderbroken aanvragen, verversen en snel wisselen van project', async ({ p
   )
   safe()
 })
+
+if (process.env.LDS_TEST_SJABLOON === '1')
+  test('Projectsjablonen en de zelf ingedeelde webapp', async ({ page: p }) => {
+    test.setTimeout(155000)
+    const safe = await boundary(p)
+    const name = 'Buurtatelier'
+    const box = dialog(p)
+    const form = p.locator('.formFields')
+    const veld = (i: number) => p.getByLabel('Naam van veld ' + i, { exact: true })
+    const type = (i: number) => p.getByLabel('Soort veld ' + i, { exact: true })
+    const opdracht = p.getByLabel('Opdracht', { exact: true })
+    const bewijs = p.getByRole('region', { name: 'Browserbewijs' })
+    const wachtplan = () =>
+      p.waitForResponse((r) => r.url().endsWith('/v1/goals/proposal') && r.status() === 200)
+    let hash = ''
+    const fields = [
+      { label: 'Workshop', kind: 'tekst' },
+      { label: 'Bedrag', kind: 'bedrag' },
+      { label: 'Datum', kind: 'datum' },
+      { label: 'Plekken', kind: 'aantal' },
+      { label: 'Betaald', kind: 'keuze' },
+    ]
+    await login(p)
+    await check(
+      'F188',
+      'Ieder voorbeeld in de wizard bekijken en een nieuw project met versie en bewerkbare veldindeling maken',
+      async () => {
+        await btn(p, 'Nieuw project').click()
+        await box.getByLabel('Doelplatform').selectOption('windows')
+        await btn(box, 'Sjabloon').click()
+        await expect(box.getByLabel('Doelplatform')).toHaveValue('web')
+        await expect(box.getByLabel('Doelplatform')).toBeDisabled()
+        const keuze = box.getByLabel('Projectsjabloon')
+        await expect(keuze).toHaveValue('uitleen-v1')
+        await expect(box).toContainText('Teruggebracht')
+        await keuze.selectOption('voorraad-v1')
+        await expect(box).toContainText('Opbergplek')
+        await keuze.selectOption('bijdragen-v1')
+        await expect(box).toContainText('Bedrag')
+        await box.getByLabel('Projectnaam').fill(name)
+        await box.getByRole('checkbox').check()
+        await shot(p, '188-sjabloon')
+        const creation = p.waitForResponse((r) => r.url().endsWith('/v1/projects/import') && r.ok())
+        await btn(box, 'Project maken').click()
+        expect((await creation).request().postDataJSON().starter).toBe('bijdragen-v1')
+        await head(p, name)
+        await expect(p.getByText('Gesynchroniseerd', { exact: true }).first()).toBeVisible()
+        await expect(opdracht).toHaveValue('Tel de bijdragen voor de buurtactiviteit bij elkaar op.')
+        await expect(p.getByLabel('Bouwrecept')).toHaveValue('register')
+        await expect(veld(1)).toHaveValue('Omschrijving')
+        await expect(type(1)).toBeDisabled()
+        await expect(type(2)).toHaveValue('bedrag')
+        await expect(type(3)).toHaveValue('datum')
+        await makeRunner(p, 'Lijstcontrole')
+        await openProject(p, name)
+      },
+    )
+    await check(
+      'F189',
+      'Velden instellen op telefoonbreedte, dubbele namen en lege invoer weigeren en twee tot zes velden bewaken',
+      async () => {
+        await p.setViewportSize({ width: 360, height: 800 })
+        await btn(p, 'Veld 3 verwijderen').click()
+        await expect(btn(p, 'Veld 2 verwijderen')).toBeDisabled()
+        await expect(btn(p, 'Veld 1 verwijderen')).toBeDisabled()
+        await veld(1).fill('bedrag')
+        await expect(form.getByRole('alert')).toContainText('andere naam')
+        await expect(btn(p, 'Start opdracht')).toBeDisabled()
+        await veld(1).fill('Naam')
+        for (let i = 3; i < 7; i++) {
+          await btn(p, 'Veld toevoegen').click()
+          await expect(form.getByRole('alert')).toContainText('veld ' + i)
+          await expect(btn(p, 'Bekijk voorstel')).toBeDisabled()
+          if (i < 6) {
+            await veld(i).fill(fields[i - 1].label)
+            await type(i).selectOption(fields[i - 1].kind)
+          }
+        }
+        await expect(btn(p, 'Veld toevoegen')).toBeDisabled()
+        await btn(p, 'Veld 6 verwijderen').click()
+        await expect(form.getByRole('alert')).toHaveCount(0)
+        await opdracht.fill('/doel Houd de deelname aan de workshops bij.')
+        await expect(btn(p, 'Bekijk voorstel')).toBeEnabled()
+        expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+        await expect(p.locator('.toast')).toHaveCount(0, { timeout: 12_000 })
+        await shot(p, '189-velden-mobiel')
+        for (const width of [320, 360, 390, 540, 768]) {
+          await p.setViewportSize({ width, height: 844 })
+          expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+          const past = await type(2).evaluate((el: HTMLSelectElement) => {
+            const c = document.createElement('canvas').getContext('2d')!
+            const s = getComputedStyle(el)
+            c.font = s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily
+            const breedte = c.measureText(el.selectedOptions[0].text).width
+            return breedte + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight) + 22 <= el.clientWidth
+          })
+          expect(past, 'Het gekozen veldtype past bij ' + width + ' px').toBe(true)
+        }
+        await p.setViewportSize({ width: 1280, height: 940 })
+      },
+    )
+    await check(
+      'F190',
+      'De exacte veldvolgorde en soorten aan het plan binden. Alleen het vernieuwde voorstel kan starten',
+      async () => {
+        await p.locator('.compose details > summary').click()
+        await p.getByLabel('Automatische browserproef vereisen').check()
+        const before = wachtplan()
+        await btn(p, 'Bekijk voorstel').click()
+        const old = await (await before).json()
+        expect(old.plan.fields[0].label).toBe('Naam')
+        await expect(box).toContainText('Velden in het formulier')
+        await btn(box, 'Aanpassen').click()
+        await veld(1).fill('Workshop')
+        await expect(btn(p, 'Start opdracht')).toBeDisabled()
+        const after = wachtplan()
+        await btn(p, 'Voorstel bijwerken').click()
+        const updated = await (await after).json()
+        expect(updated.plan.fields).toEqual(fields)
+        expect(updated.sha256).not.toEqual(old.sha256)
+        hash = updated.sha256
+        await expect(box).toContainText('Workshop')
+        await expect(box).toContainText('Bedrag in euro')
+        await expect(box).toContainText('Ja of nee')
+        await shot(p, '190-veldplan')
+        await btn(box, 'Start volgens plan').click()
+        await expect(p.locator('.pipeline')).toHaveCount(1)
+      },
+    )
+    await check(
+      'F191',
+      'De afgeschermde browserworker doet dertien proeven per breedte en het afdrukbare rapport vermeldt elk veld',
+      async () => {
+        await expect(bewijs).toBeVisible({ timeout: 65000 })
+        for (const size of ['1280 × 800', '390 × 844'])
+          await expect(bewijs).toContainText(size + ' · 13 controles')
+        await expect(bewijs).toContainText('verwijderen · terugzetten · breedte · meldingen')
+        const report = (await download(p, 'Projectrapport')).toString()
+        for (const f of fields) expect(report).toContain(f.label)
+        expect(report).toContain(hash)
+        await btn(p, 'Bekijk preview').click()
+      },
+    )
+    const frame = p.frameLocator('iframe')
+    const find = (s: string) => frame.getByRole('button', { name: s, exact: true })
+    const regels = frame.locator('#regels>li')
+    const vul = async (titel: string, bedrag: string, aantal: string) => {
+      await frame.getByLabel('Workshop').fill(titel)
+      await frame.getByLabel('Bedrag').fill(bedrag)
+      await frame.getByLabel('Datum').fill('2027-03-26')
+      await frame.getByLabel('Plekken').fill(aantal)
+    }
+    await check(
+      'F192',
+      'De eigen webapp met het toetsenbord bedienen, invoergrenzen testen en bedragen tot de cent optellen',
+      async () => {
+        await expect(frame.getByRole('heading', { name })).toBeVisible()
+        await vul('Tekenen', '0.105', '2')
+        await find('Regel toevoegen').click()
+        await expect(regels).toHaveCount(0)
+        await expect(frame.locator('#status')).toContainText('Bedrag')
+        await vul('Tekenen', '0.10', '2')
+        await frame.getByLabel('Betaald').check()
+        await frame.getByLabel('Workshop').press('Enter')
+        await expect(regels).toHaveCount(1)
+        await vul('Schilderen', '0.20', '3')
+        await find('Regel toevoegen').click()
+        await expect(regels).toHaveCount(2)
+        const som = frame.locator('#som')
+        for (const value of ['0,30', '5', '1 van 2']) await expect(som).toContainText(value)
+        await frame.getByRole('searchbox').fill('schild')
+        await expect(regels).toHaveCount(1)
+        await expect(som).toContainText('0,20')
+        await find('Bewerk').click()
+        await frame.getByLabel('Bedrag').fill('15.20')
+        await find('Wijziging opslaan').click()
+        await expect(som).toContainText('15,30')
+        await shot(p, '192-atelieroefening')
+      },
+    )
+    await check(
+      'F193',
+      'Een foutieve kopie zonder deelimport afwijzen en een bevestigde verwijdering vanuit de juiste kopie herstellen',
+      async () => {
+        await frame.locator('summary').click()
+        await find('Kopie maken').click()
+        const data = frame.getByLabel('Kopie als JSON')
+        const json = JSON.parse(await data.inputValue())
+        expect(json.velden).toEqual(fields.map((f) => [f.label, f.kind]))
+        expect(json.regels[0]).toEqual(['Tekenen', '0.10', '2027-03-26', '2', '1'])
+        const breed = JSON.parse(JSON.stringify(json))
+        breed.regels[1][2] = '2027-02-30'
+        await data.fill(JSON.stringify(breed))
+        await find('Regels inlezen').click()
+        await expect(regels).toHaveCount(2)
+        await expect(frame.locator('#uitkomst')).toContainText('Geen regels toegevoegd')
+        await find('Verwijder').first().click()
+        await expect(frame.locator('.vraag')).toContainText('Tekenen')
+        await find('Ja, verwijder').click()
+        await expect(regels).toHaveCount(1)
+        await data.fill(JSON.stringify({ ...json, regels: [json.regels[0]] }))
+        await find('Regels inlezen').click()
+        await expect(regels).toHaveCount(2)
+        await expect(regels.last()).toContainText('Tekenen')
+        await expect(frame.locator('#som')).toContainText('15,30')
+      },
+    )
+    await check(
+      'F194',
+      'Zelfgemaakte app als ZIP vrijgeven, het plan en de browsercontrole narekenen en de download los openen',
+      async () => {
+        await btn(p, 'Beoordelen').click({ timeout: 18000 })
+        await expect(box).toContainText('26 controles op twee breedtes')
+        await box
+          .locator('[name=reason]')
+          .fill('Invoer, totalen en de teruggezette regels zelf gecontroleerd.')
+        for (const cb of await box.getByRole('checkbox').all()) await cb.check()
+        await btn(box, 'Proefversie vrijgeven').click()
+        await head(p, 'Uitgaven')
+        const uit = await download(p, 'Uitgiftebewijs')
+        const bestand = await download(p, 'Webpakket')
+        const doc = JSON.parse(uit.toString())
+        expect(doc.fields).toEqual(fields)
+        expect(doc.proposal.sha256).toBe(hash)
+        expect(doc.digest).toBe(createHash('sha256').update(bestand).digest('hex'))
+        expect(doc.browser).toMatchObject({ commit: doc.commit, digest: doc.digest, recipe: 'register' })
+        expect(doc.browser.screens.map((s: { checks: string[] }) => s.checks.length)).toEqual([13, 13])
+        const los = await extraPagina(p.context())
+        const html = execFileSync(
+          'python3',
+          [
+            '-c',
+            'import io,sys,zipfile;sys.stdout.buffer.write(zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())).read("index.html"))',
+          ],
+          { input: bestand },
+        )
+        await los.setContent(html.toString())
+        await expect(los.getByRole('heading', { name })).toBeVisible()
+        await expect(los.locator('#regels>li')).toHaveCount(0)
+        await los.getByLabel('Workshop').fill('Zaterdagatelier')
+        await los.getByLabel('Bedrag').fill('17.95')
+        await los.getByLabel('Datum').fill('2027-03-27')
+        await los.getByLabel('Plekken').fill('8')
+        await los.getByLabel('Betaald').check()
+        await btn(los, 'Regel toevoegen').click()
+        await expect(los.locator('#som')).toContainText('17,95')
+        await expect(los.locator('#regels>li')).toContainText('Zaterdagatelier')
+        await shot(los, '194-atelier-los')
+        await sluit(los)
+        writeFileSync(join(output, 'atelier.zip'), bestand)
+        writeFileSync(join(output, 'atelier.json'), uit)
+      },
+    )
+    await check(
+      'F195',
+      'Na heropenen de gewijzigde velden behouden en het recept ook vanuit een leeg project kiezen',
+      async () => {
+        await openProject(p, name)
+        await expect(p.getByLabel('Bouwrecept')).toHaveValue('register')
+        for (const [i, f] of fields.entries()) {
+          await expect(veld(i + 1)).toHaveValue(f.label)
+          await expect(type(i + 1)).toHaveValue(f.kind)
+        }
+        await makeProject(p, 'Los formulier')
+        await expect(p.getByLabel('Bouwrecept')).toHaveValue('taken')
+        await p.getByLabel('Bouwrecept').selectOption('register')
+        await expect(veld(1)).toHaveValue('Naam')
+        await expect(veld(2)).toHaveValue('Aantal')
+        await p.getByLabel('Bouwrecept').selectOption('pagina')
+        await expect(form).toHaveCount(0)
+      },
+    )
+    safe()
+  })
 
 if (process.env.LDS_TEST_BROWSERJOB === '1')
   test('Automatische browserproef bij een opdracht en een uitgave', async ({ page: p }) => {

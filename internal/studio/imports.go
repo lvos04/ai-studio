@@ -68,7 +68,7 @@ func (a *API) importProject(ctx context.Context, u session, op once, b []byte) (
 		}
 		return a.scopedChange(ctx, u.ID, op, u.current, func(m *change) (Result, error) { return m.Import(v) })
 	}
-	if v.Files != nil || len(v.Archive) > 0 || v.Commit == "" || !v.Confirm {
+	if v.Starter != "" || v.Files != nil || len(v.Archive) > 0 || v.Commit == "" || !v.Confirm {
 		return nil, invalid("Bevestig alleen de geselecteerde repository met de gecontroleerde commit")
 	}
 	source, err := a.sourceReader(ctx, v.SourceID)

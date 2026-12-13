@@ -10,7 +10,7 @@ lokale_proef() {
     done
     # Een proef mag geen ingestelde diensten, sleutelpaden of foutinjecties overnemen.
     unset LDS_IMPORTS_FILE LDS_LOCAL_RUNTIME_FILE LDS_TRUST_FILE LDS_TLS_CERT LDS_TLS_KEY LDS_HEALTH_FILE
-    unset LDS_TEST_BROWSERJOB
+    unset LDS_TEST_BROWSERJOB LDS_TEST_SJABLOON
     unset LDS_CONTAINER_GUARD LDS_TEST_OFFLINE LDS_TEST_IMPORT LDS_TEST_SIGN LDS_TEST_INCIDENT LDS_TEST_GITSTORING
     local opslag=()
     if [[ ${1:-} == --bewaren ]]; then opslag=(--bewaren); shift; fi

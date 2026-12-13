@@ -289,6 +289,15 @@
           "fence": {
             "type": "integer"
           },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/Field"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "files": {
             "additionalProperties": {
               "type": "string"
@@ -555,6 +564,18 @@
         },
         "type": "object"
       },
+      "Field": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Finding": {
         "additionalProperties": false,
         "properties": {
@@ -657,6 +678,15 @@
           "extra": {
             "items": {
               "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/Field"
             },
             "type": [
               "array",
@@ -1092,6 +1122,10 @@
             "pattern": "^[0-9a-f]{64}$",
             "type": "string"
           },
+          "dialog_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
           "engine_sha256": {
             "pattern": "^[0-9a-f]{64}$",
             "type": "string"
@@ -1162,6 +1196,9 @@
           "staging": {
             "type": "string"
           },
+          "starter": {
+            "$ref": "#/components/schemas/Starter"
+          },
           "target": {
             "type": "string"
           },
@@ -1214,6 +1251,15 @@
           "excluded": {
             "items": {
               "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/Field"
             },
             "type": [
               "array",
@@ -1636,6 +1682,42 @@
             "type": "string"
           },
           "target": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Starter": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/Field"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "goal": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "recipe": {
+            "type": "string"
+          },
+          "version": {
             "type": "string"
           }
         },
@@ -2319,6 +2401,39 @@
                   "duo": {
                     "$ref": "#/components/schemas/Duo"
                   },
+                  "fields": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "tekst",
+                            "aantal",
+                            "bedrag",
+                            "datum",
+                            "keuze"
+                          ],
+                          "type": "string"
+                        },
+                        "label": {
+                          "maxLength": 32,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 6,
+                    "minItems": 2,
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
                   "goal": {
                     "type": "string"
                   },
@@ -2361,6 +2476,7 @@
                       "teller",
                       "pagina",
                       "bestaand",
+                      "register",
                       ""
                     ],
                     "type": "string"
@@ -2921,6 +3037,39 @@
                   "duo": {
                     "$ref": "#/components/schemas/Duo"
                   },
+                  "fields": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "tekst",
+                            "aantal",
+                            "bedrag",
+                            "datum",
+                            "keuze"
+                          ],
+                          "type": "string"
+                        },
+                        "label": {
+                          "maxLength": 32,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 6,
+                    "minItems": 2,
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
                   "goal": {
                     "type": "string"
                   },
@@ -2963,6 +3112,7 @@
                       "teller",
                       "pagina",
                       "bestaand",
+                      "register",
                       ""
                     ],
                     "type": "string"
@@ -3066,6 +3216,39 @@
                   "duo": {
                     "$ref": "#/components/schemas/Duo"
                   },
+                  "fields": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "tekst",
+                            "aantal",
+                            "bedrag",
+                            "datum",
+                            "keuze"
+                          ],
+                          "type": "string"
+                        },
+                        "label": {
+                          "maxLength": 32,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 6,
+                    "minItems": 2,
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
                   "goal": {
                     "type": "string"
                   },
@@ -3104,6 +3287,7 @@
                       "teller",
                       "pagina",
                       "bestaand",
+                      "register",
                       ""
                     ],
                     "type": "string"
@@ -4495,6 +4679,14 @@
                     "type": "string"
                   },
                   "source_id": {
+                    "type": "string"
+                  },
+                  "starter": {
+                    "enum": [
+                      "uitleen-v1",
+                      "voorraad-v1",
+                      "bijdragen-v1"
+                    ],
                     "type": "string"
                   },
                   "target": {
@@ -6505,6 +6697,12 @@
                     "revision": {
                       "type": "integer"
                     },
+                    "starters": {
+                      "items": {
+                        "$ref": "#/components/schemas/Starter"
+                      },
+                      "type": "array"
+                    },
                     "studio": {
                       "$ref": "#/components/schemas/Public"
                     },
@@ -6549,7 +6747,8 @@
                     "studio",
                     "version",
                     "revision",
-                    "targets"
+                    "targets",
+                    "starters"
                   ],
                   "type": "object"
                 }
@@ -7143,7 +7342,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "browser_contract": {
-                    "const": "439fefe2e845f8d7b49ad7d6fcbda8bd77d4c236d4d715c406979b7957e6c269"
+                    "const": "5fd5193ea5f66b8197b77f43cff8e9f95ce6cffb948bf64f33e3906ecbdd91b1"
                   },
                   "code": {
                     "type": "string",

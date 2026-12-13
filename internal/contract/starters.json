@@ -1,0 +1,75 @@
+[
+  {
+    "id": "uitleen-v1",
+    "name": "Uitleenlijst",
+    "version": "1.0",
+    "license": "NOASSERTION",
+    "profile": "linux-docker-amd64",
+    "recipe": "register",
+    "goal": "Houd bij wie een boek heeft geleend en wanneer het terug moet zijn.",
+    "fields": [
+      {
+        "label": "Boektitel",
+        "kind": "tekst"
+      },
+      {
+        "label": "Geleend door",
+        "kind": "tekst"
+      },
+      {
+        "label": "Terug voor",
+        "kind": "datum"
+      },
+      {
+        "label": "Teruggebracht",
+        "kind": "keuze"
+      }
+    ]
+  },
+  {
+    "id": "voorraad-v1",
+    "name": "Voorraad",
+    "version": "1.0",
+    "license": "NOASSERTION",
+    "profile": "linux-docker-amd64",
+    "recipe": "register",
+    "goal": "Noteer het materiaal, de voorraad en de plek waar het ligt.",
+    "fields": [
+      {
+        "label": "Materiaal",
+        "kind": "tekst"
+      },
+      {
+        "label": "Aantal",
+        "kind": "aantal"
+      },
+      {
+        "label": "Opbergplek",
+        "kind": "tekst"
+      }
+    ]
+  },
+  {
+    "id": "bijdragen-v1",
+    "name": "Bijdragen",
+    "version": "1.0",
+    "license": "NOASSERTION",
+    "profile": "linux-docker-amd64",
+    "recipe": "register",
+    "goal": "Tel de bijdragen voor de buurtactiviteit bij elkaar op.",
+    "fields": [
+      {
+        "label": "Omschrijving",
+        "kind": "tekst"
+      },
+      {
+        "label": "Bedrag",
+        "kind": "bedrag"
+      },
+      {
+        "label": "Datum",
+        "kind": "datum"
+      }
+    ]
+  }
+]

@@ -26,6 +26,7 @@ type PlannedStep struct {
 }
 
 type Proposal struct {
+	Fields          []contract.Field   `json:"fields,omitempty"`
 	BrowserContract string             `json:"browser_contract,omitempty"`
 	Schema          string             `json:"schema"`
 	Project         string             `json:"project"`
@@ -59,7 +60,7 @@ func (m *change) proposal(p *Project, g *Goal) Proposal {
 	target, _ := contract.LookupTarget(p.Target)
 	doc := Proposal{
 		Schema: "lds.plan/v1", Project: p.ID, Name: p.Name, Target: p.Target, Profile: target.Profile, Source: p.Source, Base: g.Base,
-		Goal: g.Prompt, Requirements: g.Requirements, Recipe: g.Recipe, Minutes: int(g.Deadline.Sub(g.Created) / time.Minute),
+		Goal: g.Prompt, Requirements: g.Requirements, Recipe: g.Recipe, Fields: slices.Clone(g.Fields), Minutes: int(g.Deadline.Sub(g.Created) / time.Minute),
 		MaxRequests: g.MaxRequests, BuildImage: g.BuildImage, Advice: g.Advice, RequireReview: g.RequireReview,
 		Steps: []PlannedStep{}, Outputs: []string{}, Tests: []string{}, Assumptions: []string{},
 		Excluded: []string{"Externe accounts en betaalde aanvragen", "Publicatie, installatie en wijzigingen aan de host"},
@@ -75,7 +76,10 @@ func (m *change) proposal(p *Project, g *Goal) Proposal {
 	doc.Manifest = &manifest
 	doc.Risk = "Standaard"
 	doc.Assumptions = []string{"Voor de uitvoering zijn een maker, een controleur en een projectrunner nodig."}
-	if g.Recipe == "bestaand" {
+	if g.Recipe == "register" {
+		doc.Assumptions = append(doc.Assumptions, "De gekozen velden bepalen de invoer, zoekfunctie en totalen van de lijst. Alle regels blijven in dit venster totdat je een kopie als tekst maakt.")
+		doc.Excluded = append(doc.Excluded, "Automatische opslag van de ingevulde lijst en delen tussen gebruikers")
+	} else if g.Recipe == "bestaand" {
 		doc.Assumptions = append(doc.Assumptions, "De bouw gebruikt de vastgelegde statische bron. Projectscripts worden niet uitgevoerd.")
 	} else {
 		doc.Assumptions = append(doc.Assumptions, "Het gekozen webrecept bepaalt de functies. De opdracht levert de beschrijving.")
@@ -134,7 +138,7 @@ func (m *change) checkedPlan(g *Goal) (*Proposal, error) {
 		doc.Schema != "lds.plan/v1" || doc.Project != g.Project || doc.Base != g.Base || doc.Goal != g.Prompt ||
 		!slices.Equal(doc.Requirements, g.Requirements) || doc.MaxRequests != g.MaxRequests ||
 		doc.Minutes != int(g.Deadline.Sub(g.Created)/time.Minute) || doc.Budget != 0 || doc.Blocked != "" ||
-		doc.Target != m.Projects[g.Project].Target || doc.Recipe != g.Recipe || doc.BuildImage != g.BuildImage ||
+		doc.Target != m.Projects[g.Project].Target || doc.Recipe != g.Recipe || !slices.Equal(doc.Fields, g.Fields) || doc.BuildImage != g.BuildImage ||
 		doc.RequireReview != g.RequireReview || doc.Advice != g.Advice || doc.BrowserContract != g.BrowserContract {
 		return nil, conflict("Het bewaarde uitvoeringsplan hoort niet bij deze opdracht")
 	}

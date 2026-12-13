@@ -72,12 +72,16 @@ def controleer_programmas(pakket, stappen, commit):
     schermen = json.loads((toegang / "toegang.json").read_bytes())
     contrast = json.loads((toegang / "contrast.json").read_bytes())
     eis(
-        len(schermen) >= 37
+        len(schermen) >= 41
         and len({s["naam"] for s in schermen}) == len(schermen)
         and {
             "Mobiele navigatie",
             "Inhoud van de afgeschermde preview",
             "Leessessie op telefoon",
+            "Nieuw project uit een sjabloon",
+            "Velden in de webapp",
+            "Veldfout op telefoon",
+            "Veldindeling in het plan",
         }.issubset({s["naam"] for s in schermen})
         and all(not s["uitval"] and s["regels"] > 5 for s in schermen)
         and all(
@@ -154,6 +158,25 @@ def controleer_programmas(pakket, stappen, commit):
         and register["onbekende_digest"] == "geweigerd",
         "De uitgave, aanvraag en het registerbewijs horen niet bij elkaar",
     )
+    sjablonen = pakket / "bewijs/stukken/sjablonen"
+    atelier = json.loads((sjablonen / "atelier.json").read_bytes())
+    eis(
+        atelier["digest"]
+        == sha(sjablonen / "atelier.zip")
+        == atelier["browser"]["digest"]
+        and atelier["commit"] == atelier["browser"]["commit"]
+        and atelier["browser"]["recipe"] == "register"
+        and [f["kind"] for f in atelier["fields"]]
+        == ["tekst", "bedrag", "datum", "aantal", "keuze"]
+        and [f["label"] for f in atelier["fields"]]
+        == ["Workshop", "Bedrag", "Datum", "Plekken", "Betaald"]
+        and len(atelier["browser"]["screens"]) == 2
+        and all(
+            len(s["checks"]) == 13 and s["denied"] == s["errors"] == 0
+            for s in atelier["browser"]["screens"]
+        ),
+        "Sjabloon, velden en browserbewijs van de proefapp verschillen",
+    )
     sessies = json.loads((pakket / "bewijs/stukken/bewaren/meting.json").read_bytes())
     eerste = sessies["nieuw"]
     eis(
@@ -175,6 +198,9 @@ def controleer_programmas(pakket, stappen, commit):
     eis(
         all(
             a["schema"] == "lds.antwoord/v1"
+            and a["data_sha256"]
+            == a["program"]["dialog_sha256"]
+            != a["program"]["data_sha256"]
             and a["project"] == vraag["project"]
             and a["commit"] == vraag["commit"]
             for a in antwoorden
@@ -404,6 +430,8 @@ def opleveren(meting):
             ("bewijs/stukken/rondleiding/Studio.webm", "Studio.webm"),
             ("bewijs/stukken/rondleiding/Studio.vtt", "Studio.vtt"),
             ("bewijs/stukken/rondleiding/webpakket.zip", "Buurtmarkt.zip"),
+            ("bewijs/stukken/sjablonen/atelier.zip", "Buurtatelier.zip"),
+            ("bewijs/stukken/sjablonen/194-atelier-los.png", "Buurtatelier.png"),
             ("bewijs/stukken/browser/05-werkruimte.png", "Werkruimte.png"),
             ("bewijs/stukken/browser/07-mobiel.png", "Mobiel.png"),
             ("bewijs/stukken/functies/projectrapport.pdf", "Voorbeeldproject.pdf"),

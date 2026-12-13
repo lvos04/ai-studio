@@ -37,6 +37,16 @@ Deze optie bewaart onder `$KETEN/werkplaats` de twee databases, Git, certificate
 
 Een ontbrekende of gewijzigde sleutel, een verplaatste map of een bezette poort stopt de start. Geef bij een poortconflict de eigen proef tijd om af te sluiten. Laat de bestaande map intact als de inrichting voortijdig is gestopt. Een nieuwe, lege uitpakmap geeft je een afzonderlijke werkplaats. Deze lokale optie vervangt geen back-up. Voor de afgescheiden container zie het [profiel met een eigen gegevensvolume](INSTALL_TRUENAS.md).
 
+## Een eigen formulier maken
+
+Kies **Nieuw project → Sjabloon**. Bij **Uitleenlijst**, **Voorraad** en **Bijdragen** zie je de startvelden vóór het aanmaken. In de werkruimte kun je de namen en soorten aanpassen. Begin met een tekstveld en kies maximaal vijf andere velden. Je kunt ook in een leeg webproject het recept **Formulier en lijst** kiezen.
+
+Geef je project bijvoorbeeld de naam *Buurtatelier*. Begin met *Bijdragen*. Verander het eerste veld in *Workshop*, kies **Veld toevoegen** en voeg *Plekken* als aantal en *Betaald* als ja of nee toe. Laat het voorstel zien en controleer de volgorde. Als je een veld wijzigt, moet je het voorstel bijwerken of loslaten voordat je kunt starten.
+
+Volg de bouw en vrijgave zoals hieronder. Open het webpakket en vul twee proefregels in. Het overzicht telt per kolom alleen de zichtbare resultaten op. Met de zoekbalk filter je de lijst. **Gegevens bewaren of terugzetten** maakt een kopie van alle regels, ook de verborgen regels. Kopieer de geselecteerde tekst zelf naar een privébestand. Bij inlezen voegt de app de regels toe. Een ongeldige regel weigert de hele import. De lijst heeft ruimte voor 200 regels.
+
+**Bij het sluiten of verversen van de voorbeeldapp verdwijnen de ingevulde regels.** De keuze voor `--bewaren` bewaart het Studio-project, de bron en de uitgave. De inhoud van je geopende formulier blijft in dat ene venster.
+
 ## Van opdracht tot download
 
 1. Kies **Projecten → Nieuw project**. Vul bijvoorbeeld *Mijn takenlijst* in, bekijk het manifest, bevestig en kies **Project maken**. Wacht op **Gesynchroniseerd**.
@@ -58,7 +68,7 @@ Kies **Preview** om te wisselen tussen de versies die de technische controles en
 
 Voor hulp bij een tekst kun je na het [koppelen van een lokaal programma](PROVIDERS.md#een-vraag-aan-een-lokaal-programma) in het project **Gesprek → Lokaal programma** openen. Wijs zelf een eerdere beurt aan als je een vervolgvraag stelt. Gebruik **Stop antwoord** om die ene beurt te stoppen.
 
-Opdrachten blijven binnen de gekozen recepten voor een takenlijst, teller, informatiepagina of bestaande webbron. Opdrachttekst geeft geen toegang tot een shell. Bij geïmporteerde bron is het scriptgedrag van de preview beperkt. Voor de afzonderlijk in te schakelen lokale tekstbewerking gelden de voorwaarden in [PROVIDERS.md](PROVIDERS.md).
+Opdrachten blijven binnen de gekozen recepten voor een takenlijst, teller, informatiepagina, zelf ingedeeld formulier of bestaande webbron. Opdrachttekst geeft geen toegang tot een shell. Bij geïmporteerde bron is het scriptgedrag van de preview beperkt. Voor de afzonderlijk in te schakelen lokale tekstbewerking gelden de voorwaarden in [PROVIDERS.md](PROVIDERS.md).
 
 ## Zelf controleren
 

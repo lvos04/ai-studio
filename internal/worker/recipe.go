@@ -16,6 +16,7 @@ import (
 	"studio.local/lds/internal/artifact"
 	"studio.local/lds/internal/contract"
 	"studio.local/lds/internal/webimage"
+	"studio.local/lds/templates/web"
 )
 
 const css = `:root{color-scheme:light;font:17px/1.5 system-ui,sans-serif;color:#142d37;background:#edf3f1}*{box-sizing:border-box}body{display:grid;place-items:center;min-height:100vh;margin:0;padding:24px}main{width:min(100%,680px);background:white;padding:clamp(20px,6vw,58px);border:1px solid #d5e0dc;border-radius:26px;box-shadow:0 12px 64px #2240350c}small{color:#176554;letter-spacing:.15em;font-weight:700}h1{font-size:clamp(2rem,7vw,3.8rem);line-height:1.04;letter-spacing:-.05em;overflow-wrap:anywhere}p{color:#52626b;overflow-wrap:anywhere}button,input{font:inherit;border:1px solid #afc8c0;border-radius:9px;padding:.65rem .95rem}button{background:#146652;border-color:#146652;color:white;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #0783c2;outline-offset:3px}input{min-width:0;flex:1}output{font-size:3rem;font-weight:700}form,li,section{display:flex;gap:.65rem;flex-wrap:wrap;align-items:center}li{justify-content:space-between;margin-top:.7rem;overflow-wrap:anywhere}ul{padding:0}li button{background:white;color:#146652}`
@@ -32,6 +33,9 @@ const landing = `<button aria-expanded="false" aria-controls="info" id="open">Me
 <script>const info=document.querySelector('#info'),btn=document.querySelector('#open');btn.onclick=()=>{info.hidden=!info.hidden;btn.setAttribute('aria-expanded',String(!info.hidden));btn.textContent=info.hidden?'Meer informatie':'Sluiten'}</script>`
 
 func Generate(in contract.Claim) (artifact.Files, error) {
+	if e := contract.CheckFields(in.Recipe, in.Fields); e != nil {
+		return nil, e
+	}
 	f := maps.Clone(in.Files)
 	if e := f.CheckManifest(); e != nil {
 		return nil, e
@@ -45,8 +49,24 @@ func Generate(in contract.Claim) (artifact.Files, error) {
 	if !artifact.SafeText(in.Name, 100) || !artifact.SafeText(in.Prompt, 1800) {
 		return nil, errors.New("ongeldig taakdoel")
 	}
+	titel, doel := in.Name, strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(in.Prompt, "/doel"), "/goal"))
+	accent := "#146652"
+	if in.Design != nil {
+		if !in.Design.Valid() {
+			return nil, errors.New("onjuist lokaal ontwerp")
+		}
+		titel, doel = in.Design.Title, in.Design.Intro
+		accent = map[string]string{"groen": "#146652", "blauw": "#1d51a0", "paars": "#633a93"}[in.Design.Accent]
+	}
 	var body string
 	switch in.Recipe {
+	case "register":
+		document, err := web.Register(titel, doel, accent, in.Fields)
+		if err != nil {
+			return nil, err
+		}
+		f["index.html"] = document
+		return f, f.Validate()
 	case "taken":
 		body = todo
 	case "teller":
@@ -56,15 +76,9 @@ func Generate(in contract.Claim) (artifact.Files, error) {
 	default:
 		return nil, errors.New("onbekend lokaal recept")
 	}
-	name, prompt := html.EscapeString(in.Name), html.EscapeString(strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(in.Prompt, "/doel"), "/goal")))
+	name, prompt := html.EscapeString(titel), html.EscapeString(doel)
 	style := css
 	if in.Design != nil {
-		if !in.Design.Valid() {
-			return nil, errors.New("onjuist lokaal ontwerp")
-		}
-		name = html.EscapeString(in.Design.Title)
-		prompt = html.EscapeString(in.Design.Intro)
-		accent := map[string]string{"groen": "#146652", "blauw": "#1d51a0", "paars": "#633a93"}[in.Design.Accent]
 		style = strings.NewReplacer("#146652", accent, "#176554", accent).Replace(style)
 	}
 	f["index.html"] = fmt.Sprintf(`<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>%s</title><style>%s</style></head>

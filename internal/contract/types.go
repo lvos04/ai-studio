@@ -108,6 +108,7 @@ type MessageReply struct {
 }
 
 type Claim struct {
+	Fields       []Field        `json:"fields,omitempty"`
 	Reading      *Reading       `json:"reading,omitempty"`
 	Previous     *DialogContext `json:"previous,omitempty"`
 	Browser      string         `json:"browser_contract,omitempty"`

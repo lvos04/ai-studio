@@ -1,3 +1,4 @@
+import { FormFields, fieldError } from './fields'
 import { PlanStatus, ProposalDialog, type Proposed } from './proposal'
 import { Board, StopGoal, toestand } from './board'
 import { Conversation } from './conversation'
@@ -48,6 +49,7 @@ import {
   label,
   short,
   programName,
+  type Field,
   type Goal,
   type Job,
   type Project,
@@ -613,9 +615,19 @@ function PlanInput({ onSelect }: { onSelect: (v: string) => void }) {
     </>
   )
 }
-function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) {
-  const [prompt, setPrompt] = useState(''),
-    [recipe, setRecipe] = useState(p.source === 'nieuw' ? 'taken' : 'bestaand')
+function Composer({ p, w, pending, last }: { p: Project; w: Work; pending: boolean; last?: Goal }) {
+  const [prompt, setPrompt] = useState(!last && p.starter ? p.starter.goal : ''),
+    [recipe, setRecipe] = useState(
+      p.source !== 'nieuw' ? 'bestaand' : last?.fields ? 'register' : (p.starter?.recipe ?? 'taken'),
+    )
+  const [fields, setFields] = useState<Field[]>(
+    last?.fields ??
+      p.starter?.fields ?? [
+        { label: 'Naam', kind: 'tekst' },
+        { label: 'Aantal', kind: 'aantal' },
+      ],
+  )
+  const problem = recipe === 'register' ? fieldError(fields) : ''
   const [reqs, setReqs] = useState<string[]>([]),
     [minutes, setMinutes] = useState(60),
     [limit, setLimit] = useState(16),
@@ -662,6 +674,7 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
     commit: p.sha,
     goal: prompt,
     recipe,
+    fields: recipe === 'register' ? fields : undefined,
     requirements: reqs,
     require_review: manual || !!duo,
     duo,
@@ -677,6 +690,7 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
   const stale = !!proposal && proposal.input !== input
   const unavailable =
     !prompt.trim() ||
+    !!problem ||
     emptyCommand ||
     (!!designer && !duo) ||
     (browser && !browserWorker) ||
@@ -753,9 +767,15 @@ function Composer({ p, w, pending }: { p: Project; w: Work; pending: boolean }) 
           </button>
         </div>
       ))}
+      {recipe === 'register' && <FormFields fields={fields} change={setFields} error={problem} />}
       <div className="composeTools">
         <select aria-label="Bouwrecept" value={recipe} onChange={(e) => setRecipe(e.target.value)}>
-          {(p.source === 'nieuw' ? ['taken', 'teller', 'pagina'] : ['bestaand']).map((v) => (
+          {(p.source !== 'nieuw'
+            ? ['bestaand']
+            : p.target === 'web'
+              ? ['taken', 'teller', 'pagina', 'register']
+              : ['taken', 'teller', 'pagina']
+          ).map((v) => (
             <option key={v} value={v}>
               {label(v)}
             </option>
@@ -1288,7 +1308,7 @@ export function Workspace({ w }: Props) {
       {tab === 'werk' && (
         <div className="cols">
           <div className="stack large">
-            {w.owner && <Composer p={p} w={w} pending={active} />}
+            {w.owner && <Composer key={p.id} p={p} w={w} pending={active} last={goals[0]} />}
             {goals.map((g) => (
               <Pipeline key={g.id} g={g} w={w} review={() => plan(g)} />
             ))}

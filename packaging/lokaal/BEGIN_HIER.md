@@ -12,6 +12,8 @@ Gebruik een eigen Linux-testomgeving en een gewone gebruiker. Benodigd zijn Pyth
 4. Maak een project en een runner. Volg de [korte oefening](bron/README.md#van-opdracht-tot-download). Gebruik alleen verzonnen testgegevens.
 5. Download je resultaat vóór je afsluit. **Ctrl+C verwijdert de tijdelijke projecten, databases en accounts.**
 
+Voor een aanpasbare app kies je **Nieuw project → Sjabloon → Bijdragen**. Bekijk in de [oefening voor een eigen formulier](bron/README.md#een-eigen-formulier-maken) hoe je de invoervelden wijzigt. De los meegeleverde `Buurtatelier.zip` bevat de met Studio gemaakte app. Pak die apart uit en open `index.html` in een browser. Gebruik in de app **Kopie maken** en bewaar de tekst voordat je het venster vernieuwt of sluit.
+
 ### Bewaren tussen twee sessies
 
 Wil je de volgende keer je proefproject terugzien? Kies dan **vanaf het begin** `bash Probeer.sh --bewaren`. Sluit af met Ctrl+C en wacht tot de werkplaats is bewaard. Herhaal voor elke sessie dezelfde opdracht in dezelfde map. De gewone start houdt zijn tijdelijke, lege lab.

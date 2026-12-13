@@ -54,7 +54,7 @@ func (c catalog) properties(t reflect.Type) M {
 		switch name {
 		case "password", "otp", "grant", "code":
 			entry["writeOnly"] = true
-		case "sha256", "data_sha256", "engine_sha256", "draft_sha256", "plan_sha256", "arguments_hash":
+		case "sha256", "data_sha256", "dialog_sha256", "engine_sha256", "draft_sha256", "plan_sha256", "arguments_hash":
 			entry["pattern"] = "^[0-9a-f]{64}$"
 		}
 		fields[name] = entry
@@ -111,6 +111,11 @@ func (c catalog) body(r route) M {
 		}
 		fields["target"] = choice(names...)
 		fields["confirm"] = M{"const": true}
+		var starters []string
+		for _, v := range contract.Starters() {
+			starters = append(starters, v.ID)
+		}
+		fields["starter"] = choice(starters...)
 	case "goals", "builds", "goals/proposal":
 		if r.path == "goals/proposal" {
 			delete(fields, "plan_sha256")
@@ -119,7 +124,10 @@ func (c catalog) body(r route) M {
 		fields["provider"] = choice("lokaal", "")
 		fields["minutes"] = M{"type": "integer", "minimum": 0, "maximum": 720, "default": 60}
 		fields["max_requests"] = M{"type": "integer", "anyOf": []M{{"const": 0}, {"minimum": 5, "maximum": 64}}, "default": 16}
-		fields["recipe"] = choice("taken", "teller", "pagina", "bestaand", "")
+		fields["recipe"] = choice("taken", "teller", "pagina", "bestaand", "register", "")
+		fields["fields"].(M)["minItems"] = 2
+		fields["fields"].(M)["maxItems"] = 6
+		fields["fields"].(M)["items"] = object(M{"label": M{"type": "string", "minLength": 1, "maxLength": 32}, "kind": choice("tekst", "aantal", "bedrag", "datum", "keuze")}, "label kind")
 		fields["requirements"].(M)["maxItems"] = 12
 	case "capacity":
 		fields["health"] = choice("ok", "alarm")
@@ -185,7 +193,7 @@ func (c catalog) reply(r route) M {
 		case "usage":
 			return c.typ(reflect.TypeOf(studio.Usage{}))
 		case "state":
-			return M{"type": "object", "properties": M{"worker_kit": M{"oneOf": []M{{"type": "null"}, object(M{"worker_sha256": text(), "certificate_sha256": text(), "worker_version": text()}, "worker_sha256 certificate_sha256 worker_version")}}, "studio": c.typ(reflect.TypeOf(studio.Public{})), "revision": number(), "version": text(), "targets": array(c.typ(reflect.TypeOf(contract.Target{})))}, "required": []string{"studio", "version", "revision", "targets"}}
+			return M{"type": "object", "properties": M{"worker_kit": M{"oneOf": []M{{"type": "null"}, object(M{"worker_sha256": text(), "certificate_sha256": text(), "worker_version": text()}, "worker_sha256 certificate_sha256 worker_version")}}, "studio": c.typ(reflect.TypeOf(studio.Public{})), "revision": number(), "version": text(), "starters": array(c.typ(reflect.TypeOf(contract.Starter{}))), "targets": array(c.typ(reflect.TypeOf(contract.Target{})))}, "required": []string{"studio", "version", "revision", "targets", "starters"}}
 		case "projects/{id}/source":
 			return object(M{"files": c.typ(reflect.TypeOf(artifact.Files{})), "commit": text()}, "files commit")
 		case "jobs/{id}/terminal":

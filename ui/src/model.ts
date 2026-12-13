@@ -2,7 +2,19 @@ export type Actor = { id: string; name: string; role: string; project: string }
 export type User = Actor & { csrf: string; mfa: boolean }
 export type Session = { user?: User; bootstrap: boolean; version: string }
 export type Entry = { id: string; project: string; created: string }
+export type Field = { label: string; kind: string }
+export type Starter = {
+  id: string
+  name: string
+  version: string
+  license: string
+  goal: string
+  profile: string
+  recipe: string
+  fields: Field[]
+}
 export type Project = {
+  starter?: Starter
   last_push: string
   origin_id?: string
   origin_commit?: string
@@ -44,6 +56,7 @@ export type Program = {
   sha256: string
   engine_sha256: string
   data_sha256: string
+  dialog_sha256?: string
 }
 export const programName = (id: string) =>
   id === 'openai' ? 'OpenAI' : id === 'opencode' ? 'OpenCode' : id
@@ -67,6 +80,7 @@ export type BrowserProof = {
   screens: BrowserScreen[]
 }
 export type Goal = Entry & {
+  fields?: Field[]
   browser_contract?: string
   browser?: BrowserProof
   proposal?: { id: string; sha256: string; previewed: boolean }
@@ -295,6 +309,7 @@ export type State = {
   revision: number
   studio: Studio
   targets: Target[]
+  starters: Starter[]
   forgejo: boolean
   lab: boolean
   now: string
@@ -375,6 +390,12 @@ export const title: Record<string, string> = {
   ci: 'Bouw',
   taken: 'Takenlijst',
   teller: 'Teller',
+  register: 'Formulier en lijst',
+  tekst: 'Tekst',
+  aantal: 'Aantal',
+  bedrag: 'Bedrag in euro',
+  datum: 'Datum',
+  keuze: 'Ja of nee',
   pagina: 'Informatiepagina',
   bestaand: 'Eigen bron',
   owner: 'Beheerder',

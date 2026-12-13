@@ -10,6 +10,7 @@ import (
 // Program is een expliciet toegestaan, uitsluitend lokaal uitvoerprofiel.
 // Namen van bestanden, gebruikers, sleutels en aanmeldprofielen gaan niet mee.
 type Program struct {
+	Dialog  string `json:"dialog_sha256,omitempty"`
 	ID      string `json:"id"`
 	Version string `json:"version"`
 	Digest  string `json:"sha256"`
@@ -20,7 +21,14 @@ type Program struct {
 var shaPattern = regexp.MustCompile("^[0-9a-f]{64}$")
 
 func (p Program) Valid() bool {
-	return (p.ID == "openai" && p.Version == "0.177.3" || p.ID == "opencode" && p.Version == "2.4.2") && shaPattern.MatchString(p.Digest) && shaPattern.MatchString(p.Engine) && shaPattern.MatchString(p.Data)
+	return (p.ID == "openai" && p.Version == "0.177.3" || p.ID == "opencode" && p.Version == "2.4.2") && shaPattern.MatchString(p.Digest) && shaPattern.MatchString(p.Engine) && shaPattern.MatchString(p.Data) && (p.Dialog == "" || shaPattern.MatchString(p.Dialog))
+}
+
+func (p Program) DialogDigest() string {
+	if p.Dialog != "" {
+		return p.Dialog
+	}
+	return p.Data
 }
 
 type Design struct {

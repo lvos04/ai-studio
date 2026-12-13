@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Titel}}</title>
+  <style>
+    :root{font:16px/1.48 system-ui,sans-serif;color:#172e36;background:#f3f5f4;color-scheme:light;--accent:{{.Accent}}}
+    *{box-sizing:border-box}
+    body{margin:0}
+    main{max-width:1080px;padding:clamp(16px,4vw,48px) clamp(14px,4vw,40px);margin:auto}
+    h1,h2,p{margin:0;overflow-wrap:anywhere}
+    h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.15;letter-spacing:-.03em}
+    h2{font-size:1.18rem;line-height:1.4;letter-spacing:-.02em}
+    header{margin-bottom:26px}
+    header p{max-width:66ch;margin-top:8px;white-space:pre-wrap}
+    header b{display:flex;align-items:center;gap:8px;color:var(--accent);font-size:.77rem;letter-spacing:.105em;text-transform:uppercase;margin-bottom:12px}
+    p,small,dt,footer{color:#4b6067}
+    .vlak{background:#fff;border:1px solid #d5dfdd;border-radius:16px;box-shadow:0 2px 6px #26393306;padding:clamp(16px,2.6vw,24px);min-width:0}
+    .kolommen{display:grid;grid-template-columns:minmax(274px, .75fr) minmax(0,1.25fr);gap:20px;align-items:start}
+    label{display:grid;gap:5px;font-weight:635;font-size:.92rem;overflow-wrap:anywhere}
+    #velden{display:grid;gap:14px;margin:18px 0}
+    input,button,textarea{border-radius:8px;border:1px solid #9aada9;background:white;font:inherit;color:inherit;padding:9px 12px;min-height:44px;min-width:0;max-width:100%}
+    input:not([type=checkbox]),textarea{width:100%;font-size:1rem;font-weight:400}
+    input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--accent)}
+    .keuze{display:flex;align-items:center;gap:9px;min-height:35px}
+    button{color:var(--accent);font-weight:650;font-size:.93rem;cursor:pointer}
+    button:hover{background:#f0f5f3}
+    button.hoofd{color:white;background:var(--accent);border-color:transparent}
+    button.hoofd:hover{filter:brightness(.91)}
+    :focus-visible{outline:3px solid #1877ac;outline-offset:3px}
+    [hidden]{display:none!important}
+    .acties,.kop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .kop{justify-content:space-between}
+    #aantal{border-radius:30px;font-weight:670;background:#eaf2ef;color:var(--accent);padding:4px 12px;font-size:.87rem}
+    #zoeklabel{margin-top:16px}
+    #zoek{background:#f8faf9}
+    #som{display:flex;flex-wrap:wrap;gap:8px 20px;list-style:none;padding:0;margin:14px 0}
+    #som li{font-size:.88rem;min-width:0;overflow-wrap:anywhere;color:#4b6067}
+    #som b{display:block;color:#172e36;font-size:1.08rem}
+    #leeg{border:1px dashed #c5d5d0;background:#f9fbfa;border-radius:10px;text-align:center;padding:30px 12px}
+    #regels{display:grid;gap:8px;padding:0;margin:0;list-style:none}
+    #regels>li{border-top:1px solid #dce5e1;padding-top:14px;min-width:0}
+    dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:7px 12px;margin:0 0 10px}
+    dl div:first-child{grid-column:1/-1}
+    dl div:first-child dd{font-size:1.07rem;font-weight:685}
+    dt{font-size:.82rem}
+    dt,dd{overflow-wrap:anywhere}
+    dd{margin:0;font-size:.98rem}
+    .wis{color:#a12729}
+    #regels .acties button{padding:7px 10px;font-size:.88rem}
+    .vraag{background:#fff6ee;border-radius:9px;padding:12px;margin:8px 0}
+    .vraag p{color:#643c22;margin-bottom:10px}
+    #status{color:var(--accent);font-size:.94rem;font-weight:600}
+    #status:not(:empty){margin-top:14px}
+    details{margin-top:20px}
+    summary{color:var(--accent);font-weight:650;cursor:pointer}
+    details p,details .acties,details label{margin-top:12px}
+    textarea{min-height:102px;resize:vertical}
+    footer{margin:16px 3px 0;font-size:.85rem}
+    @media(max-width:730px){.kolommen{grid-template-columns:minmax(0,1fr);gap:14px}header{margin-bottom:18px}.vlak{border-radius:12px}}
+  </style>
+</head>
+<body>
+<main>
+<header>
+  <b><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"></rect><path d="M7 8h1m4 0h5M7 12h1m4 0h5M7 16h1m4 0h5"></path></svg>Mijn werkplaats</b>
+  <h1>{{.Titel}}</h1>
+  <p>{{.Doel}}</p>
+</header>
+<div class="kolommen">
+<section class="vlak" aria-labelledby="titel">
+  <h2 id="titel">Nieuwe regel</h2>
+  <div id="formulier" role="group" aria-labelledby="titel">
+    <div id="velden">
+    {{range $n,$v := .Velden}}
+      <label for="veld-{{$n}}"{{if eq $v.Kind "keuze"}} class="keuze"{{end}}>
+        {{if ne $v.Kind "keuze"}}<span>{{$v.Label}}</span>{{end}}
+        <input autocomplete="off" id="veld-{{$n}}" data-soort="{{$v.Kind}}" data-naam="{{$v.Label}}"
+          {{if eq $v.Kind "tekst"}}type="text" maxlength="100" required
+          {{else if eq $v.Kind "aantal"}}type="number" step="1" min="0" max="999999" required
+          {{else if eq $v.Kind "bedrag"}}type="number" step="0.01" min="-999999" max="999999" required
+          {{else if eq $v.Kind "datum"}}type="date" min="1900-01-01" max="2200-12-31" required
+          {{else}}type="checkbox"{{end}}>
+        {{if eq $v.Kind "keuze"}}<span>{{$v.Label}}</span>{{end}}
+        {{if eq $v.Kind "bedrag"}}<small>In euro, tot twee decimalen.</small>{{end}}
+      </label>
+    {{end}}
+    </div>
+    <div class="acties">
+      <button id="bewaar" type="button" class="hoofd">Regel toevoegen</button>
+      <button id="annuleer" type="button" hidden>Wijziging annuleren</button>
+    </div>
+  </div>
+  <p id="status" role="status"></p>
+</section>
+<section class="vlak" aria-labelledby="lijsttitel">
+  <div class="kop"><h2 id="lijsttitel">Overzicht</h2><span id="aantal"></span></div>
+  <label id="zoeklabel" for="zoek">Zoek in de lijst<input type="search" id="zoek" maxlength="100" placeholder="Zoek in alle velden"></label>
+  <ul id="som" aria-label="Totalen"></ul>
+  <p id="leeg"></p>
+  <ul id="regels" aria-label="Regels"></ul>
+</section>
+</div>
+<details class="vlak" id="kopie">
+  <summary>Gegevens bewaren of terugzetten</summary>
+  <p>Maak een kopie en bewaar de tekst in een eigen bestand. Om regels toe te voegen plak je de kopie hieronder. De velden moeten overeenkomen. Een kopie bevat alle regels, ook bij een zoekopdracht.</p>
+  <label for="gegevens">Kopie als JSON<textarea id="gegevens" spellcheck="false" maxlength="262144"></textarea></label>
+  <div class="acties">
+    <button id="maak" type="button">Kopie maken</button>
+    <button id="lees" type="button">Regels inlezen</button>
+  </div>
+  <p role="status" id="uitkomst"></p>
+</details>
+<footer>Alleen in dit venster · maximaal 200 regels · maak vóór het sluiten of vernieuwen een kopie.</footer>
+</main>
+<script>
+'use strict'
+const el = id => document.getElementById(id)
+const tekst = (tag,waarde) => {const e=document.createElement(tag);e.textContent=waarde;return e}
+const velden = Array.from(document.querySelectorAll('#velden input'))
+const schema = velden.map(v=>[v.dataset.naam,v.dataset.soort])
+const regels = []
+const euro = new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'})
+const getal = new Intl.NumberFormat('nl-NL')
+let wijzig = null, vraag = null
+const meld = waarde => {el('status').textContent=waarde}
+function weergave(v,i){
+  const soort=schema[i][1]
+  if(soort==='bedrag') return euro.format(Number(v))
+  if(soort==='aantal') return getal.format(Number(v))
+  if(soort==='datum') return v.split('-').reverse().join('-')
+  if(soort==='keuze') return v==='1'?'Ja':'Nee'
+  return v
+}
+function geldig(r){
+  return Array.isArray(r) && r.length===velden.length && r.every((v,i)=>{
+    if(typeof v!=='string'|| !v.trim() || v.trim()!==v || v.length>100 || /[\u0000-\u001f\u007f]/.test(v))return false
+    const soort=schema[i][1]
+    if(soort==='keuze')return v==='1'||v==='0'
+    if(soort==='tekst')return true
+    if(soort==='bedrag'&&!/^-?\d{1,6}(?:\.\d{1,2})?$/.test(v))return false
+    if(soort==='aantal'&&!/^\d{1,6}$/.test(v))return false
+    const check=velden[i].cloneNode()
+    check.value=v
+    return check.value===v && check.validity.valid
+  })
+}
+function sluiten(){
+  wijzig=null
+  velden.forEach(v=>{if(v.type==='checkbox')v.checked=false;else v.value=''})
+  el('titel').textContent='Nieuwe regel'
+  el('bewaar').textContent='Regel toevoegen'
+  el('annuleer').hidden=true
+}
+function starten(r){
+  vraag=null
+  wijzig=r
+  velden.forEach((v,i)=>{if(v.type==='checkbox')v.checked=r[i]==='1';else v.value=r[i]})
+  el('titel').textContent='Regel bewerken'
+  el('bewaar').textContent='Wijziging opslaan'
+  el('annuleer').hidden=false
+  meld('')
+  toon()
+  velden[0].focus()
+}
+function knop(naam,actie,klasse=''){
+  const b=tekst('button',naam)
+  b.type='button'
+  b.className=klasse
+  b.onclick=actie
+  return b
+}
+function regel(r){
+  const item=document.createElement('li'),waarden=document.createElement('dl')
+  r.forEach((v,i)=>{
+    const deel=document.createElement('div')
+    deel.append(tekst('dt',schema[i][0]),tekst('dd',weergave(v,i)))
+    waarden.append(deel)
+  })
+  item.append(waarden)
+  const acties=document.createElement('div')
+  acties.className='acties'
+  if(vraag===r){
+    const bevestiging=document.createElement('div')
+    bevestiging.className='vraag'
+    acties.append(knop('Annuleren',()=>{vraag=null;toon()}),knop('Ja, verwijder',()=>{
+      regels.splice(regels.indexOf(r),1)
+      if(wijzig===r)sluiten()
+      vraag=null
+      toon()
+      meld('Regel verwijderd.')
+      el('zoek').focus()
+    },'wis'))
+    bevestiging.append(tekst('p','Verwijder “'+r[0]+'” uit de lijst?'),acties)
+    item.append(bevestiging)
+  }else if(!wijzig){
+    acties.append(knop('Bewerk',()=>starten(r)),knop('Verwijder',()=>{
+      vraag=r;toon();el('regels').querySelector('.vraag button').focus()
+    },'wis'))
+    item.append(acties)
+  }else if(wijzig===r)item.append(tekst('small','Je bewerkt deze regel.'))
+  return item
+}
+function toon(){
+  const zoek=el('zoek').value.trim().toLocaleLowerCase('nl')
+  const zichtbaar=regels.filter(r=>!zoek || r.some((v,i)=>weergave(v,i).toLocaleLowerCase('nl').includes(zoek)))
+  el('regels').replaceChildren(...zichtbaar.map(regel))
+  el('leeg').hidden=zichtbaar.length>0
+  el('leeg').textContent=regels.length?'Geen regels gevonden.':'Voeg je eerste regel toe.'
+  el('aantal').textContent=zoek?zichtbaar.length+' van '+regels.length:regels.length+(regels.length===1?' regel':' regels')
+  el('som').replaceChildren()
+  schema.forEach(([naam,soort],i)=>{
+    if(!['aantal','bedrag','keuze'].includes(soort))return
+    const eenheid=soort==='bedrag'?100:1
+    const som=zichtbaar.reduce((n,r)=>n+Math.round(Number(r[i])*eenheid),0)/eenheid
+    const rij=tekst('li',naam)
+    rij.append(tekst('b',soort==='bedrag'?euro.format(som):soort==='keuze'?som+' van '+zichtbaar.length:getal.format(som)))
+    el('som').append(rij)
+  })
+}
+el('velden').onkeydown=e=>{
+  if(e.key==='Enter'&&!e.isComposing && e.target.type!=='checkbox'){e.preventDefault();el('bewaar').click()}
+}
+el('bewaar').onclick=()=>{
+  const ongeldig=velden.find(v=>!v.validity.valid || (v.type==='text'&&!v.value.trim()))
+  if(ongeldig){meld('Controleer het veld ' + ongeldig.dataset.naam + '.');ongeldig.focus();ongeldig.reportValidity();return}
+  const r=velden.map(v=>v.type==='checkbox'?(v.checked?'1':'0'):v.value.trim())
+  if(!geldig(r)){meld('Vul geldige waarden in. Gebruik voor aantallen hele getallen en voor bedragen maximaal twee decimalen.');return}
+  if(!wijzig && regels.length>=200){meld('De lijst bevat al 200 regels.');return}
+  if(wijzig){regels[regels.indexOf(wijzig)]=r;meld('Wijziging bewaard.')}
+  else {regels.push(r);meld('Regel toegevoegd.')}
+  vraag=null
+  el('zoek').value=''
+  sluiten()
+  toon()
+  velden[0].focus()
+}
+el('annuleer').onclick=()=>{sluiten();toon();meld('Wijziging geannuleerd.');velden[0].focus()}
+el('zoek').oninput=()=>{vraag=null;toon()}
+el('maak').onclick=()=>{
+  el('gegevens').value=JSON.stringify({versie:1,velden:schema,regels})
+  el('gegevens').select()
+  el('uitkomst').textContent='De volledige lijst is geselecteerd. Kopieer de tekst naar een eigen bestand.'
+}
+el('lees').onclick=()=>{
+  const invoer=el('gegevens').value
+  try{
+    if(invoer.length>262144)throw Error()
+    const d=JSON.parse(invoer)
+    if(d.versie!==1 || JSON.stringify(d.velden)!==JSON.stringify(schema) || !Array.isArray(d.regels) ||
+       !d.regels.length || d.regels.length+regels.length>200 || !d.regels.every(geldig))throw Error()
+    regels.push(...d.regels)
+    vraag=null
+    el('zoek').value=''
+    toon()
+    meld('')
+    el('gegevens').value=''
+    el('uitkomst').textContent='Ingelezen regels toegevoegd aan de lijst ('+d.regels.length+').'
+  }catch{el('uitkomst').textContent='Geen regels toegevoegd. Controleer de velden, de waarden en het maximum van 200 regels.'}
+}
+toon()
+</script>
+</body>
+</html>

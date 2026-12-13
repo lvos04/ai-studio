@@ -88,6 +88,7 @@ groepen = {
     "functies": "Studio bedienen",
     "browserworker": "Webrecepten en afwijkingen",
     "browserjob": "Browserproef per opdracht",
+    "sjablonen": "Projectsjablonen en eigen invoervelden",
     "rondleiding": "Studio van opdracht tot download",
     "toegang": "Toetsenbord en toegankelijkheid",
     "schermdekking": "Bereik in Chromium",
@@ -284,6 +285,7 @@ def controleer(meting, commit):
                     "ontwerp",
                     "projectvraag",
                     "browserjob",
+                    "sjablonen",
                     "rondleiding",
                     "herstel",
                 }
@@ -321,7 +323,7 @@ def functies(data):
             )
             f["stappen"].append(naam)
     gesorteerd = sorted(gevonden.values(), key=lambda entry: int(entry["id"][1:]))
-    verwacht = {f"F{i:02}" for i in range(1, 187)}
+    verwacht = {f"F{i:02}" for i in range(1, 198)}
     eis(
         gevonden.keys() == verwacht,
         "Onverwachte functienummers " + ", ".join(sorted(gevonden.keys() ^ verwacht)),
@@ -677,6 +679,7 @@ def maak_html(root, data, n, rijen, proeven, api):
         "browser",
         "functies",
         "browserworker",
+        "sjablonen",
         "browserjob",
         "ondertekening",
         "workerwissel",

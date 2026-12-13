@@ -5,6 +5,7 @@ export const engine = (requested || 'chromium') as 'chromium' | 'firefox' | 'web
 function name() {
   if (requested) return engine
   if (process.env.LDS_TEST_RONDLEIDING === '1') return 'rondleiding'
+  if (process.env.LDS_TEST_SJABLOON === '1') return 'sjablonen'
   if (process.env.LDS_TEST_BROWSERJOB === '1') return 'browserjob'
   if (process.env.LDS_TEST_TOEGANG === '1') return 'toegang'
   if (process.env.LDS_TEST_WISSEL === '1') return 'workerwissel'

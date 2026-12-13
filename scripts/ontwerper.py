@@ -72,9 +72,16 @@ def meting(dienst, cli, bestanden, data):
     }
 
 
-def opdracht(dienst, mapje):
+def gegevensbestand(gesprek=False):
+    naam = "LDS_GESPREKSMATERIAAL" if gesprek else "LDS_MATERIAAL"
+    pad = Path(os.environ[naam]).resolve(strict=True)
+    vereis(pad.is_file() and not pad.stat().st_mode & 0o022)
+    return pad
+
+
+def opdracht(dienst, mapje, gesprek=False):
     cli = Path(os.environ["LDS_EXEC_" + dienst.upper()]).resolve(strict=True)
-    data = Path(os.environ["LDS_MATERIAAL"]).resolve(strict=True)
+    data = gegevensbestand(gesprek)
     engine = Path(os.environ["LDS_ENGINE_DIR"]).resolve(strict=True)
     for p in (cli, data):
         vereis(p.is_file() and not p.stat().st_mode & 0o022)
@@ -464,11 +471,32 @@ class Weigering(Exception):
     pass
 
 
+def profiel_voor_gast(invoer):
+    # De gast krijgt alleen de gegevens van deze rol. De controle in gast()
+    # vergelijkt de verwachte controlewaarde met het daadwerkelijk gekoppelde bestand.
+    if not invoer:
+        return invoer, False
+    profiel = dict(invoer["profiel"])
+    apart = profiel.pop("dialog_sha256", None)
+    gesprek = bool(apart and invoer["taak"]["soort"] == "gesprek")
+    if gesprek:
+        profiel["data_sha256"] = apart
+    return {**invoer, "profiel": profiel}, gesprek
+
+
+def inventariseer(dienst):
+    info = lokaal(dienst, {})
+    if os.environ.get("LDS_GESPREKSMATERIAAL"):
+        info["dialog_sha256"] = sha(gegevensbestand(True))
+    return info
+
+
 def lokaal(dienst, invoer, puls=lambda: None):
     with tempfile.TemporaryDirectory(
         dir=os.environ["TMPDIR"], prefix="redactie-"
     ) as td:
-        cmd = opdracht(dienst, Path(td))
+        invoer, gesprek = profiel_voor_gast(invoer)
+        cmd = opdracht(dienst, Path(td), gesprek)
         start = time.monotonic()
         proc = sp.Popen(cmd, stdin=sp.PIPE, stdout=sp.PIPE, stderr=sp.DEVNULL)
         tekst = json.dumps(invoer).encode()
@@ -527,7 +555,7 @@ class Worker:
         )
         self.rol = a.rol
         self.programma = a.programma
-        self.profiel = lokaal(a.programma, {})
+        self.profiel = inventariseer(a.programma)
         self.token = ""
         binding = {
             "url": a.url,
@@ -693,7 +721,7 @@ def main():
     os.sched_setaffinity(0, set(kernen))
     os.nice(10)
     if args.actie == "inventaris":
-        print(json.dumps([lokaal(d, {}) for d in VERSIES], indent=2))
+        print(json.dumps([inventariseer(d) for d in VERSIES], indent=2))
     else:
         Worker(args).loop()
 

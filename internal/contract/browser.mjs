@@ -1,4 +1,4 @@
-// Alleen de drie vaste recepten komen hier. De worker heeft de inhoud al
+// Alleen de vaste recepten komen hier. De worker heeft de inhoud al
 // vergeleken met het gekozen recept en de gecontroleerde web-ZIP.
 import { readFileSync } from 'node:fs'
 import { networkInterfaces } from 'node:os'
@@ -155,6 +155,99 @@ try {
           await test('sluiten', async () => {
             await button('Sluiten').press('Enter')
             return (await info.isHidden()) && (await button('Meer informatie').isVisible())
+          })
+        } else if (recipe === 'register') {
+          const velden = page.locator('#velden input')
+          const eerste = velden.first()
+          const soorten = await velden.evaluateAll((items) => items.map((item) => item.dataset.soort))
+          const lijst = page.locator('#regels>li')
+          const zoeken = page.getByRole('searchbox')
+          async function voegToe(naam) {
+            for (const [i, soort] of soorten.entries()) {
+              const veld = velden.nth(i)
+              if (soort === 'keuze') await veld.check()
+              else
+                await veld.fill(
+                  { tekst: i ? 'Vertrek' : naam, datum: '2027-01-21', aantal: '5', bedrag: '2.25' }[soort],
+                )
+            }
+            await button('Regel toevoegen').click()
+          }
+          await test('verplicht', async () => {
+            await button('Regel toevoegen').click()
+            return (
+              soorten.length >= 2 &&
+              soorten.length <= 6 &&
+              soorten[0] === 'tekst' &&
+              (await lijst.count()) === 0
+            )
+          })
+          await test('toevoegen', async () => {
+            await voegToe('Linde')
+            await voegToe('Berk')
+            return (
+              (await lijst.count()) === 2 &&
+              (await lijst.first().innerText()).includes('Linde') &&
+              (await lijst.last().innerText()).includes('Berk')
+            )
+          })
+          await test('totalen', async () => {
+            const sommen = await page.locator('#som b').allTextContents()
+            const verwacht = soorten
+              .filter((s) => ['keuze', 'aantal', 'bedrag'].includes(s))
+              .map((s) => ({ keuze: '2 van 2', aantal: '10', bedrag: '€ 4,50' })[s])
+            return JSON.stringify(sommen.map((v) => v.replaceAll(/\s/g, ' '))) === JSON.stringify(verwacht)
+          })
+          await test('zoeken', async () => {
+            await zoeken.fill('LINDE')
+            return (await lijst.count()) === 1 && (await lijst.first().innerText()).includes('Linde')
+          })
+          await test('annuleren', async () => {
+            await button('Bewerk').click()
+            await eerste.fill('Es')
+            await button('Wijziging annuleren').click()
+            return (await lijst.first().innerText()).includes('Linde')
+          })
+          await test('wijzigen', async () => {
+            await button('Bewerk').click()
+            await eerste.fill('Beuk')
+            await button('Wijziging opslaan').click()
+            return (await lijst.count()) === 2 && (await lijst.first().innerText()).includes('Beuk')
+          })
+          const invoer = page.locator('#gegevens')
+          let kopie
+          await test('kopie', async () => {
+            await page.locator('summary').click()
+            await button('Kopie maken').click()
+            kopie = JSON.parse(await invoer.inputValue())
+            return kopie.regels.length === 2 && kopie.regels[0][0] === 'Beuk'
+          })
+          await test('weigeren', async () => {
+            await invoer.fill(JSON.stringify({ ...kopie, regels: [...kopie.regels, []] }))
+            await button('Regels inlezen').click()
+            return (
+              (await lijst.count()) === 2 &&
+              (await page.locator('#uitkomst').innerText()).includes('Geen regels toegevoegd')
+            )
+          })
+          await test('verwijderen', async () => {
+            await button('Verwijder').first().click()
+            await button('Annuleren').click()
+            if ((await lijst.count()) !== 2) return false
+            await button('Verwijder').first().click()
+            await button('Ja, verwijder').click()
+            return (await lijst.count()) === 1 && (await lijst.first().innerText()).includes('Berk')
+          })
+          await test('terugzetten', async () => {
+            await invoer.fill(JSON.stringify({ ...kopie, regels: [kopie.regels[0]] }))
+            await button('Regels inlezen').click()
+            await page.locator('summary').click()
+            await page.evaluate(() => window.scrollTo(0, 0))
+            return (
+              (await lijst.count()) === 2 &&
+              (await lijst.last().innerText()).includes('Beuk') &&
+              (await invoer.inputValue()) === ''
+            )
           })
         } else throw Error('Onbekend recept')
         await test('breedte', () =>

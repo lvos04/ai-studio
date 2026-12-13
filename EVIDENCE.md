@@ -14,6 +14,8 @@ De proeven gebruiken nieuwe lokale databases, eigen processen, fictieve projecte
 4. De browser controleert relevante JSON-berichten tegen [de openbare contracten](packages/contracts/openapi.json). Binaire inhoud, een open gebeurtenissenstroom en afgebroken navigaties kunnen niet altijd in dezelfde controle worden gelezen. Afzonderlijke download- en gebeurtenistests vullen dit aan. Niet gevalideerde lichamen blijven apart herkenbaar. De contractmeting bewaart alleen routepatronen, statuscodes en aantallen.
 5. Bij uitlevering zijn de bron, de resultaten per functie, de API-telling, de bewijsstukken en de softwarelijsten aan dezelfde bronversie gekoppeld. Ruwe sessiegegevens, identiteiten, codes, browserprofielen en databasekopieën blijven buiten de overdracht. Bij een geschoonde logweergave gelden de oorspronkelijke hash en de distributiehash voor verschillende bestanden.
 
+Bij een hervatting controleert de meetopdracht eerst de eerder vastgelegde bestanden en de uitvoervolgorde. Het manifest vermeldt in `onderbrekingen` waar de volledige reeks is hervat. Een afgebroken stap wordt opnieuw uitgevoerd. De gedeeltelijke uitvoer komt niet in de bewijsset. Een meetreeks met een vastgelegde foutcode kan niet worden hervat.
+
 ## Zelf narekenen
 
 Controleer eerst de externe controlesommen vanuit de map met de opleverbestanden.

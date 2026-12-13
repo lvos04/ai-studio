@@ -30,6 +30,7 @@ type CancelDialog struct {
 }
 
 type dialogProof struct {
+	Material string           `json:"data_sha256,omitempty"`
 	Schema   string           `json:"schema"`
 	ID       string           `json:"evidence"`
 	Project  string           `json:"project"`
@@ -68,6 +69,7 @@ func scanDialog(r interface{ Scan(...any) error }) (int64, Answer, error) {
 	if x.Role != "programma" || x.Program == nil || digest != artifact.Hash(raw) || sha != x.SHA ||
 		json.Unmarshal(raw, &a) != nil || a.Schema != dialogSchema || a.ID != id || a.Question != x.ID || a.Project != x.Project ||
 		a.TextHash != artifact.Hash([]byte(x.Text)) || a.Previous != x.Previous || a.SHA != x.SHA || a.Worker != x.Worker || a.Program != *x.Program ||
+		(a.Material != "" || a.Program.Dialog != "") && a.Material != a.Program.DialogDigest() ||
 		(a.Status != "SUCCEEDED" && a.Status != "CANCELED" && a.Status != "FAILED" && a.Status != "EXPIRED") {
 		return 0, x, conflict("Antwoord en projectvraag komen niet overeen.")
 	}
@@ -216,7 +218,7 @@ func (m *change) closeDialog(d *Dialog, status string, reply *contract.MessageRe
 		m.err = e
 		return
 	}
-	a := dialogProof{Schema: dialogSchema, Project: d.Project, Question: d.ID, TextHash: artifact.Hash([]byte(x.Text)), Previous: x.Previous, SHA: d.SHA, Worker: d.Worker, Program: d.Program, Status: status, At: m.now}
+	a := dialogProof{Material: d.Program.DialogDigest(), Schema: dialogSchema, Project: d.Project, Question: d.ID, TextHash: artifact.Hash([]byte(x.Text)), Previous: x.Previous, SHA: d.SHA, Worker: d.Worker, Program: d.Program, Status: status, At: m.now}
 	switch status {
 	case "SUCCEEDED":
 		a.Text = reply.Text

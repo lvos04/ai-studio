@@ -14,7 +14,6 @@ import (
 	"studio.local/lds/internal/examples"
 	"studio.local/lds/internal/runtimecheck"
 	"studio.local/lds/internal/webimage"
-	"studio.local/lds/internal/worker"
 )
 
 func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session) error {
@@ -96,7 +95,7 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 		}
 		view := s.View(u.Actor)
 		view.Pressure = a.pressure(view.Pressure, a.Now())
-		writeJSON(w, 200, Result{"worker_kit": kit, "local_programs": programs, "examples": samples, "image_available": webimage.Available(), "providers": runtimecheck.Catalog, "runtime_checks": checks, "tools": broker.Catalog(), "imports": sources, "revision": revision, "studio": view, "targets": contract.Targets, "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
+		writeJSON(w, 200, Result{"worker_kit": kit, "local_programs": programs, "examples": samples, "image_available": webimage.Available(), "providers": runtimecheck.Catalog, "runtime_checks": checks, "tools": broker.Catalog(), "imports": sources, "revision": revision, "studio": view, "targets": contract.Targets, "starters": contract.Starters(), "forgejo": a.Forge != nil, "lab": a.Lab, "mfa_available": a.Seal != nil, "now": a.Now(), "version": contract.Version})
 		return nil
 	}
 	parts := strings.Split(path, "/")
@@ -315,7 +314,7 @@ func (a *API) get(w http.ResponseWriter, r *http.Request, path string, u session
 			if e != nil {
 				return e
 			}
-			expected, e := worker.Generate(contract.Claim{Design: g.Design, Name: p.Name, Prompt: g.Prompt, Recipe: g.Recipe, Files: original})
+			expected, e := g.regenerate(p, original)
 			if e == nil && expected["index.html"] == f["index.html"] {
 				scripts = " allow-scripts; script-src 'unsafe-inline'"
 			}
