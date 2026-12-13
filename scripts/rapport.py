@@ -126,12 +126,22 @@ def eis(ok, reden):
         raise ValueError(reden)
 
 
-def eisen():
+def eisen(met_vm=False):
     rows = []
     for line in Path("REQUIREMENTS.md").read_text().splitlines():
         if not re.match(r"^\| [A-Z]-\d\d \|", line):
             continue
         code, oordeel, stappen, tekst = map(str.strip, line.strip("|").split("|"))
+        if code in {"I-01", "B-05"} and not met_vm:
+            oordeel = "DEELS"
+            tekst = (
+                (
+                    "De officiële wizard met gesimuleerde middleware en het afzonderlijke lokale register zijn getoetst."
+                    if code == "I-01"
+                    else "Studio en beide webappversies zijn afzonderlijk met Docker getest."
+                )
+                + " Voor deze uitgave ontbreekt een aanvullende installatiemeting in een TrueNAS-VM."
+            )
         namen = stappen.split(", ") if stappen != "—" else []
         eis((namen or oordeel == "BLOCKED") and not set(namen) - set(alles), code)
         eis(oordeel in uitleg and code in titels, code)
@@ -385,7 +395,8 @@ def statistiek(data, rijen, proeven, api):
         "niet_gecontroleerd": sum(sum(r["niet_gecontroleerd"].values()) for r in api),
         "stappen": len(data["stappen"]),
         "browsertests": sum(s.get("browsertests", 0) for s in data["stappen"]),
-        "beelden": sum(
+        "beelden": data.get("vmproef", {}).get("beelden", 0)
+        + sum(
             p["bestand"].endswith(".png") for s in data["stappen"] for p in s["stukken"]
         ),
     }
@@ -564,6 +575,7 @@ def overzicht(data, samenvatting, rijen):
             "* Het scherm Uitgaven kon vóór het verversen nog de download van een ander project tonen. De nieuwe versie opent de vrijgegeven uitgave op haar eigen identificatienummer. Een ontbrekende versie toont geen oudere download.",
             "* Bij de eerste herstelproeven in een lege VM bleek de programmaboom te groot voor de geheugenmarge. Ook de toegang tot de submappen en de naam voor de lokale verbinding verschilden van de werkende installatie. De gast controleert nu de eigen lus, gebruikt afgeschermde submappen en krijgt 3.072 MiB.",
             "* Bij het openen van een leeg document kon de tekst van een eerder bestand zichtbaar blijven. De wissel wist nu tekst en selectie. Na Ctrl+Home werkte een nieuwe selectie niet in alle browsers. F86–F88 controleren de toetsen, de ongewijzigde brontekst en de gekozen regel. F217–F221 toetsen de documentgrenzen en wat in het voorstel terechtkomt.",
+            "* Als de eerste aanvraag van het logboek uitviel, kwamen ook latere gebeurtenissen niet meer binnen. F226 controleert het automatisch teruglezen en de hervatte stroom. F227 onderscheidt een onderbreking van een verlopen sessie.",
             "* Na de wissel van telefoon naar desktop kon de vaste balk de projectgegevens bedekken. De toegankelijkheidsmeting controleert hun positie na Ctrl+Home. Bij vooraf bekeken en opgeslagen plannen wacht de proef op de knop in het geopende dialoogvenster.",
             "* Vijf opdrachtregelprogramma’s konden niet starten in de meetomgeving van de beheerapp. De afzonderlijke netwerkloze controle gebruikt nu een image met de vereiste systeembibliotheek. Een programmameting verleent geen accountrechten.",
             "* Aanvankelijk kon de toetsenbordfocus buiten een open dialoog komen. De terugkeer van de focus, de namen van de bedieningselementen en de kopniveaus worden nu met het toetsenbord en de automatische schermcontrole getoetst. Kleurverloop en frame-inhoud hebben een afzonderlijke controle.",
@@ -596,11 +608,25 @@ def overzicht(data, samenvatting, rijen):
             "",
             f"De automatische contractcontrole heeft {n['niet_gecontroleerd']} reacties zonder volledig uitgelezen inhoud geregistreerd. De kolom *Niet gelezen* van de API-telling laat per bewerking de aantallen zien. Een ontvangen HTTP-status alleen bewijst de inhoud van een bestand niet. De afzonderlijke functionele downloadcontroles staan in het functieoverzicht.",
             "",
-            "De volledige native Windows-installatie, fysieke apparaten, herstel op een tweede fysieke computer, productiebelasting en werkelijke accountaanmeldingen zijn niet onderzocht. De werkelijke installatie en verwijdering via NAS-middleware en de complete update in die interface zijn onbevestigd. Er zijn geen pullrequests, externe publicaties of externe CI-runs uitgevoerd. De Git-bundel en lokale meting vormen de afgesproken overdracht.",
+            "De volledige native Windows-installatie, fysieke apparaten, herstel op een tweede fysieke computer, productiebelasting en werkelijke accountaanmeldingen zijn niet onderzocht. Er zijn geen pullrequests, externe publicaties of externe CI-runs uitgevoerd. De Git-bundel en lokale meting vormen de afgesproken overdracht.",
             "",
             "De testrollen en automatische controles geven geen onafhankelijke menselijke risicoacceptatie. Raadpleeg [alle beperkingen](bron/KNOWN_LIMITATIONS.md) en [de acceptatiematrix](bron/REQUIREMENTS.md) voor de precieze afbakening.",
         ]
     )
+    if "vmproef" in data:
+        vm = data["vmproef"]
+        regels.insert(
+            regels.index("## Wat is uitgevoerd") + 2,
+            f"* In een afzonderlijke TrueNAS-VM ({vm['versie']}, formulier {vm['formulier']}) heeft Playwright de [gewone Custom App-wizard](bewijs/truenas/Installatie.webm) bediend. Ook de herstart, de wissel van Studio, de terugkeer, twee versies van de webapp, verwijdering en een lege herinstallatie zijn daar beproefd. De drie projectdownloads kwamen op vijf meetmomenten overeen. Er zijn {vm['gebeurtenissen']} gebeurtenissen en {vm['beelden']} schermbeelden bewaard. De catalogus en het register waren lokale kopieën. [Meetgegevens en bestandscontrole](bewijs/truenas/controle.json).",
+        )
+        regels.insert(
+            regels.index("## Wat is uitgevoerd") + 3,
+            "* De wizard meldde dat het containerprofiel de optie `no-new-privileges` mist. In het draaiende systeem stond `NoNewPrivs` op 1 voor het hoofdproces en de drie diensten. Voor losse consoleprocessen en de gezondheidscontrole is dit niet vastgesteld.",
+        )
+    else:
+        regels.append(
+            "De volledige installatiecyclus via de TrueNAS-interface ontbreekt bij deze uitgave."
+        )
     return "\n".join(regels) + "\n"
 
 
@@ -777,6 +803,29 @@ def maak_html(root, data, n, rijen, proeven, api):
         + "</tbody></table></div><p>Bekijk de onderliggende meldingen en de opvolging in MELDINGEN.md bij de uitgave.</p></div></details>"
     )
     inhoud[-1] = inhoud[-1].replace("</section>", risico + drukproef + "</section>")
+    if "vmproef" in data:
+        vmmap = root / "bewijs/truenas"
+        gebeurtenissen = (
+            json.loads(t)
+            for t in (vmmap / "handelingen.jsonl").read_text().splitlines()
+        )
+        volgorde_vm = list(
+            dict.fromkeys(r["naam"] for r in gebeurtenissen if r["stap"] == "beeld")
+        )
+        for i, bestand in enumerate(volgorde_vm, 1):
+            titel = bestand.replace("-", " ").capitalize()
+            content = b64encode(
+                (vmmap / "beelden" / (bestand + ".png")).read_bytes()
+            ).decode()
+            media.append(
+                (
+                    len(volgorde),
+                    i,
+                    f'<button class="beeld" data-rij data-zoek="TrueNAS VM installatietest VM-{i:02}">'
+                    f'<img alt="TrueNAS · {escape(titel)}" loading="lazy" src="data:image/png;base64,{content}">'
+                    f"<span>{escape(titel)}</span><small>TrueNAS · VM-{i:02}</small></button>",
+                )
+            )
     eis(len(media) == n["beelden"] and video, "Ontbrekend beeldmateriaal")
     sectie(
         "beelden",
@@ -797,11 +846,26 @@ def maak_html(root, data, n, rijen, proeven, api):
         "<div><p>De video toont het invullen van de officiële interface en stopt bij de lokaal onderschepte aanvraag. De video heeft geen geluid.</p>"
         f'<video aria-label="Ingevuld formulier in het lokale testlab" controls preload="none" src="data:video/webm;base64,{video}"></video></div></details>'
     )
+    if "vmproef" in data:
+        opname = b64encode((vmmap / "Installatie.webm").read_bytes()).decode()
+        ondertitels = b64encode((vmmap / "Installatie.vtt").read_bytes()).decode()
+        film += (
+            '<details class="film"><summary>Studio installeren in een tijdelijke TrueNAS-VM</summary>'
+            "<div><p>Playwright bedient de gewone Custom App-wizard tot de container draait. De installatie gebruikt een eigen opslagvolume en een afgeschermd register. De schermopname begint na aanmelding en stopt vóór de activatie. Adressen zijn afgedekt.</p>"
+            f'<video aria-label="Studio installeren in een TrueNAS-VM" controls preload="none" src="data:video/webm;base64,{opname}">'
+            f'<track default kind="captions" srclang="nl" label="Nederlands" src="data:text/vtt;base64,{ondertitels}">'
+            "</video></div></details>"
+        )
     inhoud[-1] = inhoud[-1].replace(
         '<div class="galerij">', film + '<div class="galerij">', 1
     )
     moment = datetime.fromisoformat(data["einde"]).astimezone(timezone.utc)
     vervang = {
+        "OMGEVING": (
+            "Naast de formulierproef met gesimuleerde middleware draaide de installatie van Studio en de webapp in een afgeschermde TrueNAS-VM. De catalogus en het register waren lokale kopieën. Zoek bij Schermbeelden op ‘TrueNAS’ om de aanvullende proef te bekijken."
+            if "vmproef" in data
+            else "De installatiewizard is bediend met gesimuleerde middleware. De container, upgrade en terugkeer zijn apart getest. Deze uitgave bevat geen aanvullende proef in een TrueNAS-VM."
+        ),
         "SCRIPT_HASH": b64encode(sha256(script.encode()).digest()).decode(),
         "CSS": stijl,
         "SCRIPT": script,

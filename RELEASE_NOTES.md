@@ -4,6 +4,12 @@
 
 De Git-bundel bevat de geschiedenis vanaf de eerste haalbaarheidsproef. In de ZIP staan de bron, instructies, lokale Linux-programma’s, bewijs per functie en een softwarelijst. De aparte containerexport is voor een afgeschermde lokale testomgeving. De [acceptatiematrix](REQUIREMENTS.md) en [bekende beperkingen](KNOWN_LIMITATIONS.md) bepalen het bereik. Er is geen publieke registerpublicatie of productieautorisatie.
 
+## Merkbaar bij het uitproberen
+
+* Als de eerste aanvraag van het logboek uitvalt, probeert Studio opnieuw verbinding te maken. F226 controleert oude én nieuwe gebeurtenissen zonder herladen. F227 toetst de melding bij een onderbreking en de terugkeer naar de aanmelding als de sessie is verlopen.
+* In een los geopende lijst maakt **Download JSON** een draagbare kopie. Kies een bestand van maximaal 512 KiB met dezelfde velden en bevestig het inlezen. De app controleert alle regels voordat hij iets toevoegt. Bestaande regels blijven staan. Ook in de preview kun je een kopie inlezen.
+* Een aanvullende installatieproef doorloopt de gewone webinterface van een tijdelijke TrueNAS-machine met Studio en twee versies van een gegenereerde webapp. De afzonderlijke praktijkproef maakt en heropent Reparatiecafé De Brug.
+
 ## Veranderingen per fase
 
 | Fase | In deze uitgave | Belangrijkste regressiecontrole |
@@ -68,6 +74,8 @@ Een lokaal geladen image op een andere machine maakt het nog niet bereikbaar voo
 ## Twee webappversies terugvinden
 
 In de uitgepakte ZIP bevat `bewijs/stukken/webimage` de bestanden `webapp.tar` en `nieuw-webapp.tar` van hetzelfde proefproject, beide met de bijbehorende installatiekaart, softwarelijst, het wizardprofiel en het uitgiftebewijs. De eerste versie is een teller, de tweede een informatiepagina. Zie `bewijs/stukken/appwizard` voor de aanvragen, sjablooncontrole en registerproef. In `bewijs/stukken/webdienst` staat het gemeten verloop van de wissel en de terugkeer. De afzonderlijke voorbeelden maken geen deel uit van de drie beheerimages.
+
+Bij de aanvullende [installatieproef](tests/integratie/truenas/README.md) staan het meetbewijs en de schermopname in `bewijs/truenas`. Deze proef plaatst Studio en de webapp via de gewone Custom App-wizard in een afgeschermde TrueNAS-VM. De browser vergelijkt bovendien de downloads na een wissel naar de nieuwe versie, terugkeer, opnieuw wisselen en herstart.
 
 ## Migreren
 

@@ -2,7 +2,9 @@
 
 **Doelomgeving voor de proef** is TrueNAS SCALE 25.10.8 met `stable/ix-app` 1.4.11 op x86-64. De webinterface uit de officiële distributie is lokaal doorlopen met Playwright. De aanvraag aan `app.create` is opgevangen in een simulator. Het catalogussjabloon is met de aanvraag gerenderd. Het resulterende containerprofiel is apart gestart en herstart op een lokale Docker-testmachine.
 
-**Open** blijven middleware, opslagtoekenning, ophalen uit het register door de NAS, poortpublicatie, beheer via een werkende TrueNAS-installatie, de volledige upgrade in die interface en verwijderen. Deze instructie is voor een afzonderlijk wegwerplab. Gebruik geen bestaande NAS of persoonlijke gegevens als proefomgeving.
+**Daarnaast getest in een eigen VM.** Na installatie op drie lege virtuele schijven is de normale wizard bediend met werkende middleware, een eigen cataloguskopie en een afgeschermd register. De proef omvat een versiewissel via **Edit**, terugkeer, herstart, verwijderen van de testapps en een lege herinstallatie van Studio. De schemawijziging en het herstel uit een versleutelde kopie zijn afzonderlijk gemeten in Docker. Zie [opstelling en herhaling](tests/integratie/truenas/README.md).
+
+**Open** blijven de eigen NAS, een extern register, aangepaste volume-ACL’s en productiebelasting. Deze instructie is voor een afzonderlijk wegwerplab. Gebruik geen bestaande NAS of persoonlijke gegevens als proefomgeving.
 
 ## 1. Voorbereiden op een eigen bouwmachine
 
@@ -48,7 +50,9 @@ Open **Apps → Discover Apps → Custom App**. De [beschrijving van het formuli
 
 Kies een vrije hostpoort en een eigen DNS-naam vóór de eerste start. Wijzig bij een andere hostpoort ook de URL in `LDS_ORIGIN` en de portalpoort. Houd de containerpoort op 8443. Beperk bereikbaarheid van de beheerpoort vooraf tot het testsegment. Een leeg hostadresveld garandeert geen netwerkgrens. Publiceer PostgreSQL, Forgejo, de webhook en hostbeheer nergens. Er is geen afzonderlijke Git-SSH-poort. Het gecontroleerde sjabloon zet het beheerde ixVolume intern om in een padkoppeling. Kies zelf geen hostpad.
 
-Kies **Install** alleen in een gemachtigde testomgeving. In het meetbewijs is precies op de aanvraag aan de gesimuleerde middleware gestopt. De Docker-proef gebruikte een eigen beheerd volume en publiceerde geen poort.
+Kies **Install** alleen in een gemachtigde testomgeving. De formulierproef stopt bij de aanvraag. In de VM haalt de middleware het image zelf op en publiceert de poort in het afgeschermde testnet. Wacht daar op **Running** en controleer de portal.
+
+De interface kan waarschuwen dat de beveiligingsoptie `no-new-privileges` ontbreekt. Het formulier stelt dit niet voor de hele container in. Studio beperkt de eigen processen bij het starten. In de container toonde de controle `NoNewPrivs: 1` voor PID 1 en de drie diensten. Dat resultaat dekt geen apart geopende consoleprocessen of losse gezondheidscontrole. Beperk ook de beheerrechten in het lab.
 
 ## 3. Eerste start
 
@@ -77,7 +81,7 @@ De webapp heeft geen sleutel voor TrueNAS, geen toegang tot de Docker-socket en 
 
 ## 5. Een webapp uit een project
 
-Gebruik de kaart bij de specifieke uitgave. De velden hierboven gelden voor Studio zelf. Een statische webapp van een gebruiker heeft een ander profiel, zonder gegevensvolume of beheerpoort. Doe de proef alleen in een eigen afgeschermd lab met testgegevens. Het formulier en de profilering zijn apart getoetst. De echte installatiestap via TrueNAS-middleware blijft open.
+Gebruik de kaart bij de specifieke uitgave. De velden hierboven gelden voor Studio zelf. Een statische webapp van een gebruiker heeft een ander profiel, zonder gegevensvolume of beheerpoort. Doe de proef alleen in een eigen afgeschermd lab met testgegevens. In de VM volgde na de afzonderlijke profielproef een installatie met dit formulier. De browser heeft de teller bediend, de informatiepagina geopend en de teller na terugkeer opnieuw gebruikt.
 
 1. Controleer het archief in **Uitgaven → Linux-image · amd64** met **Archief controleren**. Vergelijk ook de manifestdigest, het versienummer en de hash van het wizardprofiel met het vertrouwde uitgiftebewijs.
 2. De voorbeeldrepository in het profiel hoort bij een tijdelijk, afgezonderd register. Controleer bij gebruik van een eigen labregister eerst of de tag en de digest daar naar exact dezelfde getoetste inhoud verwijzen. Een tag kan later wijzigen. Bewaar ook het originele archief.

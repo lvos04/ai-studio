@@ -8,15 +8,17 @@ Bron is het aangeleverde bouwplan V1, in het bijzonder de minimale criteria van 
 * **DEELS** betekent dat een deel is getest en dat een wezenlijk onderdeel openstaat.
 * **BLOCKED** betekent dat de gevraagde eindcontrole een ontbrekende of uitgesloten omgeving vereist. Een bijbehorende negatieve proef telt niet als vervanging voor die eindcontrole.
 
+Voor I-01 en B-05 is aanvullend een afzonderlijke gebootte TrueNAS-VM gebruikt. Alleen bij gecontroleerd, commitgebonden bewijs in `bewijs/truenas` gelden hier de twee lokale oordelen. De rapportage van een uitgave zonder die aanvullende meting verlaagt ze naar DEELS.
+
 De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per uitgave koppelt het bewijsmanifest die namen aan commit, moment, controleprogramma, commando, exitcode, slotregel en de hash van het log. De functienummers horen bij de uitgevoerde handelingen, niet bij een schatting van de voortgang.
 
 ## Kern en uitvoering
 
 | ID | Oordeel | Meetstap | Aangetoond en resterende grens |
 |---|---|---|---|
-| I-01 | DEELS | wizard, register | F89–F92 en F161–F163. Officiële wizard, rechten, aanvraag, gerenderd profiel en teruglezen uit een tijdelijk TLS-register. Installatie door echte middleware ontbreekt. |
+| I-01 | LOKAAL | wizard, register | F89–F92 en F161–F163. Naast de formulier- en registerproef volgden in een eigen TrueNAS-VM de gewone wizard, het ophalen van het beheerimage, een ixVolume, controle van de procesrechten, portal en activatie. |
 | I-02 | LOKAAL | upgrade, herstel, bewaren, zipbrowser, archief | F176–F179, F200–F201, F213–F216 en F224–F225. Herstart van de optionele browserworker en de volledige Linux-gast getest. Vijf starts van de uitgepakte werkplaats met dezelfde uitgave. Bestaande taak, configuratie, Git en sessie bij herstart en migratie. Nieuwe schrijfactie en terugkeer vanuit de oude kopie gecontroleerd. |
-| I-03 | LOKAAL | browser, functies, gebruik, pakket, archief, go, herstel | Activering, TLS, rollen, herroeping en afmelden. F01–F02, F21–F26, F107–F108, F120–F121, F166, F198–F199 en F222–F225. Ook de eerste offline start zonder imagearchief en de combinatie met bewaarde browserworker zijn gemeten. |
+| I-03 | LOKAAL | browser, functies, gebruik, pakket, archief, go, herstel | Activering, TLS, rollen, herroeping en afmelden. F01–F02, F226–F227, F21–F26, F107–F108, F120–F121, F166, F198–F199 en F222–F225. Ook de eerste offline start zonder imagearchief en de combinatie met bewaarde browserworker zijn gemeten. |
 | G-01 | DEELS | functies, gitstoring, herstel | Privérepository, branchbescherming, melding, tag en drie teruggelezen bestanden. Geen PR conform de opdracht. |
 | G-02 | DEELS | invoer, import | F44–F47. Twee private Forgejo-bronnen en intrekking, extern profiel via lokale simulator. Geen echt extern account. |
 | R-01 | LOKAAL | herstel, werkvm | UI-reservering, native eenmalige Forgejo-proef en onafhankelijke werkgast. De onderliggende worker wordt vooraf gekoppeld. |
@@ -42,7 +44,7 @@ De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per ui
 | B-02 | LOKAAL | zipbrowser, browser, functies, chromium, firefox, webkit, toegang, browserworker, browserjob, sjablonen | F138–F140, F143–F144, F149–F160, F187–F197 en F213–F216. De projectwizard, vijf veldtypen, wijzigingen na plancontrole, twee schermbreedtes, geweigerde deelimport en het los geopende webpakket zijn beproefd. Verplichte proef per opdracht bij ingebouwde webrecepten, schermafbeeldingen, foutdetectie en vervanging van de controleworker. Versiekeuze zonder plaatsing, herstel na uitval, visuele afwijking, aanmeldreferentie, toetsenbord en 42 toegankelijkheidscontroles op schermen en toestanden. F14, F17, F86–F88 en F132–F133. |
 | B-03 | DEELS | windows, media, vensters, functies | F66–F70 en F134–F137. EXE, installatie en verwijdering in Wine, gebruik, hervatten en downloadcontrole. Installatie en bediening onder native Windows ontbreken. |
 | B-04 | LOKAAL | opstartbeeld | Synthetisch UEFI-voorbeeld met grafische uitvoer, browserbediening en terugval van B naar A. Dit is alleen de virtuele doelproef. |
-| B-05 | DEELS | wizard, register, herstel, upgrade, webimage, appwizard, webdienst | F89–F92 en F202–F212. Studio en twee webappversies in het officiële formulier. Installatie, wissel, terugkeer en verwijdering lokaal met Docker. Migratie van de beheerlaag. De echte TrueNAS-installatie, upgrade en verwijdering in de interface ontbreken. |
+| B-05 | LOKAAL | wizard, register, herstel, upgrade, webimage, appwizard, webdienst | F89–F92 en F202–F212. Studio en twee webappversies via de TrueNAS-interface in een VM. Installatie, herstart, versiewissels, terugkeer, verwijdering en lege herinstallatie. Drie downloads op vijf momenten vergeleken. Schemawijziging afzonderlijk in Docker getest. |
 | B-06 | LOKAAL | android, emulator, functies | F63–F65 en F71. Getekende test-APK’s, bediening, update met gegevensbehoud en verwijderen in API 35. |
 | B-07 | BLOCKED | — | Geen fysieke box. CEC, HDR, AV1, stand-by en de werkelijke beeld- en geluidsketen zijn niet gemeten. |
 | S-01 | LOKAAL | wizard, herstel, afscherming | Geen privileged modus, beheersocket of gekozen hostpaden. Procesrechten gemeten. Productie-ixVolume niet onderzocht. |
@@ -66,7 +68,7 @@ De kolom *Meetstap* verwijst naar de opdrachten in `scripts/controle.py`. Per ui
 | 1 · kern | Browser, PostgreSQL, Forgejo, versiegebonden bronimport, gesprek en herstel | Eén eigenaar en afgebakende projectrollen |
 | 2 · bouw | Gebruiksklaar workerpakket, wizard en vast webimage | Geen willekeurige projectcommando’s |
 | 3 · zelfstandige opdrachten | Taakbord, grenzen, MCP, tekstproef en foutinjectie | Geen onbeheerde algemene agent of externe betaalroute |
-| 4 · platformproeven | EXE, MSI, APK, emulator, virtueel opstartbeeld en formulier | Windows, virtuele NAS en echte hardware blijven apart |
+| 4 · platformproeven | EXE, MSI, APK, emulator, virtueel opstartbeeld en TrueNAS-VM | Native Windows en echte hardware blijven open |
 | 5 · uitgave | Uitgiftebewijs, ondertekening, interne plaatsing en herstel | Geen productiedeployment of zelfupdate |
 | 6 · uitbreiding | Afzonderlijke profielen met reden bij ontbrekende ondersteuning | Hardwarebridge, Apple-omgeving en openbare distributie blijven buiten de uitgave |
 

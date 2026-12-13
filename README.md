@@ -6,11 +6,17 @@ In Studio maak je een webproject, geef je een opdracht, volg je het werk op een 
 
 De beheerlaag bestaat uit één webinterface met een Go-dienst, PostgreSQL en een eigen Forgejo. Drie afzonderlijke rollen halen werk op. In het tijdelijke lab worden die rollen automatisch gestart. Bij de containerinstallatie koppel je zelf de workers via de webinterface. Hiervoor kan een geïsoleerde Linux-VM op dezelfde machine worden gebruikt.
 
-**Gebruik alleen testgegevens.** Deze versie bouwt afgebakende statische webapps. De overige doelplatformen hebben afzonderlijke proeven en beperkingen. Er is geen live koppeling met betaalde accounts, productieapparaten of een NAS. Lees vóór installatie [wat is aangetoond en wat openstaat](KNOWN_LIMITATIONS.md).
+**Gebruik alleen testgegevens.** Deze versie bouwt afgebakende statische webapps. De overige doelplatformen hebben afzonderlijke proeven en beperkingen. De installatieproef gebruikte een tijdelijke TrueNAS-VM met lege virtuele schijven. Er is geen verbinding met betaalde accounts, productieapparaten of de eigen NAS. Lees vóór installatie [wat is aangetoond en wat openstaat](KNOWN_LIMITATIONS.md).
 
 ## Bekijk het gebruik
 
 De uitgave bevat een schermopname en Nederlandse ondertitels. Open in de uitgepakte ZIP `RAPPORT.html` en kies **Schermbeelden → Studio van opdracht tot download**. In de opname maak je kennis met een webproject, de runner, een eis uit een document, de twee browsercontroles en de beoordeling van het resultaat.
+
+### Zelf met het miniproject werken
+
+De [praktijkproef](TESTEN.md#van-een-echt-miniproject-naar-een-zelfstandig-webpakket) maakt **Reparatiecafé De Brug** in Studio. In de aparte praktijkbijlage staan de werkelijk gedownloade webapp en vier fictieve reparaties. Open `Reparatiecafe.html` in een browser. Kies **Gegevens bewaren of terugzetten → Kopie uit bestand kiezen**, selecteer `Reparaties.json` en kies na de controle van de vier regels **Regels inlezen**. Voor een tweede proef begin je met een leeg venster. Een import voegt regels toe.
+
+Controleer de totalen van 105 minuten en € 14,50 en zoek op `fiets`. Bewerk een reparatie. Maak met **Download JSON** een kopie voordat je vernieuwt of afsluit. Open de pagina opnieuw en lees je eigen bestand in. In de afgeschermde preview van Studio kun je het bestand ook kiezen. Voor het opslaan vanuit die preview kopieer je de JSON-tekst.
 
 ## Starten vanuit de ZIP
 
@@ -58,6 +64,8 @@ Kies **Nieuw project → Sjabloon**. Bij **Uitleenlijst**, **Voorraad** en **Bij
 Geef je project bijvoorbeeld de naam *Buurtatelier*. Begin met *Bijdragen*. Verander het eerste veld in *Workshop*, kies **Veld toevoegen** en voeg *Plekken* als aantal en *Betaald* als ja of nee toe. Laat het voorstel zien en controleer de volgorde. Als je een veld wijzigt, moet je het voorstel bijwerken of loslaten voordat je kunt starten.
 
 Volg de bouw en vrijgave zoals hieronder. Open het webpakket en vul twee proefregels in. Het overzicht telt per kolom alleen de zichtbare resultaten op. Met de zoekbalk filter je de lijst. **Gegevens bewaren of terugzetten** maakt een kopie van alle regels, ook de verborgen regels. Kopieer de geselecteerde tekst zelf naar een privébestand. Bij inlezen voegt de app de regels toe. Een ongeldige regel weigert de hele import. De lijst heeft ruimte voor 200 regels.
+
+In een los geopend webpakket kun je onder **Gegevens bewaren of terugzetten** ook **Download JSON** kiezen. Gebruik bij een volgende start **Kopie uit bestand kiezen**, controleer het aantal regels en kies **Regels inlezen**. Dit kan in de losse app en in de Studio-preview. Het bestand blijft op dit apparaat. Deze actie voegt de regels toe aan de huidige lijst. Begin met een lege lijst om duplicaten te voorkomen.
 
 **Bij het sluiten of verversen van de voorbeeldapp verdwijnen de ingevulde regels.** De keuze voor `--bewaren` bewaart het Studio-project, de bron en de uitgave. De inhoud van je geopende formulier blijft in dat ene venster.
 

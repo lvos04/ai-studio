@@ -16,7 +16,7 @@ Experimenteel en uitsluitend voor afzonderlijke testomgevingen met fictieve gege
 * Bekende versiemeldingen per pakket en de nog open herstelacties staan in `MELDINGEN.md` bij de uitgave. De scanner vergelijkt versiegegevens. Aanwezigheid van een melding bewijst geen misbruik. Een lege lijst garandeert evenmin dat een onderdeel veilig is.
 * De tijdelijke proef maakt bij elke start een nieuwe installatie. Met `bash Probeer.sh --bewaren` blijft de eigen testwerkplaats in dezelfde map met dezelfde lokale poorten en privésleutels staan. Deze optie ondersteunt geen verhuizing of gelijktijdige tweede instantie. Het containerprofiel heeft een eigen gegevensvolume. Projecten en bewijs zijn begrensd. Er is geen werkende clusteropstelling, automatische schaalvergroting of ononderbroken beschikbaarheid bij uitval.
 
-* De optionele Linux-webapp is een statische dienst voor amd64. Ze heeft zelf geen toegangsbeheer, TLS of blijvende gegevensopslag. Het getoonde register is alleen in de proef bereikbaar. De officiële wizard en het sjabloon zijn gemeten met gesimuleerde middleware. De wissel en de terugkeer liepen in Docker. De handelingen in een draaiende TrueNAS-installatie blijven open.
+* De optionele Linux-webapp is een statische dienst voor amd64. Ze heeft zelf geen toegangsbeheer, TLS of blijvende gegevensopslag. Het getoonde register is alleen in de proef bereikbaar. De formulierproef gebruikt gesimuleerde middleware. Daarnaast liepen de wissel en de terugkeer via Docker en via de interface van een tijdelijke TrueNAS-VM. Die VM had een eigen mirror, cataloguskopie en register. De test gebruikte geen externe gebruikers of apparaten.
 
 ## Aansluitingen en beheer
 
@@ -28,7 +28,7 @@ Het opzetten van een beheerderssessie, projectrechten, tweede factor en noodstop
 
 ## niet_gecontroleerd
 
-* De volledige installatie, upgrade en verwijdering op een NAS. De officiële wizard is bediend met een nagebootste tussenlaag. De gerenderde configuratie en het image zijn apart beproefd. Werkelijke volume-ACL's, poorttoewijzing, beschikbaarheid in een registry en productiebelasting blijven onbekend.
+* Gebruik op de eigen NAS, bestaande gegevenspools, toegangsregels buiten het lab, productiebelasting en bereikbaarheid van een extern register. Het ixVolume in de VM had geen aangepaste ACL. De wizard waarschuwde over `no-new-privileges`. Bij de procescontrole was `NoNewPrivs` actief voor het hoofdproces en de drie diensten. Extra consoleprocessen en losse gezondheidscontroles zijn buiten deze meting gebleven.
 * Een onafhankelijke tweede fysieke herstelmachine, fysieke stroomuitval in elke schrijfhandeling, netwerkscheiding van een echt LAN en externe monitoring van productie. De opslagproeven gebruiken eigen tijdelijke volumes.
 * Het MSI-pakket is geïnstalleerd, gebruikt en verwijderd in Wine met een afzonderlijk scherm en zonder extern netwerk. De EXE dient voor een proef met verzonnen bestanden. De installatie is per gebruiker ingesteld en plaatst één programma in de lokale profielmap. Het pakket heeft geen Windows-codecertificaat. Gebruik het alleen in een eigen wegwerpomgeving.
 * Native Windows-installatie en vensterbediening, Windows-codecertificaat, winkels, een Apple-bouwmachine, echte telefoon en tv-box. UEFI, Android en de worker-VM zijn uitsluitend lokaal gevirtualiseerd. De opstartproef voor tv is een klein testdoel. Fysieke HDMI-, geluid-, afstandsbediening- en stand-byproeven ontbreken.

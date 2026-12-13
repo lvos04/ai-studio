@@ -41,4 +41,4 @@ Vergelijk de laatste regel met `commit` in het uitgiftemanifest. De primaire tak
 
 ## Bereik
 
-De uitgave bouwt afgebakende webapps. De overige doelplatformen hebben hun eigen voorbeelden en beperkingen. De lokale meting omvat een officiële wizard met gesimuleerde middleware. Een echte installatie op een NAS, persoonlijke provideraccounts en fysieke hardware vallen buiten de proef. Bekijk de [open versiemeldingen](MELDINGEN.md) en `bron/KNOWN_LIMITATIONS.md` in de ZIP vóór gebruik. De proef is niet vrijgegeven voor productie.
+De uitgave bouwt afgebakende webapps. De overige doelplatformen hebben hun eigen voorbeelden en beperkingen. De vaste proef gebruikt de officiële wizard met gesimuleerde middleware. Staat er ook `bewijs/truenas/controle.json` in de ZIP, dan bevat het rapport de aanvullende installatie in een draaiende TrueNAS-VM. De eigen NAS, persoonlijke provideraccounts en fysieke hardware vallen buiten de proef. Bekijk de [versiecontrole](MELDINGEN.md) en `bron/KNOWN_LIMITATIONS.md` in de ZIP vóór gebruik. De proef is niet vrijgegeven voor productie.

@@ -49,6 +49,8 @@ Playwright opent in iedere fase een schone browser. De eerste sessie maakt het p
 
 Voer na de eerste voorbereiding `bash studio.sh testen bouwen browserworker browserjob sjablonen` uit. Zie [de werkereisen](RUNNERS.md#een-controleworker-met-browserprofiel) voor de aanvullende onderdelen. De losse proef bestuurt alle vier ingebouwde webrecepten met Chromium op 1280 × 800 en 390 × 844. Een opzettelijk defect aan de teller wordt op beide breedtes gezocht. Een afwijkend bestand en een geïmporteerd script worden vóór uitvoering geweigerd. De twee bewaarde beelden bij F149 horen bij de verwachte negatieve proef.
 
+F226 laat de eerste aanvraag voor het live logboek mislukken. Daarna moeten bestaande gebeurtenissen én een nieuwe projectgebeurtenis zonder herladen verschijnen. F227 verbreekt tijdelijk de statusverbinding, controleert de melding voor verouderde gegevens en onderscheidt mislukte afmelding van een werkelijk verlopen sessie.
+
 F217–F221 bedienen **Plan lezen** met Playwright. Eerst wordt een korte selectie vervangen door een langer of leeg bestand. Daarna wordt via het toetsenbord één regel gekozen. In Chromium, Firefox en WebKit controleert de proef ook de pijltoetsen en het ongewijzigd blijven van de bron bij typen, Backspace en Delete. De test vergelijkt de verzonden eisen met die regel en let op verzending van een herkenbare tekst buiten de selectie. De grensgevallen zijn 450 en 451 tekens, een extra document na twaalf eisen, ongeldige invoer, een bestand boven 4 MiB en een gegenereerde PDF van 65 pagina’s.
 
 De stap `sjablonen` start een nieuw lab en kiest de velden in de echte projectwizard. F188–F195 volgen dezelfde ingedeelde app van voorstel tot download. F187, F196 en F197 lezen de [sjablooncatalogus](internal/contract/starters.json) en controleren alle startindelingen op de browserworker en in drie browserengines. Een eigen gegevenskopie voor een ander formulier wordt geweigerd. De geautomatiseerde toegankelijkheidsmeting van deze voorbeeldapps staat los van de 42 toestanden van Studio zelf.
@@ -157,3 +159,24 @@ Is de besturende terminal of het proces zelf onderbroken, wacht dan tot de eigen
 Bij een fout staat de meetmap boven in de terminal. Houd de ruwe bestanden van die proef privé. Herhaal eerst de kleinste relevante stap. Wijzig bij een visuele afwijking de referentie alleen na handmatige beoordeling van beide beelden. Een lege of afgebroken meting levert geen positief resultaat.
 
 De labs verwijderen hun eigen processen, tijdelijke volumes en containers. Alleen eigen lokale imagetags blijven beschikbaar voor herhaling. Controleer vóór handmatige verwijdering dat het unieke proefnamen van deze uitvoering zijn. Verwijder geen gedeelde lagen, volumes of globale caches. Bewaar bewijs en gewenste exports buiten de wegwerpmap.
+
+## Van een echt miniproject naar een zelfstandig webpakket
+
+De aanvullende praktijkproef opent de normale Linux-werkplaats uit de ZIP. De gebruiker van de proef doorloopt de webinterface met Playwright. De besturing schrijft geen projecten, opdrachten, beoordelingen of uitgaven rechtstreeks in de database. Er worden geen gebruikersaccounts van buiten het lab gebruikt.
+
+Het project **Reparatiecafé De Brug** begint met het sjabloon Bijdragen. De browser maakt een eigen runner, kiest zes velden, bekijkt het voorstel en start pas na de plancontrole. Het project vereist ook de afzonderlijke controleworker. Na de bouw verwerkt de browser vier fictieve reparaties, wijzigt de kinderfiets, leest de totalen terug en controleert een ongeldige import. Na vrijgave opent de proef de gedownloade app als los bestand. Zij leest de kopie in, vergelijkt de JSON-download byte voor byte en controleert op telefoonbreedte zoeken, wissen en herstellen. De tweede sessie controleert de runner, Git-versie, de preview en beide downloads.
+
+De praktijkproef gebruikt de programma’s en de al gecontroleerde twee browserarchieven uit de volledige voorbereiding. Voer haar uit met de officiële ZIP die je zojuist van dezelfde bron hebt gemaakt. `$pakket` is het absolute pad daarvan. De start gebruikt zelf de gezamenlijke vergrendeling voor de browserproeven. Kies steeds een nog niet gebruikte meetnaam.
+
+```bash
+source scripts/omgeving.sh
+python3 scripts/praktijk.py praktijk-1 --zip "$pakket"
+```
+
+Met `--bekijken` bewaar je de gestopte werkplaats voor eigen inspectie in `$KETEN/bekijken/Studio`. Gebruik een ZIP van de gemeten commit. De map `$KETEN/bekijken` mag nog niet bestaan. Hervat met `bash Probeer.sh --bewaren --browser` vanuit die map. Houd het volledige lokale lab privé. Alleen het aparte testbewijs met het losse webpakket en de kopie van de fictieve reparaties is voor overdracht. Een opnieuw geopend formulier is leeg. Zet de regels terug met **Gegevens bewaren of terugzetten → Kopie uit bestand kiezen → Regels inlezen**. De regels worden toegevoegd. Een import vervangt de bestaande regels niet.
+
+De elf waarnemingen M01 tot en met M11 staan los van de genummerde F-proeven. Ze tellen ook niet mee als nieuwe routes in het API-overzicht.
+
+## Aanvullende installatie met de eigen middleware van de VM
+
+Zie [de instructies voor de lege TrueNAS-testmachine](tests/integratie/truenas/README.md). De installatietest herhaalt geen platforminstallatie bij elke appversie. Hij bedient de gewone wizard, start de machine opnieuw met een open beoordeling en wisselt de beheerlaag en de webapp via de interface. Neem een aanvullende meting pas op met `--vmproef` na controle van de geselecteerde bestanden. Een andere versie van een van de betrokken pakketten stopt de uitgifte.

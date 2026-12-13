@@ -48,3 +48,13 @@ De controle weigert een andere bronversie, gewijzigde bewijsbestanden, ontbreken
 Voor de schermopname controleert de uitgave het videobestand, de ondertitels en de overeenkomst tussen broncommit van het voorbeeld, het gedownloade webpakket en de browserproef. Bij de formulierproef moeten de aanvraag, het nagebootste lokale registeradres en de werkelijke inhoud van het bijbehorende containerimage naar dezelfde versie verwijzen.
 
 Bij de algemene Go-opdracht zijn twee proeven alleen in hun afzonderlijke omgeving uitvoerbaar. `invoer` moet de proef met de private bron succesvol uitvoeren. `koppelingen` moet het leesresultaat en de intrekking voor Multica in de netwerkloze container verifiëren. Andere overgeslagen Go-proeven verhinderen vrijgave.
+
+## Installatiemeting en aanvullende praktijkproef
+
+`bewijs/truenas/controle.json` bevat bij de aanvullende installatietest de vier versies, controlesommen van de bestanden, het project en de registratie van de opname. Gebeurtenissen staan in `handelingen.jsonl`. De eerste platformhandelingen horen bij de eenmalige inrichting van lege schijven. De volgende handelingen betreffen de appversies in dit pakket. Het tijdvak van de VM-proef staat daarom afzonderlijk in `van` en `tot`.
+
+De controle vergelijkt de Studio-index met de commit en de registermeting, beide webappversies met het bijbehorende wizardprofiel en de drie downloads op vijf momenten. Na het verwijderen moet de app uit de lijst zijn verdwenen en de oude poort drie keer onbereikbaar zijn. Het afsluiten van de VM wordt via de interface vastgelegd. De [negatieve proef](tests/integratie/vmbewijs.py) gebruikt twaalf gewijzigde kopieën en controleert daarna opnieuw het origineel.
+
+De afzonderlijke [praktijkproef](scripts/praktijk.py) gebruikt de reeds uitgegeven ZIP en bewaart de vingerafdruk daarvan in beide sessies. Controleer het eigen project via `Uitgiftebewijs.json`, de zip van het project en de daarin opgenomen `index.html`. De lijst met reparaties wordt als JSON-bestand ingelezen. De afzonderlijke webapp moet dezelfde bytes weer kunnen downloaden. Persoonlijke gegevens en productieaccounts zijn niet nodig.
+
+Een overeenkomst tussen bestanden, gitversies en logboeken is een interne consistentiecontrole. De bewijslijst is geen externe ondertekening.

@@ -15,6 +15,7 @@ import subprocess as sp
 import tempfile
 
 from browserpakket import CHROME, KERN
+from vmproef import verifieer as verifieer_vm
 from controle import git, k, logs, root, schrijf, sha
 from imagebewijs import exporteer
 from pakket import basis, inhoud, maak_zip, naam, schrijf_hashes, testen, versie
@@ -389,7 +390,7 @@ def controleer_programmas(pakket, stappen, commit):
     }
 
 
-def bewijs(meting, pakket, data):
+def bewijs(meting, pakket, data, vmproef=False):
     dest = pakket / "bewijs"
     (dest / "logs").mkdir(parents=True)
     (dest / "junit").mkdir()
@@ -414,7 +415,18 @@ def bewijs(meting, pakket, data):
             s["junit_sha256_origineel"] = s.pop("junit_sha256")
             s["junit_sha256"] = sha(xml)
             s["junit"] = "junit/" + xml.name
-    rijen = eisen()
+    if vmproef:
+        bron = logs / "truenas" / meting.name
+        verifieer_vm(bron, dest / "stukken", data["commit"])
+        shutil.copytree(bron, dest / "truenas")
+        data["vmproef"] = verifieer_vm(
+            dest / "truenas", dest / "stukken", data["commit"]
+        )
+        print(
+            "Aanvullende installatieproef op TrueNAS in de VM aan de uitgave gekoppeld",
+            flush=True,
+        )
+    rijen = eisen(met_vm=vmproef)
     proeven = functies(data)
     api = routes(data)
     n = statistiek(data, rijen, proeven, api)
@@ -431,11 +443,15 @@ def bewijs(meting, pakket, data):
         niet_gecontroleerd=[
             "Productiegebruik en externe CI",
             "Echte accountlogin, echte abonnementen en publieke publicatie",
-            "Echte apparaten en NAS",
+            "Fysieke apparaten en de eigen NAS",
             "Native Windows-omgeving en Apple-platformen",
             "Externe menselijke goedkeuring",
         ],
     )
+    if not vmproef:
+        data["niet_gecontroleerd"].append(
+            "Installatie in een TrueNAS-VM bij deze uitgave"
+        )
     data["bouwplan_in_browser"] = (
         "Laatste hoofdstuk uit PDF lokaal gelezen en zonder selectie gesloten"
         in (dest / "logs/browser.txt").read_text()
@@ -486,7 +502,7 @@ def maak_bundel(archief, bron, commit):
     )
 
 
-def opleveren(meting):
+def opleveren(meting, vmproef=False):
     commit = git("rev-parse", "HEAD")
     eis(
         git("branch", "--show-current") == "main" and not git("status", "--porcelain"),
@@ -522,7 +538,7 @@ def opleveren(meting):
             ],
             check=True,
         )
-        bewijs(meting, pakket, data)
+        bewijs(meting, pakket, data, vmproef)
         beschrijving = {
             "schema": "lds.release/v1",
             "naam": "Leon Development Studio",
@@ -565,6 +581,9 @@ def opleveren(meting):
             [*lock, "node", "tests/e2e/rapport.mjs", pakket, uit / "Rapport.png"],
             check=True,
         )
+        if vmproef:
+            for opname in ("Installatie.webm", "Installatie.vtt"):
+                shutil.copyfile(pakket / "bewijs/truenas" / opname, uit / opname)
         for bestand in ("RAPPORT.html", "UITGAVE.json"):
             shutil.copyfile(pakket / bestand, uit / bestand)
         for oud, nieuw in (
@@ -611,5 +630,10 @@ if __name__ == "__main__":
     parser.add_argument(
         "meting", type=Path, help="meetmap van de volledige lokale reeks"
     )
+    parser.add_argument(
+        "--vmproef",
+        action="store_true",
+        help="vereis het teruggelezen bewijs van de afzonderlijke testinstallatie",
+    )
     args = parser.parse_args()
-    opleveren(args.meting.resolve())
+    opleveren(args.meting.resolve(), args.vmproef)

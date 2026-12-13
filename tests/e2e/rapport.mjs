@@ -76,6 +76,17 @@ try {
   await expect(p.locator('.drukproef tbody tr').last().locator('td').first()).toHaveText('8')
   await nav('Schermbeelden')
   await tel(n.beelden, n.beelden)
+  if (manifest.vmproef) {
+    await zoek.fill('TrueNAS VM installatietest')
+    await tel(manifest.vmproef.beelden, n.beelden)
+    const eerste = p.locator('.beeld:visible').first()
+    await eerste.click()
+    await expect(p.getByRole('dialog')).toBeVisible()
+    await expect(p.locator('#nummer')).toHaveText('1 / ' + manifest.vmproef.beelden)
+    await p.keyboard.press('Escape')
+    await zoek.fill('')
+    await tel(n.beelden, n.beelden)
+  }
   const thumbs = p.locator('.beeld')
   await expect(thumbs).toHaveCount(n.beelden)
   const foutenBeeld = await p.locator('.beeld img').evaluateAll(async (beelden) => {
@@ -93,7 +104,7 @@ try {
   })
   expect(foutenBeeld).toEqual([])
   const spelers = p.locator('.film')
-  await expect(spelers).toHaveCount(2)
+  await expect(spelers).toHaveCount(manifest.vmproef ? 3 : 2)
   for (const [index, speler] of (await spelers.all()).entries()) {
     const knop = speler.locator('summary')
     await knop.click()
@@ -114,6 +125,13 @@ try {
         v.textTracks[0].mode = 'disabled'
       })
       await expect.poll(() => video.evaluate((v) => v.textTracks[0].mode)).toBe('disabled')
+    }
+    if (index === 2) {
+      await expect
+        .poll(() => video.evaluate((v) => v.textTracks[0].cues?.length))
+        .toBe(manifest.vmproef.film.tekst)
+      await expect.poll(() => video.evaluate((v) => v.textTracks[0].activeCues?.length)).toBe(1)
+      expect(await video.evaluate((v) => [v.videoWidth, v.videoHeight])).toEqual([1480, 1000])
     }
     await video.evaluate((v) => v.pause())
     await knop.click()

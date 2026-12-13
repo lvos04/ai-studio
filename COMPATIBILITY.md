@@ -11,7 +11,7 @@ Deze lijst beschrijft de onderzochte omgeving van 12 en 13 december 2026. Beschi
 | Containeromgeving | Docker Engine 29.1.3, Linux cgroup v2, PostgreSQL 18.7 uit bron op Alpine 3.25.0 | Eigen netwerken en tijdelijke volumes op één machine |
 | Linux-worker | Voorganger 0.1.0 en opvolger 0.1.1 met programmameting | Overstap per project op een gepauzeerde, herbruikbare reservering. Het protocol blijft `lds.worker/v1`. |
 | Git en runner | [Forgejo 15.0.13+lds.1](release/forgejo/README.md) en Forgejo Runner 13.3.0-lds.1 | Ingebouwde privérepositories en een native proefworkflow op een afgezonderde worker |
-| Beoogde wizard | TrueNAS SCALE 25.10.8, ix-app 1.4.11, sjabloonbibliotheek 2.3.22 | Echte webinterface met nagebootste middleware en een apart containerexperiment |
+| Custom App | TrueNAS SCALE 25.10.8, ix-app 1.4.11, sjabloonbibliotheek 2.3.22 | Afzonderlijke formulierproef en installatie via de eigen middleware van een tijdelijke VM met een lokale catalogus en register |
 | Worker-VM | QEMU 10.2.1, Linux-generieke kernel 7.0.0-48, één CPU via softwarevirtualisatie en 512 MiB | Schijfloos, geen netwerkkaart. Eén virtuele poort naar de testdienst. |
 | Offlineproef van de ZIP | Linux x86-64, QEMU 10.2.1, Linux 7.0.0-48 en KVM met twee CPU’s en 2.816 MiB | Twee starts, één virtuele werkschijf, geen netwerkkaart. Het kleine testsysteem gebruikt de programmabestanden van het lokale Linux-profiel, inclusief PostgreSQL 16 en Node.js. |
 | Herstel-VM | QEMU 10.2.1, Linux 7.0.0-48 en KVM met één CPU en 3.072 MiB | Nieuwe gast per poging. Geen netwerkkaart, hostopslag of gedeeld gegevensvolume. Terugval op softwarevirtualisatie voor deze proef is niet gemeten. |
